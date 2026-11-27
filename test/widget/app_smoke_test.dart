@@ -1,0 +1,39 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:komi/app/app.dart';
+import 'package:komi/data/providers.dart';
+
+import '../unit/database/test_database.dart';
+
+void main() {
+  testWidgets('abre na tela inicial com orientação de biblioteca vazia', (
+    tester,
+  ) async {
+    final db = createTestDatabase();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        child: const KomiApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sua biblioteca está vazia'), findsOneWidget);
+    expect(find.text('Início'), findsOneWidget);
+
+    await tester.tap(find.text('Adicionar pasta'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nenhuma obra cadastrada'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('Leitura'), findsOneWidget);
+
+    // Desmonta a árvore e esvazia o timer de fechamento dos streams do Drift.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(Duration.zero);
+    await db.close();
+  });
+}
