@@ -90,11 +90,17 @@ class DriftReadingProgressRepository implements ReadingProgressRepository {
   /// Mantém apenas os [AppConstants.maxStateHistoryPerComic] estados mais
   /// recentes de cada obra.
   Future<void> _trimHistory(int comicId) async {
-    await _db.customStatement(
+    await _db.customUpdate(
       'DELETE FROM reading_state_history WHERE comic_id = ? AND id NOT IN '
       '(SELECT id FROM reading_state_history WHERE comic_id = ? '
       'ORDER BY saved_at DESC, id DESC LIMIT ?)',
-      [comicId, comicId, AppConstants.maxStateHistoryPerComic],
+      variables: [
+        Variable.withInt(comicId),
+        Variable.withInt(comicId),
+        Variable.withInt(AppConstants.maxStateHistoryPerComic),
+      ],
+      updates: {_db.readingStateHistory},
+      updateKind: UpdateKind.delete,
     );
   }
 

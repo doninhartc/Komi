@@ -9,8 +9,8 @@ A especificação completa está em [`Requisitos.md`](Requisitos.md).
 |---|---|---|
 | 1 — Fundação | Estrutura, tema, navegação, banco SQLite, entidades e repositórios | ✅ Concluída |
 | 2 — Biblioteca local | Pastas, permissões, escaneamento, CBZ/CBR, capas, metadados | ✅ Concluída (validação do usuário pendente) |
-| 3 — Leitor compartilhado | Navegação Local/Online, leitor, LTR/RTL, página dupla, zoom, progresso, teclas de volume | ✅ Concluída (validação do usuário pendente) |
-| 4 — Organização | Favoritos, ler depois, histórico, coleções, séries, marcadores, recortes | — |
+| 3 — Leitor compartilhado | Navegação Local/Online, leitor, LTR/RTL, página dupla, zoom, progresso, teclas de volume | ✅ Concluída |
+| 4 — Organização | Favoritos, ler depois, histórico, coleções, séries, marcadores, recortes | ✅ Concluída (validação do usuário pendente) |
 | 5 — Bubble Zoom | Protótipo de detecção → modos manual e automático | — |
 | 6 — Drive e armazenamento | Google Drive, cache, backup, restauração, exportação | — |
 | 7 — ONLINE: fontes e catálogo | Sistema de fontes, OPDS, pesquisa com prioridade pt-BR | — |
@@ -26,7 +26,7 @@ Detalhes, status por requisito e decisões pendentes: [`Requisitos.md`](Requisit
 - Estado: `flutter_riverpod` (providers manuais, sem codegen)
 - Banco: `drift` + `drift_flutter` (SQLite empacotado via build hooks do `sqlite3` 3.x)
 - CBR/RAR: `libarchive-android` 1.1.7 via canal nativo `dev.komi/archive` (exige `compileSdk 37`)
-- Navegação: `go_router` — Local (Início, Biblioteca) | Online | Ajustes, cada área com estado próprio
+- Navegação: `go_router` — Local (Início, Biblioteca, Ler depois, Coleções, Histórico, Recortes) | Online | Ajustes, cada área e subaba com estado próprio
 
 ## Arquitetura
 

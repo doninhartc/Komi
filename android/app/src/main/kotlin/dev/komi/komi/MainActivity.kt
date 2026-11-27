@@ -1,16 +1,19 @@
 package dev.komi.komi
 
 import android.Manifest
+import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.provider.MediaStore
 import android.provider.Settings
 import android.view.KeyEvent
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 
 class MainActivity : FlutterActivity() {
     private var archiveChannel: ArchiveChannel? = null
@@ -44,6 +47,11 @@ class MainActivity : FlutterActivity() {
                 "sdkInt" -> result.success(Build.VERSION.SDK_INT)
                 "hasStorageAccess" -> result.success(hasStorageAccess())
                 "requestStorageAccess" -> requestStorageAccess(result)
+                "saveImageToPictures" -> saveImageToPictures(
+                    call.argument<String>("path")!!,
+                    call.argument<String>("name")!!,
+                    result,
+                )
                 else -> result.notImplemented()
             }
         }
@@ -83,6 +91,39 @@ class MainActivity : FlutterActivity() {
             pendingPermissionResult = result
             requestPermissions(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE), REQ_STORAGE)
         }
+    }
+
+    /**
+     * Exporta um recorte para Imagens/Komi pelo MediaStore (RF-029). Só no
+     * Android 10+, que não exige permissão de escrita; antes disso responde
+     * `false` e o app oferece apenas o compartilhamento.
+     */
+    private fun saveImageToPictures(path: String, name: String, result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            result.success(false)
+            return
+        }
+        Thread {
+            try {
+                val values = ContentValues().apply {
+                    put(MediaStore.Images.Media.DISPLAY_NAME, name)
+                    put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                    put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Komi")
+                    put(MediaStore.Images.Media.IS_PENDING, 1)
+                }
+                val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                    ?: throw IllegalStateException("MediaStore recusou o arquivo")
+                contentResolver.openOutputStream(uri)!!.use { out ->
+                    File(path).inputStream().use { it.copyTo(out) }
+                }
+                values.clear()
+                values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                contentResolver.update(uri, values, null, null)
+                runOnUiThread { result.success(true) }
+            } catch (e: Exception) {
+                runOnUiThread { result.error("SAVE_FAILED", e.message, null) }
+            }
+        }.start()
     }
 
     override fun onRequestPermissionsResult(

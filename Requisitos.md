@@ -346,7 +346,7 @@ A estrutura deverá ser criada progressivamente, conforme as funcionalidades for
 
 ## RF-001 — Biblioteca local
 
-**Status:** 🟡 Parcial — grade, lista, capas, título, pesquisa, filtros combinados, ordenação, favoritos e ler depois ✅; coleções e agrupamento por séries na interface ⏳ Fase 4.
+**Status:** ✅ Implementado (inclui agrupamento opcional de séries e ações rápidas por toque longo: ler, favorito, ler depois, coleções, detalhes).
 
 O aplicativo deverá permitir que o usuário organize e visualize suas obras armazenadas no dispositivo.
 
@@ -379,7 +379,7 @@ A pesquisa deverá ignorar diferenças entre letras maiúsculas e minúsculas.
 
 ## RF-002 — Tela inicial (LOCAL)
 
-**Status:** 🟡 Parcial — “Continuar lendo” (abre direto no leitor), “Adicionados recentemente”, “Favoritos”, “Minhas pastas”, ocultação de seções vazias e orientação com biblioteca vazia ✅; coleções ⏳ Fase 4; Google Drive ⏳ Fase 6.
+**Status:** 🟡 Parcial — seções 1 a 4 ✅ (coleções têm aba própria na área LOCAL); Google Drive ⏳ Fase 6.
 
 A tela inicial deverá apresentar seções organizadas:
 
@@ -475,7 +475,7 @@ Quando um arquivo cadastrado deixar de existir no local original:
 
 ## RF-073 — Adicionar obra manualmente (2.0)
 
-**Status:** ⏳ Planejado — Fase 4.
+**Status:** ✅ Implementado (botão + na área LOCAL: escolhe a pasta e a obra — imagens da pasta ou um CBZ/CBR —, com as mesmas regras do escaneamento via `ComicImporter`).
 
 O usuário poderá adicionar à biblioteca um arquivo CBZ/CBR ou uma pasta de imagens individualmente, sem cadastrar um diretório para escaneamento. As mesmas regras de identificação, duplicidade e preservação do RF-003 a RF-005 se aplicam.
 
@@ -802,7 +802,7 @@ A biblioteca deverá permitir filtrar essas obras.
 
 ## RF-024 — Ler depois
 
-**Status:** ✅ Implementado (marcação independente e filtro). Seção dedicada na área LOCAL ⏳ Fase 4.
+**Status:** ✅ Implementado (marcação, filtro e aba “Ler depois” na área LOCAL).
 
 O usuário poderá marcar obras para leitura posterior.
 
@@ -810,19 +810,19 @@ O estado deverá ser independente dos favoritos.
 
 ## RF-025 — Histórico
 
-**Status:** 🟡 Parcial — cada abertura no leitor é registrada em `reading_history` ✅; tela de histórico ⏳ Fase 4.
+**Status:** ✅ Implementado (aba “Histórico”: uma entrada por obra, agrupada por dia; remover item por deslize; “Limpar histórico” preserva progresso e marcadores).
 
 O aplicativo deverá manter histórico de leitura e permitir acesso às obras abertas recentemente.
 
 ## RF-026 — Coleções
 
-**Status:** ⏳ Planejado — Fase 4 (tabelas já existem).
+**Status:** ✅ Implementado (criar, renomear, excluir, adicionar/remover obras, reordenar por arraste; excluir coleção não exclui obras).
 
 O usuário poderá criar coleções personalizadas e adicionar ou remover obras.
 
 ## RF-027 — Séries
 
-**Status:** 🟡 Parcial — criação automática da série e número a partir do ComicInfo ✅; agrupamento na interface e ajuste manual ⏳ Fase 4.
+**Status:** ✅ Implementado (série/número do ComicInfo; ajuste manual na edição de informações com sugestões; tela da série em ordem de número; renomear; séries vazias removidas automaticamente).
 
 O aplicativo deverá permitir agrupar obras pertencentes a uma mesma série.
 
@@ -830,7 +830,7 @@ O agrupamento poderá ser baseado nos metadados ou ser ajustado manualmente.
 
 ## RF-028 — Marcadores e anotações
 
-**Status:** ⏳ Planejado — Fase 4 (tabela já existe).
+**Status:** ✅ Implementado (botão de marcador no leitor para a página atual, anotação, lista no leitor e nos detalhes, abrir na página, editar, excluir).
 
 O usuário poderá:
 
@@ -850,7 +850,7 @@ Os marcadores deverão permanecer vinculados à obra e à página correspondente
 
 ## RF-029 — Recorte de imagens
 
-**Status:** ⏳ Planejado — Fase 4.
+**Status:** ✅ Implementado (seleção com alças no leitor; PNG em resolução original no armazenamento interno; compartilhar via Android; “Salvar em Imagens/Komi” pelo MediaStore no Android 10+; aba “Recortes” e seção nos detalhes; remover a obra apaga seus recortes).
 
 O usuário poderá selecionar regiões específicas das páginas.
 
@@ -1265,7 +1265,7 @@ Fontes que não permitem download não exibem a opção (RN-032).
 | RN-017 | As preferências do Bubble Zoom são persistidas. | ✅ |
 | RN-018 | O elemento ampliado permanece visível enquanto a sequência estiver pausada. | ⏳ Fase 5 |
 | RN-019 | A ordem incerta de leitura exige intervenção do usuário. | ⏳ Fase 5 |
-| RN-020 | Os recortes são armazenados separadamente dos originais. | ⏳ Fase 4 |
+| RN-020 | Os recortes são armazenados separadamente dos originais. | ✅ (verificado por teste) |
 | RN-021 | O Drive não é modificado durante a leitura. | ⏳ Fase 6 |
 | RN-022 | A limpeza do cache não exclui dados de leitura. | ⏳ Fase 6 |
 | RN-023 | A restauração não deve gerar duplicações. | ⏳ Fase 6 |
@@ -1764,6 +1764,9 @@ Deverão contemplar:
 - Zonas de toque por direção de leitura. ✅
 - Pesquisa, filtros e ordenação da biblioteca. ✅
 - Revinculação de obras. ✅
+- Coleções, séries, marcadores, recortes e histórico (repositórios). ✅
+- Seleção de recorte (alças, limites, pixels) e geração do PNG. ✅
+- Agrupamento de séries. ✅
 - Migrações do banco com preservação de dados. ✅
 - **(2.0)** Adaptadores de fonte com respostas gravadas (*fixtures*), sem rede real.
 - **(2.0)** Priorização pt-BR e identificação de idioma (nunca rotular como português o que não é).
@@ -1780,6 +1783,7 @@ Deverão contemplar:
 - Acesso ao SQLite. ✅
 - Recuperação de estado. ✅
 - Leitor de ponta a ponta no aparelho (toques, arraste, volume, controles, zoom salvo, página dupla, RTL, retomada, CBZ extraído). ✅
+- Organização de ponta a ponta no aparelho (séries, ler depois, coleções, marcador, recorte, histórico). ✅
 - Integração com Google Drive. ⏳
 - Backup e restauração. ⏳
 - Permissões Android. ⏳ (fluxo implementado, sem teste automatizado)
@@ -1814,6 +1818,7 @@ Deverão verificar:
 - Conforto no uso do zoom.
 - Comportamento das teclas de volume.
 - Clareza dos controles.
+- Áreas de toque ≥ 48 dp (`androidTapTargetGuideline`) em todas as telas, incluindo leitor, recorte e folhas. ✅ (automatizado)
 - Facilidade de organização da biblioteca.
 - **(2.0)** Clareza da separação LOCAL × ONLINE e da identificação de origem e idioma.
 
@@ -1858,7 +1863,7 @@ A implementação deverá ocorrer em etapas, priorizando a construção de uma v
 - Salvamento de progresso.
 - Teclas de volume, miniaturas, preferências de leitura, escolha de capa (RF-004).
 
-## Fase 4 — Organização (LOCAL)
+## Fase 4 — Organização (LOCAL) ✅ Concluída (aguardando validação do usuário no aparelho)
 
 - Favoritos (✅ básico).
 - Ler depois (✅ básico) e seção dedicada.
@@ -1942,7 +1947,7 @@ A primeira versão funcional será considerada apta para validação quando:
 | 3 | O escaneamento encontrar obras compatíveis. | ✅ (teste no aparelho) |
 | 4 | CBZ, CBR e pastas de imagens puderem ser abertas. | ✅ |
 | 5 | A biblioteca exibir as obras cadastradas. | ✅ (validado pelo usuário) |
-| 6 | A pesquisa e a organização funcionarem. | 🟡 pesquisa/filtros ✅; coleções/séries ⏳ |
+| 6 | A pesquisa e a organização funcionarem. | ✅ |
 | 7 | O leitor permitir navegação entre páginas. | ✅ |
 | 8 | O zoom funcionar adequadamente. | ✅ (validação de conforto pelo usuário pendente) |
 | 9 | O progresso for salvo e recuperado. | ✅ |
@@ -2012,6 +2017,10 @@ O módulo ONLINE será considerado apto para validação quando:
 | D16 | Leitor de CBZ/CBR: o arquivo é **extraído uma vez** (libarchive, uma passada) para o cache temporário do app (`reader/`, até 5 obras, LRU) e as páginas são lidas como arquivos. Torna a navegação e as miniaturas rápidas, inclusive em RAR sólido. Páginas decodificadas reduzidas a até 2× a largura física da tela (RNF-001). | 2026-11-27 | Implementação |
 | D17 | Gestos do leitor unificados em um único detector: pinça/arraste com zoom movem a imagem; sem zoom, o arraste horizontal é repassado ao `PageView` (`position.drag`), mantendo encaixe e inércia nativos sem disputa de gestos. | 2026-11-27 | Implementação |
 | D18 | Navegação: barra inferior Local \| Online \| Ajustes; área LOCAL com subabas Início e Biblioteca e ação “Pastas”; leitor, detalhes e pastas em tela cheia, fora das áreas. | 2026-11-27 | Implementação (D-ON-6) |
+| D19 | `ComicImporter` único para escaneamento e adição manual (RF-003, RF-073): mesmas regras de duplicidade, revinculação e série. | 2026-11-27 | Implementação |
+| D20 | Recortes: PNG em resolução original em `<app support>/crops/`; seleção normalizada (0–1) convertida em pixels sobre a imagem já orientada; exportação por compartilhamento e, no Android 10+, por MediaStore para Imagens/Komi (sem permissão de escrita). | 2026-11-27 | Implementação |
+| D21 | Área LOCAL com subabas Início · Biblioteca · Ler depois · Coleções · Histórico · Recortes (rolagem horizontal) e botão “+” para adicionar obra; séries agrupadas sob demanda na Biblioteca. | 2026-11-27 | Implementação (seção 13.1) |
+| D22 | Acessibilidade verificada automaticamente: teste de widget percorre as telas aplicando `androidTapTargetGuideline` (≥ 48 dp) e detectando transbordamento; testes no aparelho aplicam a mesma verificação ao leitor e aos recortes. | 2026-11-27 | Pedido do usuário |
 
 ---
 
@@ -2100,12 +2109,12 @@ As decisões pendentes não deverão ser tratadas como funcionalidades já imple
 - **Nativo:** canal `dev.komi/system` (versão do Android, permissão) e `dev.komi/archive` (libarchive: RAR4/RAR5/sólido, ZIP, 7z).
 - **Leitor compartilhado (Fase 3):** `ReaderDocument`/`PageRef` + `ProgressTracker` (local), extração em cache, gestos unificados, página única/dupla, LTR/RTL, quatro ajustes, zoom por pinça e toque duplo, miniaturas, teclas de volume, salvamento contínuo, recuperação de estado, reabertura após encerramento do app, capa a partir de página.
 - **Navegação 2.0:** Local | Online | Ajustes, com área Online informativa.
-- **Testes:** 83 testes unitários e de widget, mais 12 testes de integração no aparelho (arquivos, escaneamento e leitor de ponta a ponta).
+- **Organização (Fase 4):** coleções, séries (agrupamento e ajuste manual), ler depois, histórico, marcadores com anotações, recortes (compartilhar/exportar), adição manual de obra, ações rápidas.
+- **Testes:** 98 testes unitários e de widget (incluindo áreas de toque ≥ 48 dp), mais 13 testes de integração no aparelho (arquivos, escaneamento, leitor e organização de ponta a ponta).
 - **Observação do aparelho de testes:** com a Pasta Segura (usuário 150) ativa, `adb uninstall` de um pacote ausente falha (`DELETE_FAILED_INTERNAL_ERROR`) e o `flutter test` aborta. Contorno: instalar o APK (`adb install -r --user 0 …`) antes de rodar os testes de integração.
 
 ## 24.4 Não implementado
 
-- Coleções, séries na interface, marcadores, recortes, histórico na interface (Fase 4).
 - Bubble Zoom (Fase 5).
 - Google Drive, cache, backup, exportação (Fase 6).
 - **Todo o módulo ONLINE** (Fases 7 a 9).

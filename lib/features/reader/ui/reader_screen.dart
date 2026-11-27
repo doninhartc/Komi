@@ -16,7 +16,10 @@ import '../../../domain/entities/reader_settings.dart';
 import '../../../domain/reader/reader_models.dart';
 import '../../../domain/reader/tap_zones.dart';
 import '../../../domain/repositories/preferences_repository.dart';
+import '../../../domain/entities/organization.dart';
+import '../../bookmarks/ui/bookmarks_sheet.dart';
 import '../../comic_details/ui/relink_sheet.dart';
+import '../../crops/ui/crop_screen.dart';
 import '../../library/application/library_providers.dart';
 import '../../settings/ui/reading_preferences_form.dart';
 import '../application/reader_controller.dart';
@@ -29,8 +32,11 @@ import 'thumbnails_sheet.dart';
 /// Leitor (RF-006 a RF-012). Abre na última página válida, com controles
 /// ocultos e salvamento contínuo.
 class ReaderScreen extends ConsumerWidget {
-  const ReaderScreen({super.key, required this.comicId});
+  const ReaderScreen({super.key, required this.comicId, this.initialPage});
   final int comicId;
+
+  /// Página a abrir (marcadores, recortes); senão, a última salva.
+  final int? initialPage;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -41,15 +47,16 @@ class ReaderScreen extends ConsumerWidget {
         loading: () =>
             const _ReaderMessage(icon: null, title: 'Preparando páginas…'),
         error: (e, _) => _OpenError(comicId: comicId, error: e),
-        data: (o) => _Reader(opened: o),
+        data: (o) => _Reader(opened: o, initialPage: initialPage),
       ),
     );
   }
 }
 
 class _Reader extends ConsumerStatefulWidget {
-  const _Reader({required this.opened});
+  const _Reader({required this.opened, this.initialPage});
   final OpenedComic opened;
+  final int? initialPage;
 
   @override
   ConsumerState<_Reader> createState() => _ReaderState();
@@ -62,6 +69,7 @@ class _ReaderState extends ConsumerState<_Reader>
   late final AppLifecycleListener _lifecycle;
   late final VolumeKeyService _volume;
   late final PreferencesRepository _prefs;
+  ScaffoldMessengerState? _messenger;
   late final AnimationController _zoomAnim;
   bool _volumeOn = false;
   bool _modalOpen = false;
@@ -86,7 +94,12 @@ class _ReaderState extends ConsumerState<_Reader>
       document: o.document,
       tracker: o.tracker,
       settings: o.settings,
-      startPage: o.startPage,
+      startPage:
+          (widget.initialPage != null &&
+              widget.initialPage! >= 0 &&
+              widget.initialPage! < o.document.pageCount)
+          ? widget.initialPage!
+          : o.startPage,
     )..addListener(_onControllerChanged);
     _images = PageImages(o.document);
     _volume = ref.read(volumeKeyServiceProvider);
@@ -113,7 +126,15 @@ class _ReaderState extends ConsumerState<_Reader>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.maybeOf(context);
+  }
+
+  @override
   void dispose() {
+    // Avisos com ação (ex.: "Anotar") não podem sobreviver ao leitor.
+    _messenger?.hideCurrentSnackBar();
     _indicatorTimer?.cancel();
     _lifecycle.dispose();
     _zoomAnim.dispose();
@@ -181,6 +202,9 @@ class _ReaderState extends ConsumerState<_Reader>
   }
 
   Future<T?> _modal<T>(Future<T?> Function() open) async {
+    // Avisos do leitor (ex.: "Anotar" após criar marcador) não podem ficar
+    // por cima da próxima tela, onde cobririam botões dela.
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
     _modalOpen = true;
     _syncVolume();
     try {
@@ -346,7 +370,7 @@ class _ReaderState extends ConsumerState<_Reader>
       showDragHandle: true,
       isScrollControlled: true,
       builder: (_) => const SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: EdgeInsets.only(bottom: 16),
           child: ReadingPreferencesForm(dense: true),
         ),
@@ -388,6 +412,73 @@ class _ReaderState extends ConsumerState<_Reader>
     }
   }
 
+  /// Marca/desmarca a primeira página visível (RF-028).
+  Future<void> _toggleBookmark(List<Bookmark> bookmarks) async {
+    final page = _c.visiblePages.first;
+    final repo = ref.read(bookmarkRepositoryProvider);
+    final existing = bookmarks.where((b) => b.page == page).toList();
+    final messenger = ScaffoldMessenger.of(context);
+    if (existing.isNotEmpty) {
+      for (final b in existing) {
+        await repo.delete(b.id);
+      }
+      messenger.showSnackBar(
+        SnackBar(content: Text('Marcador da página ${page + 1} removido.')),
+      );
+      return;
+    }
+    final id = await repo.add(widget.opened.comic.id, page);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('Marcador na página ${page + 1}.'),
+        action: SnackBarAction(
+          label: 'Anotar',
+          onPressed: () => !mounted
+              ? null
+              : _modal(() async {
+                  final b =
+                      (ref
+                                  .read(
+                                    bookmarksProvider(widget.opened.comic.id),
+                                  )
+                                  .value ??
+                              const [])
+                          .where((x) => x.id == id);
+                  if (b.isNotEmpty && mounted) {
+                    await showBookmarkEditor(context, ref, b.first);
+                  }
+                  return null;
+                }),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openBookmarks() => _modal(
+    () => showBookmarksSheet(
+      context,
+      comicId: widget.opened.comic.id,
+      onOpen: _c.goToPage,
+    ),
+  );
+
+  Future<void> _crop() async {
+    final page = _c.visiblePages.first;
+    final path = _images.filePath(page);
+    if (path == null) return;
+    await _modal(
+      () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => CropScreen(
+            comicId: widget.opened.comic.id,
+            page: page,
+            imagePath: path,
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _toggleCompleted(bool current) => ref
       .read(comicRepositoryProvider)
       .setCompleted(widget.opened.comic.id, !current);
@@ -405,6 +496,9 @@ class _ReaderState extends ConsumerState<_Reader>
     final comic =
         ref.watch(comicByIdProvider(widget.opened.comic.id)).value ??
         widget.opened.comic;
+    final bookmarks =
+        ref.watch(bookmarksProvider(comic.id)).value ?? const <Bookmark>[];
+    final bookmarked = bookmarks.any((b) => b.page == _c.visiblePages.first);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -448,6 +542,12 @@ class _ReaderState extends ConsumerState<_Reader>
                   onSettings: _openSettings,
                   onToggleCompleted: () => _toggleCompleted(comic.isCompleted),
                   onUseAsCover: _useAsCover,
+                  isBookmarked: bookmarked,
+                  onToggleBookmark: () => _toggleBookmark(bookmarks),
+                  onBookmarks: _openBookmarks,
+                  onCrop: _images.filePath(_c.visiblePages.first) == null
+                      ? null
+                      : _crop,
                 ),
               ),
             if (!_c.controlsVisible)

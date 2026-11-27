@@ -48,6 +48,7 @@ class LibraryQuery {
     this.sort = LibrarySort.titleAsc,
     this.viewMode = LibraryViewMode.grid,
     this.folderId,
+    this.groupSeries = false,
   });
 
   final String search;
@@ -60,6 +61,9 @@ class LibraryQuery {
   /// Restringe a uma pasta da biblioteca (seção "Minhas pastas").
   final int? folderId;
 
+  /// Agrupa obras da mesma série em um único item (RF-001, RF-027).
+  final bool groupSeries;
+
   int get activeFilterCount => filters.length + (folderId != null ? 1 : 0);
 
   LibraryQuery copyWith({
@@ -68,12 +72,14 @@ class LibraryQuery {
     LibrarySort? sort,
     LibraryViewMode? viewMode,
     int? Function()? folderId,
+    bool? groupSeries,
   }) => LibraryQuery(
     search: search ?? this.search,
     filters: filters ?? this.filters,
     sort: sort ?? this.sort,
     viewMode: viewMode ?? this.viewMode,
     folderId: folderId != null ? folderId() : this.folderId,
+    groupSeries: groupSeries ?? this.groupSeries,
   );
 }
 
@@ -153,4 +159,71 @@ List<LibraryItem> applyLibraryQuery(
     },
   });
   return items;
+}
+
+/// Item exibido na biblioteca quando as séries estão agrupadas (RF-001,
+/// RF-027).
+sealed class LibraryEntry {
+  const LibraryEntry();
+}
+
+final class ComicEntry extends LibraryEntry {
+  const ComicEntry(this.item);
+  final LibraryItem item;
+}
+
+final class SeriesEntry extends LibraryEntry {
+  const SeriesEntry({
+    required this.seriesId,
+    required this.name,
+    required this.items,
+  });
+  final int seriesId;
+  final String name;
+
+  /// Obras da série ordenadas pelo número (e título como desempate).
+  final List<LibraryItem> items;
+}
+
+/// Agrupa em um único item as obras de uma mesma série com pelo menos
+/// [minSize] obras no resultado. O grupo ocupa a posição da primeira obra.
+List<LibraryEntry> groupBySeries(
+  List<LibraryItem> items,
+  Map<int, String> seriesNames, {
+  int minSize = 2,
+}) {
+  final bySeries = <int, List<LibraryItem>>{};
+  for (final i in items) {
+    final s = i.comic.seriesId;
+    if (s != null && seriesNames.containsKey(s)) {
+      bySeries.putIfAbsent(s, () => []).add(i);
+    }
+  }
+  final grouped = {
+    for (final e in bySeries.entries)
+      if (e.value.length >= minSize) e.key: e.value,
+  };
+
+  final entries = <LibraryEntry>[];
+  final emitted = <int>{};
+  for (final i in items) {
+    final s = i.comic.seriesId;
+    if (s != null && grouped.containsKey(s)) {
+      if (emitted.add(s)) {
+        final members = [...grouped[s]!]
+          ..sort((a, b) {
+            final na = a.comic.seriesNumber, nb = b.comic.seriesNumber;
+            if (na != null && nb != null && na != nb) return na.compareTo(nb);
+            if ((na == null) != (nb == null)) return na == null ? 1 : -1;
+            return naturalCompare(a.comic.title, b.comic.title);
+          });
+        entries.add(
+          SeriesEntry(seriesId: s, name: seriesNames[s]!, items: members),
+        );
+      }
+    } else {
+      entries.add(ComicEntry(i));
+    }
+  }
+  return entries;
 }

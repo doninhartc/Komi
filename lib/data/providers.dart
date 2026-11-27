@@ -5,18 +5,23 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../core/permissions/storage_permission.dart';
+import '../core/services/system_service.dart';
 import '../core/services/volume_keys.dart';
 import '../domain/repositories/document_loader.dart';
+import '../domain/repositories/organization_repositories.dart';
 import '../domain/repositories/preferences_repository.dart';
 import '../domain/repositories/scan_ports.dart';
+import '../domain/usecases/comic_importer.dart';
 import '../domain/usecases/relink_comic.dart';
 import '../domain/usecases/scan_library.dart';
 import 'datasources/local/cover_store.dart';
+import 'datasources/local/crop_service.dart';
 import 'datasources/local/extraction_cache.dart';
 import 'datasources/local/local_document_loader.dart';
 import 'datasources/local/local_comic_inspector.dart';
 import 'datasources/local/local_file_system.dart';
 import 'repositories/drift_misc_repositories.dart';
+import 'repositories/drift_organization_repositories.dart';
 
 import '../domain/repositories/comic_repository.dart';
 import '../domain/repositories/library_folder_repository.dart';
@@ -122,4 +127,42 @@ final documentLoaderProvider = Provider<ComicDocumentLoader>(
 
 final volumeKeyServiceProvider = Provider<VolumeKeyService>(
   (ref) => VolumeKeyService(),
+);
+
+// ---- Organização (Fase 4) ----
+
+final collectionRepositoryProvider = Provider<CollectionRepository>(
+  (ref) => DriftCollectionRepository(ref.watch(appDatabaseProvider)),
+);
+
+final bookmarkRepositoryProvider = Provider<BookmarkRepository>(
+  (ref) => DriftBookmarkRepository(ref.watch(appDatabaseProvider)),
+);
+
+final cropRepositoryProvider = Provider<CropRepository>(
+  (ref) => DriftCropRepository(ref.watch(appDatabaseProvider)),
+);
+
+final historyRepositoryProvider = Provider<HistoryRepository>(
+  (ref) => DriftHistoryRepository(ref.watch(appDatabaseProvider)),
+);
+
+final systemServiceProvider = Provider<SystemService>(
+  (ref) => const SystemService(),
+);
+
+final cropServiceProvider = Provider<CropService>(
+  (ref) => CropService(
+    getApplicationSupportDirectory().then(
+      (d) => Directory(p.join(d.path, 'crops')),
+    ),
+  ),
+);
+
+final comicImporterProvider = Provider<ComicImporter>(
+  (ref) => ComicImporter(
+    comics: ref.watch(comicRepositoryProvider),
+    series: ref.watch(seriesRepositoryProvider),
+    inspector: ref.watch(comicInspectorProvider),
+  ),
 );

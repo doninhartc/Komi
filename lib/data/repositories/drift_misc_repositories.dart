@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../domain/entities/organization.dart';
 import '../../domain/enums/enums.dart';
 import '../../domain/repositories/preferences_repository.dart';
 import '../../domain/repositories/scan_ports.dart';
@@ -20,6 +21,60 @@ class DriftSeriesRepository implements SeriesRepository {
     return _db
         .into(_db.seriesTable)
         .insert(SeriesTableCompanion.insert(name: trimmed));
+  }
+
+  Stream<List<SeriesSummary>> _watch({int? id}) {
+    final count = _db.comics.id.count();
+    final q =
+        _db.select(_db.seriesTable).join([
+            leftOuterJoin(
+              _db.comics,
+              _db.comics.seriesId.equalsExp(_db.seriesTable.id),
+            ),
+          ])
+          ..addColumns([count])
+          ..groupBy([_db.seriesTable.id])
+          ..orderBy([
+            OrderingTerm.asc(_db.seriesTable.name.collate(Collate.noCase)),
+          ]);
+    if (id != null) q.where(_db.seriesTable.id.equals(id));
+    return q.watch().map(
+      (rows) => [
+        for (final r in rows)
+          SeriesSummary(
+            id: r.readTable(_db.seriesTable).id,
+            name: r.readTable(_db.seriesTable).name,
+            description: r.readTable(_db.seriesTable).description,
+            comicCount: r.read(count) ?? 0,
+          ),
+      ],
+    );
+  }
+
+  @override
+  Stream<List<SeriesSummary>> watchAll() => _watch();
+
+  @override
+  Stream<SeriesSummary?> watchById(int id) =>
+      _watch(id: id).map((l) => l.isEmpty ? null : l.single);
+
+  @override
+  Future<void> rename(int id, String name) async {
+    await (_db.update(_db.seriesTable)..where((s) => s.id.equals(id))).write(
+      SeriesTableCompanion(name: Value(name.trim())),
+    );
+  }
+
+  @override
+  Future<void> deleteEmpty() async {
+    // customUpdate (e não customStatement) para notificar as consultas
+    // reativas de que `series` mudou.
+    await _db.customUpdate(
+      'DELETE FROM series WHERE id NOT IN '
+      '(SELECT series_id FROM comics WHERE series_id IS NOT NULL)',
+      updates: {_db.seriesTable},
+      updateKind: UpdateKind.delete,
+    );
   }
 }
 

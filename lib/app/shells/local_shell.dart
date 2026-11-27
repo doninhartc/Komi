@@ -1,11 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../features/scanner/ui/add_comic_sheet.dart';
 
 import '../router.dart';
 import 'area_badge.dart';
 
-/// Área LOCAL — Minha biblioteca (seção 13.1). Subabas Início e Biblioteca;
-/// Ler depois, Coleções, Histórico e Drive entram nas Fases 4 e 6.
+/// Área LOCAL — Minha biblioteca (seção 13.1). Cada subaba mantém seu
+/// próprio estado. O Google Drive entra na Fase 6.
+/// Subabas, na mesma ordem dos ramos em `router.dart`.
+const localTabs = [
+  'Início',
+  'Biblioteca',
+  'Ler depois',
+  'Coleções',
+  'Histórico',
+  'Recortes',
+];
+
 class LocalShell extends StatefulWidget {
   const LocalShell({super.key, required this.shell});
   final StatefulNavigationShell shell;
@@ -17,7 +30,7 @@ class LocalShell extends StatefulWidget {
 class _LocalShellState extends State<LocalShell>
     with SingleTickerProviderStateMixin {
   late final TabController _tabs = TabController(
-    length: 2,
+    length: localTabs.length,
     vsync: this,
     initialIndex: widget.shell.currentIndex,
   );
@@ -53,17 +66,23 @@ class _LocalShellState extends State<LocalShell>
             icon: const Icon(Icons.folder_outlined),
             onPressed: () => context.push(Routes.folders),
           ),
+          Consumer(
+            builder: (context, ref, _) => IconButton(
+              tooltip: 'Adicionar obra',
+              icon: const Icon(Icons.add),
+              onPressed: () => addComicManually(context, ref),
+            ),
+          ),
         ],
         bottom: TabBar(
           controller: _tabs,
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
           onTap: (i) => widget.shell.goBranch(
             i,
             initialLocation: i == widget.shell.currentIndex,
           ),
-          tabs: const [
-            Tab(text: 'Início'),
-            Tab(text: 'Biblioteca'),
-          ],
+          tabs: [for (final t in localTabs) Tab(text: t)],
         ),
       ),
       body: widget.shell,

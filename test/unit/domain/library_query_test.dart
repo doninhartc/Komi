@@ -111,4 +111,35 @@ void main() {
       'berserk 10',
     );
   });
+
+  group('groupBySeries (RF-027)', () {
+    Comic vol(int id, String title, int series, double? n) => Comic(
+      id: id,
+      title: title,
+      sourceType: SourceType.localCbz,
+      sourcePath: '/$id',
+      sourceIdentifier: 'local:/$id',
+      seriesId: series,
+      seriesNumber: n,
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+
+    test('agrupa séries com 2+ obras, na posição da primeira, por número', () {
+      final items = [
+        LibraryItem(comics[0], null), // Ação Final (sem série)
+        LibraryItem(vol(10, 'Saga v2', 1, 2), null),
+        LibraryItem(vol(11, 'Saga v1', 1, 1), null),
+        LibraryItem(vol(12, 'Solo v1', 2, 1), null),
+      ];
+      final entries = groupBySeries(items, {1: 'Saga', 2: 'Solo'});
+      expect(entries, hasLength(3));
+      expect(entries[0], isA<ComicEntry>());
+      final saga = entries[1] as SeriesEntry;
+      expect(saga.name, 'Saga');
+      expect(saga.items.map((i) => i.comic.title), ['Saga v1', 'Saga v2']);
+      // Série com uma só obra no resultado aparece como obra.
+      expect((entries[2] as ComicEntry).item.comic.title, 'Solo v1');
+    });
+  });
 }

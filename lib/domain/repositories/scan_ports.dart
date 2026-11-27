@@ -2,6 +2,8 @@ import '../entities/comic_metadata.dart';
 import '../enums/enums.dart';
 import '../usecases/scan_planner.dart';
 
+export 'organization_repositories.dart' show SeriesRepository;
+
 /// Problema encontrado em um arquivo ou pasta durante o escaneamento.
 class ScanIssue {
   const ScanIssue(this.path, this.message);
@@ -48,11 +50,6 @@ abstract interface class ComicInspector {
 
   /// Apenas a impressão digital (barato), para comparar com obras existentes.
   Future<String> fingerprint(ScanCandidate candidate);
-}
-
-abstract interface class SeriesRepository {
-  /// Retorna o id da série com esse nome, criando-a se necessário.
-  Future<int> ensure(String name);
 }
 
 abstract interface class ScanHistoryRepository {

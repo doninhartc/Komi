@@ -81,6 +81,8 @@ class Comic {
     required String? artist,
     required String? publisher,
     required String? genre,
+    required int? seriesId,
+    required double? seriesNumber,
   }) {
     return Comic(
       id: id,

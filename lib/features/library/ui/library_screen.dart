@@ -4,7 +4,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
 import '../../../domain/usecases/library_query.dart';
+import '../../../shared/widgets/comic_cover.dart';
 import '../../../shared/widgets/comic_tiles.dart';
+import '../../../shared/widgets/comic_views.dart';
+import '../../series/ui/series_grid_tile.dart';
+import 'comic_actions_sheet.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../scanner/ui/scan_status_banner.dart';
 import '../application/library_providers.dart';
@@ -75,18 +79,25 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   onPressed: () => showFilterSheet(context),
                 ),
               ),
-              PopupMenuButton<LibrarySort>(
-                tooltip: 'Ordenar',
+              PopupMenuButton<Object>(
+                tooltip: 'Ordenar e agrupar',
                 icon: const Icon(Icons.sort),
-                initialValue: query.sort,
-                onSelected: notifier.setSort,
+                onSelected: (v) => v is LibrarySort
+                    ? notifier.setSort(v)
+                    : notifier.setGroupSeries(!query.groupSeries),
                 itemBuilder: (_) => [
                   for (final s in LibrarySort.values)
-                    CheckedPopupMenuItem(
+                    CheckedPopupMenuItem<Object>(
                       value: s,
                       checked: s == query.sort,
                       child: Text(s.label),
                     ),
+                  const PopupMenuDivider(),
+                  CheckedPopupMenuItem<Object>(
+                    value: 'group',
+                    checked: query.groupSeries,
+                    child: const Text('Agrupar séries'),
+                  ),
                 ],
               ),
               IconButton(
@@ -143,9 +154,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   ),
                 );
               }
+              final entries =
+                  ref.watch(libraryEntriesProvider).value ??
+                  [for (final i in list) ComicEntry(i)];
               return query.viewMode == LibraryViewMode.grid
-                  ? _Grid(items: list)
-                  : _List(items: list);
+                  ? _Grid(entries: entries)
+                  : _List(entries: entries);
             },
           ),
         ),
@@ -154,47 +168,73 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   }
 }
 
-void _open(BuildContext context, LibraryItem item) =>
+void _openComic(BuildContext context, LibraryItem item) =>
     context.push(Routes.comic(item.comic.id));
 
+void _openSeries(BuildContext context, SeriesEntry s) =>
+    context.push(Routes.series(s.seriesId));
+
 class _Grid extends StatelessWidget {
-  const _Grid({required this.items});
-  final List<LibraryItem> items;
+  const _Grid({required this.entries});
+  final List<LibraryEntry> entries;
 
   @override
   Widget build(BuildContext context) {
     return GridView.builder(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 140,
-        mainAxisSpacing: 16,
-        crossAxisSpacing: 12,
-        childAspectRatio: 0.52,
-      ),
-      itemCount: items.length,
-      itemBuilder: (context, i) => ComicGridTile(
-        comic: items[i].comic,
-        progress: items[i].progress?.progressPercent,
-        onTap: () => _open(context, items[i]),
-      ),
+      gridDelegate: comicGridDelegate,
+      itemCount: entries.length,
+      itemBuilder: (context, i) => switch (entries[i]) {
+        ComicEntry(:final item) => GestureDetector(
+          onLongPress: () => showComicActions(context, item.comic),
+          child: ComicGridTile(
+            comic: item.comic,
+            progress: item.progress?.progressPercent,
+            onTap: () => _openComic(context, item),
+          ),
+        ),
+        final SeriesEntry s => SeriesGridTile(
+          entry: s,
+          onTap: () => _openSeries(context, s),
+        ),
+      },
     );
   }
 }
 
 class _List extends StatelessWidget {
-  const _List({required this.items});
-  final List<LibraryItem> items;
+  const _List({required this.entries});
+  final List<LibraryEntry> entries;
 
   @override
   Widget build(BuildContext context) {
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 24),
-      itemCount: items.length,
-      itemBuilder: (context, i) => ComicListTile(
-        comic: items[i].comic,
-        progress: items[i].progress?.progressPercent,
-        onTap: () => _open(context, items[i]),
-      ),
+      itemCount: entries.length,
+      itemBuilder: (context, i) => switch (entries[i]) {
+        ComicEntry(:final item) => GestureDetector(
+          onLongPress: () => showComicActions(context, item.comic),
+          child: ComicListTile(
+            comic: item.comic,
+            progress: item.progress?.progressPercent,
+            onTap: () => _openComic(context, item),
+          ),
+        ),
+        final SeriesEntry s => ListTile(
+          leading: SizedBox(
+            width: 40,
+            child: ComicCover(
+              comic: s.items.first.comic,
+              showBadges: false,
+              borderRadius: 4,
+            ),
+          ),
+          title: Text(s.name),
+          subtitle: Text('Série · ${s.items.length} obras'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => _openSeries(context, s),
+        ),
+      },
     );
   }
 }

@@ -1,10 +1,9 @@
-import '../entities/comic.dart';
 import '../entities/library_folder.dart';
 import '../enums/enums.dart';
 import '../repositories/comic_repository.dart';
 import '../repositories/library_folder_repository.dart';
 import '../repositories/scan_ports.dart';
-import 'comic_file_rules.dart';
+import 'comic_importer.dart';
 import 'scan_planner.dart';
 
 enum ScanStage { checking, listing, processing }
@@ -83,7 +82,12 @@ class ScanLibrary {
     required this.fileSystem,
     required this.inspector,
     DateTime Function()? clock,
-  }) : _now = clock ?? DateTime.now;
+  }) : _now = clock ?? DateTime.now,
+       _importer = ComicImporter(
+         comics: comics,
+         series: series,
+         inspector: inspector,
+       );
 
   final ComicRepository comics;
   final LibraryFolderRepository folders;
@@ -92,6 +96,7 @@ class ScanLibrary {
   final FileSystemGateway fileSystem;
   final ComicInspector inspector;
   final DateTime Function() _now;
+  final ComicImporter _importer;
 
   Stream<ScanEvent> call(
     List<LibraryFolder> targets, {
@@ -137,13 +142,14 @@ class ScanLibrary {
           currentPath: c.path,
         );
         try {
-          switch (await _process(c, folder)) {
-            case _Outcome.added:
+          final result = await _importer.import(c, libraryFolderId: folder.id);
+          switch (result.outcome) {
+            case ImportOutcome.added:
               added++;
               folderAdded++;
-            case _Outcome.existing:
+            case ImportOutcome.existing:
               existing++;
-            case _Outcome.relinked:
+            case ImportOutcome.relinked:
               relinked++;
           }
         } catch (e) {
@@ -198,72 +204,9 @@ class ScanLibrary {
     return (lost, restored);
   }
 
-  Future<_Outcome> _process(ScanCandidate c, LibraryFolder folder) async {
-    final identifier = localSourceIdentifier(c.path);
-
-    // Já cadastrada: não duplica (RN-008).
-    final current = await comics.findBySourceIdentifier(identifier);
-    if (current != null) {
-      if (c.isFolder && current.pageCount != c.imagePaths.length) {
-        await comics.update(current.copyWith(pageCount: c.imagePaths.length));
-      }
-      return _Outcome.existing;
-    }
-
-    final info = await inspector.inspect(c);
-
-    // Mesmo conteúdo de uma obra indisponível: a obra mudou de lugar.
-    // Revincula preservando progresso e metadados (RF-005, RN-009).
-    final moved = (await comics.findByFingerprint(info.fingerprint))
-        .where((m) => !m.isAvailable)
-        .toList();
-    if (moved.length == 1) {
-      await comics.update(
-        moved.single.copyWith(
-          sourceType: c.type,
-          sourcePath: c.path,
-          sourceIdentifier: identifier,
-          libraryFolderId: folder.id,
-          pageCount: info.pageCount,
-          coverPath: moved.single.coverPath ?? info.coverPath,
-          isAvailable: true,
-        ),
-      );
-      return _Outcome.relinked;
-    }
-
-    final meta = info.metadata;
-    final seriesName = meta?.series?.trim();
-    final seriesId = (seriesName != null && seriesName.isNotEmpty)
-        ? await series.ensure(seriesName)
-        : null;
-    await comics.insert(
-      ComicDraft(
-        title: resolveTitle(meta, c.path, isFolder: c.isFolder),
-        sourceType: c.type,
-        sourcePath: c.path,
-        sourceIdentifier: identifier,
-        fingerprint: info.fingerprint,
-        coverPath: info.coverPath,
-        libraryFolderId: folder.id,
-        pageCount: info.pageCount,
-        description: meta?.summary,
-        author: meta?.writer,
-        artist: meta?.penciller,
-        publisher: meta?.publisher,
-        genre: meta?.genre,
-        seriesId: seriesId,
-        seriesNumber: meta?.numericNumber,
-      ),
-    );
-    return _Outcome.added;
-  }
-
   String _describe(Object e) {
     final text = e.toString();
     final i = text.indexOf(': ');
     return i > 0 && i < 40 ? text.substring(i + 2) : text;
   }
 }
-
-enum _Outcome { added, existing, relinked }

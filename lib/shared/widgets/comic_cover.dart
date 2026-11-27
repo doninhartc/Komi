@@ -124,24 +124,43 @@ class _Placeholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Container(
+    return ColoredBox(
       color: scheme.secondaryContainer,
-      padding: const EdgeInsets.all(8),
-      alignment: Alignment.center,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.menu_book, color: scheme.onSecondaryContainer),
-          const SizedBox(height: 6),
-          Text(
-            title,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.labelSmall
-                ?.copyWith(color: scheme.onSecondaryContainer),
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final icon = Icon(
+            Icons.menu_book,
+            color: scheme.onSecondaryContainer,
+          );
+          // Miniaturas (listas): só o ícone, ajustado ao espaço.
+          if (box.maxWidth < 72 || box.maxHeight < 96) {
+            return Center(
+              child: FittedBox(
+                child: Padding(padding: const EdgeInsets.all(4), child: icon),
+              ),
+            );
+          }
+          return Padding(
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                icon,
+                const SizedBox(height: 6),
+                Flexible(
+                  child: Text(
+                    title,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.labelSmall
+                        ?.copyWith(color: scheme.onSecondaryContainer),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

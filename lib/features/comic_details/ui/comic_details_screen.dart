@@ -7,6 +7,10 @@ import '../../../data/providers.dart';
 import '../../../domain/entities/comic.dart';
 import '../../../shared/widgets/comic_cover.dart';
 import '../../../shared/widgets/comic_tiles.dart';
+import '../../bookmarks/ui/bookmarks_sheet.dart';
+import '../../collections/application/collection_providers.dart';
+import '../../collections/ui/add_to_collection_sheet.dart';
+import '../../crops/ui/crops_tab.dart';
 import '../../library/application/library_providers.dart';
 import 'edit_metadata_sheet.dart';
 import 'relink_sheet.dart';
@@ -38,7 +42,13 @@ class ComicDetailsScreen extends ConsumerWidget {
       ),
     );
     if (ok != true) return;
+    // Recortes ficam no armazenamento interno: apaga os arquivos também.
+    final crops = ref.read(cropRepositoryProvider);
+    for (final c in await crops.getForComic(comic.id)) {
+      await crops.delete(c);
+    }
     await ref.read(comicRepositoryProvider).delete(comic.id);
+    await ref.read(seriesRepositoryProvider).deleteEmpty();
     if (comic.coverPath != null) {
       await ref.read(coverStoreProvider).delete(comic.coverPath!);
     }
@@ -228,6 +238,17 @@ class ComicDetailsScreen extends ConsumerWidget {
                     .formatMediumDate(comic.createdAt),
               ),
               _Info('Local', comic.sourcePath, selectable: true),
+              _SeriesAndCollections(comic: comic),
+              const SizedBox(height: 8),
+              _SectionTitle('Marcadores'),
+              BookmarkList(
+                comicId: comic.id,
+                shrinkWrap: true,
+                onOpen: (page) => comic.isAvailable
+                    ? context.push(Routes.reader(comic.id, page: page))
+                    : null,
+              ),
+              _CropsSection(comicId: comic.id),
             ],
           ),
         );
@@ -262,6 +283,87 @@ class _Info extends StatelessWidget {
               : Text(value!, style: text.bodyMedium),
         ],
       ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 16, bottom: 4),
+    child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+  );
+}
+
+/// Série e coleções da obra (RF-026, RF-027).
+class _SeriesAndCollections extends ConsumerWidget {
+  const _SeriesAndCollections({required this.comic});
+  final Comic comic;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final seriesName = ref.watch(seriesNamesProvider).value?[comic.seriesId];
+    final collectionIds =
+        ref.watch(collectionIdsOfComicProvider(comic.id)).value ?? const {};
+    final collections = (ref.watch(collectionsProvider).value ?? const [])
+        .where((c) => collectionIds.contains(c.id))
+        .toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (seriesName != null) ...[
+          const _SectionTitle('Série'),
+          ActionChip(
+            avatar: const Icon(Icons.layers_outlined, size: 18),
+            label: Text(
+              comic.seriesNumber == null
+                  ? seriesName
+                  : '$seriesName · nº ${comic.seriesNumber.toString().replaceAll(RegExp(r'\.0$'), '')}',
+            ),
+            onPressed: () => context.push(Routes.series(comic.seriesId!)),
+          ),
+        ],
+        const _SectionTitle('Coleções'),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final c in collections)
+              ActionChip(
+                label: Text(c.name),
+                onPressed: () => context.push(Routes.collection(c.id)),
+              ),
+            ActionChip(
+              avatar: const Icon(Icons.add, size: 18),
+              label: Text(
+                collections.isEmpty ? 'Adicionar a uma coleção' : 'Gerenciar',
+              ),
+              onPressed: () => showAddToCollectionSheet(context, comic.id),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _CropsSection extends ConsumerWidget {
+  const _CropsSection({required this.comicId});
+  final int comicId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final crops = ref.watch(comicCropsProvider(comicId)).value ?? const [];
+    if (crops.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionTitle('Recortes (${crops.length})'),
+        CropGrid(crops: crops, shrinkWrap: true),
+      ],
     );
   }
 }

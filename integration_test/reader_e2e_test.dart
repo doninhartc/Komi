@@ -77,7 +77,9 @@ void main() {
   Future<void> settle(WidgetTester t, [int ms = 700]) async {
     for (var i = 0; i < 3; i++) {
       await t.pumpAndSettle();
-      await t.runAsync(() => Future<void>.delayed(Duration(milliseconds: ms ~/ 2 + 200)));
+      await t.runAsync(
+        () => Future<void>.delayed(Duration(milliseconds: ms ~/ 2 + 200)),
+      );
     }
     await t.pumpAndSettle();
   }
@@ -151,6 +153,8 @@ void main() {
     await settle(t, 1500);
     expect(find.byTooltip('Miniaturas'), findsOneWidget);
     expect(find.text('Página 3 / 5'), findsOneWidget);
+    // Controles do leitor com área de toque ≥ 48 dp (RNF-004).
+    await expectLater(t, meetsGuideline(androidTapTargetGuideline));
     await t.tapAt(at(t, 0.5, 0.5));
     await settle(t);
     expect(find.byTooltip('Miniaturas'), findsNothing);

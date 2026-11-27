@@ -24,6 +24,10 @@ class ReaderControls extends StatelessWidget {
     required this.onSettings,
     required this.onToggleCompleted,
     required this.onUseAsCover,
+    required this.isBookmarked,
+    required this.onToggleBookmark,
+    required this.onBookmarks,
+    required this.onCrop,
   });
 
   final ReaderController controller;
@@ -34,6 +38,10 @@ class ReaderControls extends StatelessWidget {
   final VoidCallback onSettings;
   final VoidCallback onToggleCompleted;
   final VoidCallback? onUseAsCover;
+  final bool isBookmarked;
+  final VoidCallback onToggleBookmark;
+  final VoidCallback onBookmarks;
+  final VoidCallback? onCrop;
 
   @override
   Widget build(BuildContext context) {
@@ -84,6 +92,16 @@ class ReaderControls extends StatelessWidget {
                   ),
                   IconButton(
                     style: iconTheme,
+                    tooltip: isBookmarked
+                        ? 'Remover marcador'
+                        : 'Adicionar marcador',
+                    icon: Icon(
+                      isBookmarked ? Icons.bookmark : Icons.bookmark_border,
+                    ),
+                    onPressed: onToggleBookmark,
+                  ),
+                  IconButton(
+                    style: iconTheme,
                     tooltip: 'Miniaturas',
                     icon: const Icon(Icons.grid_view),
                     onPressed: onThumbnails,
@@ -99,9 +117,20 @@ class ReaderControls extends StatelessWidget {
                     onSelected: (v) => switch (v) {
                       'cover' => onUseAsCover?.call(),
                       'completed' => onToggleCompleted(),
+                      'bookmarks' => onBookmarks(),
+                      'crop' => onCrop?.call(),
                       _ => null,
                     },
                     itemBuilder: (_) => [
+                      const PopupMenuItem(
+                        value: 'bookmarks',
+                        child: Text('Marcadores'),
+                      ),
+                      if (onCrop != null)
+                        const PopupMenuItem(
+                          value: 'crop',
+                          child: Text('Recortar página'),
+                        ),
                       PopupMenuItem(
                         value: 'completed',
                         child: Text(
