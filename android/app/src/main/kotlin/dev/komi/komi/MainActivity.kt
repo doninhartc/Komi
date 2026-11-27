@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.Settings
+import android.view.KeyEvent
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -14,11 +15,28 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var archiveChannel: ArchiveChannel? = null
     private var pendingPermissionResult: MethodChannel.Result? = null
+    private var volumeChannel: MethodChannel? = null
+
+    /** Ligado pelo leitor (RF-012); fora dele o volume funciona normalmente. */
+    private var interceptVolumeKeys = false
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         archiveChannel = ArchiveChannel(messenger)
+
+        // Teclas de volume no leitor (RF-012).
+        volumeChannel = MethodChannel(messenger, "dev.komi/volume").also {
+            it.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "setEnabled" -> {
+                        interceptVolumeKeys = call.arguments as? Boolean ?: false
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
 
         // Sistema e permissões de armazenamento (decisão D1).
         MethodChannel(messenger, "dev.komi/system").setMethodCallHandler { call, result ->
@@ -81,7 +99,31 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    /**
+     * Com o leitor ativo, volume para cima avança e para baixo volta. Só o
+     * primeiro evento de cada pressionamento é enviado (sem repetição
+     * automática); os demais, e a soltura, são consumidos para não alterar o
+     * volume do aparelho.
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val isVolume = event.keyCode == KeyEvent.KEYCODE_VOLUME_UP ||
+            event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
+        if (interceptVolumeKeys && isVolume) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                volumeChannel?.invokeMethod(
+                    "key",
+                    if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP) "up" else "down",
+                )
+            }
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        interceptVolumeKeys = false
+        volumeChannel?.setMethodCallHandler(null)
+        volumeChannel = null
         archiveChannel?.dispose()
         archiveChannel = null
         super.cleanUpFlutterEngine(flutterEngine)

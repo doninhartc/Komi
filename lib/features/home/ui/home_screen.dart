@@ -25,121 +25,117 @@ class HomeScreen extends ConsumerWidget {
     final counts = ref.watch(comicsPerFolderProvider);
     final progress = ref.watch(progressMapProvider).value ?? const {};
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Komi')),
-      body: all.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) =>
-            Center(child: Text('Erro ao carregar a biblioteca.\n$e')),
-        data: (list) {
-          if (list.isEmpty) {
-            return Column(
-              children: [
-                const ScanStatusBanner(),
-                Expanded(
-                  child: EmptyState(
-                    icon: Icons.auto_stories_outlined,
-                    title: 'Sua biblioteca está vazia',
-                    message:
-                        'Adicione uma pasta com arquivos CBZ, CBR ou imagens '
-                        'e toque em "Escanear" para começar a ler.',
-                    action: FilledButton.icon(
-                      onPressed: () => context.push(Routes.folders),
-                      icon: const Icon(Icons.create_new_folder_outlined),
-                      label: const Text('Adicionar pasta'),
-                    ),
-                  ),
-                ),
-              ],
-            );
-          }
-
-          return ListView(
-            padding: const EdgeInsets.only(bottom: 24),
+    // A AppBar vem da área LOCAL (LocalShell).
+    return all.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, _) =>
+          Center(child: Text('Erro ao carregar a biblioteca.\n$e')),
+      data: (list) {
+        if (list.isEmpty) {
+          return Column(
             children: [
               const ScanStatusBanner(),
-              if (continueReading.isNotEmpty)
-                _Section(
-                  title: 'Continuar lendo',
-                  comics: [for (final i in continueReading) i.comic],
-                  progress: {
-                    for (final i in continueReading) i.comic.id: i.percent,
-                  },
+              Expanded(
+                child: EmptyState(
+                  icon: Icons.auto_stories_outlined,
+                  title: 'Sua biblioteca está vazia',
+                  message:
+                      'Adicione uma pasta com arquivos CBZ, CBR ou imagens '
+                      'e toque em "Escanear" para começar a ler.',
+                  action: FilledButton.icon(
+                    onPressed: () => context.push(Routes.folders),
+                    icon: const Icon(Icons.create_new_folder_outlined),
+                    label: const Text('Adicionar pasta'),
+                  ),
                 ),
-              if (recent.isNotEmpty)
-                _Section(
-                  title: 'Adicionados recentemente',
-                  comics: recent,
-                  progress: {
-                    for (final e in progress.entries)
-                      e.key: e.value.progressPercent,
-                  },
-                ),
-              if (favorites.isNotEmpty)
-                _Section(
-                  title: 'Favoritos',
-                  comics: favorites,
-                  progress: {
-                    for (final e in progress.entries)
-                      e.key: e.value.progressPercent,
-                  },
-                ),
-              if (folders.isNotEmpty) ...[
-                const _SectionHeader('Minhas pastas'),
-                SizedBox(
-                  height: 96,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: folders.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 12),
-                    itemBuilder: (context, i) {
-                      final f = folders[i];
-                      final n = counts[f.id] ?? 0;
-                      return SizedBox(
-                        width: 160,
-                        child: Card(
-                          child: InkWell(
-                            onTap: () {
-                              ref
-                                  .read(libraryQueryProvider.notifier)
-                                  .setFolder(f.id);
-                              context.go(Routes.library);
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  const Icon(Icons.folder_outlined),
-                                  Text(
-                                    p.basename(f.path),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  Text(
-                                    '$n obra${n == 1 ? '' : 's'}',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall,
-                                  ),
-                                ],
-                              ),
+              ),
+            ],
+          );
+        }
+
+        return ListView(
+          padding: const EdgeInsets.only(bottom: 24),
+          children: [
+            const ScanStatusBanner(),
+            if (continueReading.isNotEmpty)
+              _Section(
+                title: 'Continuar lendo',
+                comics: [for (final i in continueReading) i.comic],
+                progress: {
+                  for (final i in continueReading) i.comic.id: i.percent,
+                },
+                openReader: true,
+              ),
+            if (recent.isNotEmpty)
+              _Section(
+                title: 'Adicionados recentemente',
+                comics: recent,
+                progress: {
+                  for (final e in progress.entries)
+                    e.key: e.value.progressPercent,
+                },
+              ),
+            if (favorites.isNotEmpty)
+              _Section(
+                title: 'Favoritos',
+                comics: favorites,
+                progress: {
+                  for (final e in progress.entries)
+                    e.key: e.value.progressPercent,
+                },
+              ),
+            if (folders.isNotEmpty) ...[
+              const _SectionHeader('Minhas pastas'),
+              SizedBox(
+                height: 96,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: folders.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  itemBuilder: (context, i) {
+                    final f = folders[i];
+                    final n = counts[f.id] ?? 0;
+                    return SizedBox(
+                      width: 160,
+                      child: Card(
+                        child: InkWell(
+                          onTap: () {
+                            ref
+                                .read(libraryQueryProvider.notifier)
+                                .setFolder(f.id);
+                            context.go(Routes.library);
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Icon(Icons.folder_outlined),
+                                Text(
+                                  p.basename(f.path),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                Text(
+                                  '$n obra${n == 1 ? '' : 's'}',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                      );
-                    },
-                  ),
+                      ),
+                    );
+                  },
                 ),
-              ],
-              // "Google Drive" (RF-002) aparece quando a integração existir (Fase 6).
+              ),
             ],
-          );
-        },
-      ),
+            // "Google Drive" (RF-002) aparece quando a integração existir (Fase 6).
+          ],
+        );
+      },
     );
   }
 }
@@ -160,10 +156,14 @@ class _Section extends StatelessWidget {
     required this.title,
     required this.comics,
     required this.progress,
+    this.openReader = false,
   });
   final String title;
   final List<Comic> comics;
   final Map<int, double> progress;
+
+  /// "Continuar lendo" abre direto no leitor; as demais, nos detalhes.
+  final bool openReader;
 
   @override
   Widget build(BuildContext context) {
@@ -182,7 +182,11 @@ class _Section extends StatelessWidget {
               width: 110,
               comic: comics[i],
               progress: progress[comics[i].id],
-              onTap: () => context.push(Routes.comic(comics[i].id)),
+              onTap: () => context.push(
+                openReader
+                    ? Routes.reader(comics[i].id)
+                    : Routes.comic(comics[i].id),
+              ),
             ),
           ),
         ),

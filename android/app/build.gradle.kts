@@ -29,6 +29,22 @@ android {
         versionName = flutter.versionName
     }
 
+    // Flavors: "app" é o Komi do usuário; "itest" é um app separado
+    // (dev.komi.komi.itest) para os testes de integração, que o Flutter
+    // desinstala e reinstala — assim os dados do usuário nunca são apagados.
+    flavorDimensions += "target"
+    productFlavors {
+        create("app") {
+            dimension = "target"
+            manifestPlaceholders["appLabel"] = "Komi"
+        }
+        create("itest") {
+            dimension = "target"
+            applicationIdSuffix = ".itest"
+            manifestPlaceholders["appLabel"] = "Komi (testes)"
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

@@ -9,7 +9,7 @@ A especificação completa está em [`Requisitos.md`](Requisitos.md).
 |---|---|---|
 | 1 — Fundação | Estrutura, tema, navegação, banco SQLite, entidades e repositórios | ✅ Concluída |
 | 2 — Biblioteca local | Pastas, permissões, escaneamento, CBZ/CBR, capas, metadados | ✅ Concluída (validação do usuário pendente) |
-| 3 — Leitor compartilhado | Navegação Local/Online, leitor, LTR/RTL, página dupla, zoom, progresso, teclas de volume | — |
+| 3 — Leitor compartilhado | Navegação Local/Online, leitor, LTR/RTL, página dupla, zoom, progresso, teclas de volume | ✅ Concluída (validação do usuário pendente) |
 | 4 — Organização | Favoritos, ler depois, histórico, coleções, séries, marcadores, recortes | — |
 | 5 — Bubble Zoom | Protótipo de detecção → modos manual e automático | — |
 | 6 — Drive e armazenamento | Google Drive, cache, backup, restauração, exportação | — |
@@ -26,7 +26,7 @@ Detalhes, status por requisito e decisões pendentes: [`Requisitos.md`](Requisit
 - Estado: `flutter_riverpod` (providers manuais, sem codegen)
 - Banco: `drift` + `drift_flutter` (SQLite empacotado via build hooks do `sqlite3` 3.x)
 - CBR/RAR: `libarchive-android` 1.1.7 via canal nativo `dev.komi/archive` (exige `compileSdk 37`)
-- Navegação: `go_router` (`StatefulShellRoute` com Início / Biblioteca / Ajustes)
+- Navegação: `go_router` — Local (Início, Biblioteca) | Online | Ajustes, cada área com estado próprio
 
 ## Arquitetura
 
@@ -79,12 +79,23 @@ dart run build_runner build      # após alterar tabelas Drift
 flutter analyze
 flutter test
 flutter run                      # com emulador ou aparelho conectado
-flutter test integration_test -d <id-do-aparelho>   # testes no aparelho
+flutter build apk --debug       # gera app-app-debug.apk (flavor padrão "app")
 ```
 
-> Aparelho Samsung com Pasta Segura: instale o APK antes dos testes de
-> integração (`adb install -r --user 0 build/app/outputs/flutter-apk/app-debug.apk`),
-> pois o `flutter test` aborta quando `adb uninstall` falha.
+### Testes no aparelho
+
+Sempre com o flavor **`itest`**: ele instala um app separado
+(`dev.komi.komi.itest`, “Komi (testes)”). O `flutter test` desinstala o app
+antes de instalar — no flavor padrão isso apagaria a biblioteca do usuário.
+
+```bash
+flutter test integration_test --flavor itest -d <id-do-aparelho>
+```
+
+> Aparelho Samsung com Pasta Segura: se o pacote de teste não estiver
+> instalado, o `adb uninstall` falha e o `flutter test` aborta. Instale-o uma
+> vez antes: `flutter build apk --debug --flavor itest && adb install -r --user 0
+> build/app/outputs/flutter-apk/app-itest-debug.apk`.
 
 Os arquivos `*.g.dart` são versionados para que o projeto compile sem rodar o
 gerador.

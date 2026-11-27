@@ -5,11 +5,15 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../core/permissions/storage_permission.dart';
+import '../core/services/volume_keys.dart';
+import '../domain/repositories/document_loader.dart';
 import '../domain/repositories/preferences_repository.dart';
 import '../domain/repositories/scan_ports.dart';
 import '../domain/usecases/relink_comic.dart';
 import '../domain/usecases/scan_library.dart';
 import 'datasources/local/cover_store.dart';
+import 'datasources/local/extraction_cache.dart';
+import 'datasources/local/local_document_loader.dart';
 import 'datasources/local/local_comic_inspector.dart';
 import 'datasources/local/local_file_system.dart';
 import 'repositories/drift_misc_repositories.dart';
@@ -100,4 +104,22 @@ final relinkComicProvider = Provider<RelinkComic>(
     fileSystem: ref.watch(fileSystemGatewayProvider),
     inspector: ref.watch(comicInspectorProvider),
   ),
+);
+
+// ---- Leitor ----
+
+final extractionCacheProvider = Provider<ExtractionCache>(
+  (ref) => ExtractionCache(
+    getTemporaryDirectory().then(
+      (d) => Directory(p.join(d.path, 'reader')).create(recursive: true),
+    ),
+  ),
+);
+
+final documentLoaderProvider = Provider<ComicDocumentLoader>(
+  (ref) => LocalDocumentLoader(ref.watch(extractionCacheProvider)),
+);
+
+final volumeKeyServiceProvider = Provider<VolumeKeyService>(
+  (ref) => VolumeKeyService(),
 );

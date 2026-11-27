@@ -379,7 +379,7 @@ A pesquisa deverá ignorar diferenças entre letras maiúsculas e minúsculas.
 
 ## RF-002 — Tela inicial (LOCAL)
 
-**Status:** 🟡 Parcial — “Adicionados recentemente”, “Favoritos”, “Minhas pastas”, ocultação de seções vazias e orientação com biblioteca vazia ✅; “Continuar lendo” com estrutura pronta, depende do leitor (Fase 3); coleções ⏳ Fase 4; Google Drive ⏳ Fase 6.
+**Status:** 🟡 Parcial — “Continuar lendo” (abre direto no leitor), “Adicionados recentemente”, “Favoritos”, “Minhas pastas”, ocultação de seções vazias e orientação com biblioteca vazia ✅; coleções ⏳ Fase 4; Google Drive ⏳ Fase 6.
 
 A tela inicial deverá apresentar seções organizadas:
 
@@ -444,7 +444,7 @@ Qualquer operação que altere arquivos externos dependerá de autorização exp
 
 ## RF-004 — Identificação e metadados
 
-**Status:** 🟡 Parcial — `ComicInfo.xml`, título pelo nome, capa automática e edição de informações ✅; selecionar outra imagem como capa ⏳ Fase 3 (depende da grade de miniaturas do leitor).
+**Status:** ✅ Implementado — inclui escolher outra página como capa (menu do leitor ou toque longo na grade de miniaturas).
 
 O aplicativo deverá utilizar o arquivo `ComicInfo.xml`, quando disponível e válido, para obter informações da obra.
 
@@ -487,7 +487,7 @@ O usuário poderá adicionar à biblioteca um arquivo CBZ/CBR ou uma pasta de im
 
 ## RF-006 — Abertura e navegação
 
-**Status:** ⏳ Planejado — Fase 3.
+**Status:** ✅ Implementado. Zonas de toque: 30% | 40% | 30% da largura; o centro alterna os controles. Toque simples aguarda o tempo do toque duplo (~300 ms).
 
 O leitor deverá:
 
@@ -504,7 +504,7 @@ Não deverá existir ocultação automática dos controles por temporizador.
 
 ## RF-007 — Modos de leitura
 
-**Status:** ⏳ Planejado — Fase 3. Preferências já persistidas (ver RF-039).
+**Status:** ✅ Implementado (troca de modo durante a leitura preserva a página atual).
 
 O aplicativo deverá oferecer:
 
@@ -529,7 +529,7 @@ A ordem visual deverá respeitar a direção de leitura.
 
 ## RF-008 — Zoom e posicionamento
 
-**Status:** ⏳ Planejado — Fase 3. Persistência por página já existe (`page_view_states`).
+**Status:** ✅ Implementado. Zoom de 1× (ajuste escolhido) a 5×; ampliação adaptativa = preencher a tela no eixo que sobra (mínimo 2×), centrada no ponto tocado; com zoom ou com conteúdo maior que a tela, o arraste move a imagem e não troca de página; zoom/posição salvos por página (para spreads duplos, na primeira página do par).
 
 O leitor deverá disponibilizar:
 
@@ -552,7 +552,7 @@ O posicionamento e o zoom de cada página deverão ser persistidos.
 
 ## RF-009 — Miniaturas e navegação direta
 
-**Status:** ⏳ Planejado — Fase 3.
+**Status:** ✅ Implementado (grade de miniaturas numeradas e controle deslizante que segue a direção de leitura).
 
 O aplicativo deverá oferecer:
 
@@ -563,7 +563,7 @@ O aplicativo deverá oferecer:
 
 ## RF-010 — Progresso de leitura
 
-**Status:** 🟡 Parcial — persistência, histórico de estados válidos (20 por obra) e invalidação ✅; cálculo e uso no leitor ⏳ Fase 3.
+**Status:** ✅ Implementado. Percentual = (página mais avançada + 1) / total. Conclusão só manual (menu do leitor e detalhes). Salvamento ~400 ms após cada troca de página e imediato ao sair ou ir para segundo plano.
 
 O progresso deverá ser salvo automaticamente.
 
@@ -591,7 +591,7 @@ Quando o último estado salvo for inválido:
 
 ## RF-011 — Interrupções
 
-**Status:** ⏳ Planejado — Fase 3.
+**Status:** ✅ Implementado. Além de restaurar página, zoom e posição ao voltar, o Komi **reabre o leitor na mesma obra** se o Android encerrar o app em segundo plano.
 
 Ao alternar entre aplicativos, receber interrupções ou retornar ao leitor:
 
@@ -605,7 +605,7 @@ O salvamento deverá ocorrer de forma contínua, sem depender exclusivamente do 
 
 ## RF-012 — Teclas de volume
 
-**Status:** ⏳ Planejado — Fase 3 (canal nativo em `MainActivity.kt`).
+**Status:** ✅ Implementado (canal nativo `dev.komi/volume`; interceptação desligada fora do leitor, em segundo plano e com folhas/diálogos abertos; indicador discreto de página).
 
 O controle pelas teclas físicas de volume deverá estar ativado por padrão.
 
@@ -810,7 +810,7 @@ O estado deverá ser independente dos favoritos.
 
 ## RF-025 — Histórico
 
-**Status:** 🟡 Parcial — tabela `reading_history` e registro de aberturas no repositório ✅; tela ⏳ Fase 4 (depende do leitor).
+**Status:** 🟡 Parcial — cada abertura no leitor é registrada em `reading_history` ✅; tela de histórico ⏳ Fase 4.
 
 O aplicativo deverá manter histórico de leitura e permitir acesso às obras abertas recentemente.
 
@@ -997,7 +997,7 @@ Arquivos baixados para uso offline deverão ser protegidos contra exclusão acid
 
 ## RF-039 — Preferências de leitura
 
-**Status:** 🟡 Parcial — persistência completa (direção, modo de página, ajuste, teclas de volume, Bubble Zoom: ativação, modo, velocidade e categorias) ✅; tela de configurações ⏳ Fase 3.
+**Status:** 🟡 Parcial — Ajustes → Leitura e folha de preferências dentro do leitor (direção, páginas, ajuste, teclas de volume) ✅, aplicadas na hora; opções do Bubble Zoom já persistidas, mas a interface entra na Fase 5.
 
 O aplicativo deverá disponibilizar configurações para:
 
@@ -1032,6 +1032,8 @@ As configurações deverão ser persistidas localmente e recuperadas na próxima
 
 ### RF-054 — Separar a navegação principal em LOCAL e ONLINE
 
+**Status:** 🟡 Parcial — barra inferior Local | Online | Ajustes, rótulos LOCAL/ONLINE e subabas Início/Biblioteca ✅ (Fase 3); conteúdo da área Online ⏳ Fase 7.
+
 A navegação principal deverá apresentar duas seções independentes e claramente identificadas: **LOCAL — Minha biblioteca** e **ONLINE — Explorar e ler**.
 
 Proposta (ver D-ON-6):
@@ -1045,6 +1047,8 @@ Proposta (ver D-ON-6):
 A interface deverá deixar evidente em qual área o usuário está (título da área, rótulo visível e identidade visual coerente com variação sutil de destaque).
 
 ### RF-072 — Preservar o estado de navegação ao alternar entre LOCAL e ONLINE
+
+**Status:** ✅ Implementado (ramos independentes de `StatefulShellRoute`, inclusive as subabas da área LOCAL).
 
 Cada área mantém sua própria pilha de navegação, posição de rolagem, pesquisa e filtros ao alternar entre elas (implementável com ramos independentes do `StatefulShellRoute`, já usado no app).
 
@@ -1251,12 +1255,12 @@ Fontes que não permitem download não exibem a opção (RN-032).
 | RN-007 | Arquivos originais nunca são alterados automaticamente. | ✅ (verificado por teste) |
 | RN-008 | Obras duplicadas não devem ser cadastradas novamente. | ✅ |
 | RN-009 | Metadados locais devem ser preservados quando a origem ficar indisponível. | ✅ |
-| RN-010 | O leitor abre na última página válida. | ⏳ Fase 3 |
-| RN-011 | O progresso é salvo automaticamente. | ⏳ Fase 3 |
+| RN-010 | O leitor abre na última página válida. | ✅ |
+| RN-011 | O progresso é salvo automaticamente. | ✅ |
 | RN-012 | Conclusão da obra é independente do percentual de leitura. | ✅ (modelo e UI) |
-| RN-013 | A primeira página aparece isoladamente no modo de páginas duplas. | ⏳ Fase 3 |
-| RN-014 | As teclas de volume só controlam a leitura quando o leitor está ativo. | ⏳ Fase 3 |
-| RN-015 | A direção de leitura não modifica a função das teclas de volume. | ⏳ Fase 3 |
+| RN-013 | A primeira página aparece isoladamente no modo de páginas duplas. | ✅ |
+| RN-014 | As teclas de volume só controlam a leitura quando o leitor está ativo. | ✅ |
+| RN-015 | A direção de leitura não modifica a função das teclas de volume. | ✅ |
 | RN-016 | O Bubble Zoom permanece desativado até ativação explícita. | ✅ (padrão persistido) |
 | RN-017 | As preferências do Bubble Zoom são persistidas. | ✅ |
 | RN-018 | O elemento ampliado permanece visível enquanto a sequência estiver pausada. | ⏳ Fase 5 |
@@ -1749,14 +1753,15 @@ Esses recursos poderão ser avaliados futuramente, sem comprometer a arquitetura
 
 Deverão contemplar:
 
-- Cálculo de progresso. ⏳
+- Cálculo de progresso. ✅
 - Ordenação natural de páginas. ✅
 - Identificação de duplicidade. ✅
 - Regras de escaneamento. ✅
-- Cálculo de enquadramento. ⏳
-- Regras de páginas duplas. ⏳
+- Cálculo de enquadramento. ✅ (ajuste, limites, zoom focal e adaptativo)
+- Regras de páginas duplas. ✅
 - Persistência de configurações. ✅
-- Regras de recuperação do progresso. 🟡 (persistência ✅, lógica de recuperação ⏳)
+- Regras de recuperação do progresso. ✅
+- Zonas de toque por direção de leitura. ✅
 - Pesquisa, filtros e ordenação da biblioteca. ✅
 - Revinculação de obras. ✅
 - Migrações do banco com preservação de dados. ✅
@@ -1773,7 +1778,8 @@ Deverão contemplar:
 - Importação de CBR. ✅ (no aparelho: RAR4 *stored*, RAR5, RAR5 sólido; RAR4 **comprimido** ainda sem amostra real)
 - Leitura de pastas de imagens. ✅ (no aparelho)
 - Acesso ao SQLite. ✅
-- Recuperação de estado. ⏳
+- Recuperação de estado. ✅
+- Leitor de ponta a ponta no aparelho (toques, arraste, volume, controles, zoom salvo, página dupla, RTL, retomada, CBZ extraído). ✅
 - Integração com Google Drive. ⏳
 - Backup e restauração. ⏳
 - Permissões Android. ⏳ (fluxo implementado, sem teste automatizado)
@@ -1781,7 +1787,7 @@ Deverão contemplar:
 - **(2.0)** Leitura offline de capítulo baixado sem rede.
 - **(2.0)** Limpeza de cache preservando downloads protegidos.
 
-**Infraestrutura existente:** `integration_test/` roda no aparelho com arquivos de teste gerados (RAR4 criado por script, RAR5, RAR5 sólido, ZIP com extensão `.cbr`, CBZ, CBZ corrompido) e uma biblioteca de exemplo criada no diretório temporário do app — nada fora dele é tocado.
+**Infraestrutura existente:** `integration_test/` roda no aparelho com o flavor **`itest`** (`flutter test integration_test --flavor itest -d <aparelho>`), um app separado (`dev.komi.komi.itest`) para nunca apagar os dados do app do usuário (D15). Usa arquivos de teste gerados (RAR4 criado por script, RAR5, RAR5 sólido, ZIP com extensão `.cbr`, CBZ, CBZ corrompido) e uma biblioteca de exemplo criada no diretório temporário do app — nada fora dele é tocado.
 
 ## 18.3 Testes do Bubble Zoom
 
@@ -1839,7 +1845,7 @@ A implementação deverá ocorrer em etapas, priorizando a construção de uma v
 
 **Validação pendente pelo usuário:** conceder acesso aos arquivos, adicionar uma pasta real e escanear. D-CBR resolvida (D12).
 
-## Fase 3 — Leitor compartilhado
+## Fase 3 — Leitor compartilhado ✅ Concluída (aguardando validação do usuário no aparelho)
 
 - **(2.0)** Reorganizar a navegação em **Local | Online | Ajustes** (RF-054, RF-072); a área Online fica com uma tela informativa até a Fase 7.
 - **(2.0)** Leitor sobre as abstrações `PageProvider` e `ProgressTracker` (seção 3.2), já preparado para capítulos online.
@@ -1932,15 +1938,15 @@ A primeira versão funcional será considerada apta para validação quando:
 | # | Critério | Status |
 |---|---|---|
 | 1 | O aplicativo abrir normalmente no Android. | ✅ |
-| 2 | O usuário conseguir adicionar diretórios locais. | 🟡 implementado; validação manual pendente |
+| 2 | O usuário conseguir adicionar diretórios locais. | ✅ (validado pelo usuário) |
 | 3 | O escaneamento encontrar obras compatíveis. | ✅ (teste no aparelho) |
-| 4 | CBZ, CBR e pastas de imagens puderem ser abertas. | 🟡 leitura e cadastro ✅; abertura no leitor ⏳ Fase 3 |
-| 5 | A biblioteca exibir as obras cadastradas. | 🟡 implementado; validação manual pendente |
+| 4 | CBZ, CBR e pastas de imagens puderem ser abertas. | ✅ |
+| 5 | A biblioteca exibir as obras cadastradas. | ✅ (validado pelo usuário) |
 | 6 | A pesquisa e a organização funcionarem. | 🟡 pesquisa/filtros ✅; coleções/séries ⏳ |
-| 7 | O leitor permitir navegação entre páginas. | ⏳ |
-| 8 | O zoom funcionar adequadamente. | ⏳ |
-| 9 | O progresso for salvo e recuperado. | ⏳ |
-| 10 | As configurações de leitura forem persistidas. | 🟡 persistência ✅; tela ⏳ |
+| 7 | O leitor permitir navegação entre páginas. | ✅ |
+| 8 | O zoom funcionar adequadamente. | ✅ (validação de conforto pelo usuário pendente) |
+| 9 | O progresso for salvo e recuperado. | ✅ |
+| 10 | As configurações de leitura forem persistidas. | ✅ |
 | 11 | Arquivos originais permanecerem intactos. | ✅ (teste automatizado) |
 | 12 | Obras indisponíveis preservarem seus metadados e progresso. | ✅ |
 | 13 | **(2.0)** O APK não contiver bibliotecas nativas desalinhadas de 16 KB. | ✅ |
@@ -2002,6 +2008,10 @@ O módulo ONLINE será considerado apto para validação quando:
 | D12 | **D-CBR resolvida:** `libarchive-android` 1.1.7 (libarchive 3.8.8, Maven Central), bibliotecas alinhadas a 16 KB. Substitui o 7-Zip-JBinding-4Android (4 KB). Entradas vazias não têm os dados lidos (contorna falha do libarchive em RAR5 sólido) e uma entrada ilegível não interrompe a extração das demais. | 2026-11-26 | Aprovado pelo usuário + validação no aparelho |
 | D13 | `compileSdk 37` (exigência do libarchive-android 1.1.7). `targetSdk` segue o padrão do Flutter. | 2026-11-26 | Implementação |
 | D14 | Recomendações do módulo ONLINE **aprovadas**: D-ON-1 a D-ON-9, D-ON-11 a D-ON-14 e D-ON-16 conforme a seção 23.2; D-ON-10 mantém a ordem atual das fases; numeração RF-041–RF-053 reservada. D-ON-15 continua em aberto. | 2026-11-26 | Aprovado pelo usuário |
+| D15 | Flavors Android `app` (padrão, `dev.komi.komi`) e `itest` (`dev.komi.komi.itest`). O `flutter test` em aparelho desinstala o app antes de instalar; rodar os testes no app do usuário apagou a biblioteca validada na Fase 2 (arquivos originais intactos). Testes de integração passam a usar sempre `--flavor itest`. | 2026-11-27 | Implementação (incidente) |
+| D16 | Leitor de CBZ/CBR: o arquivo é **extraído uma vez** (libarchive, uma passada) para o cache temporário do app (`reader/`, até 5 obras, LRU) e as páginas são lidas como arquivos. Torna a navegação e as miniaturas rápidas, inclusive em RAR sólido. Páginas decodificadas reduzidas a até 2× a largura física da tela (RNF-001). | 2026-11-27 | Implementação |
+| D17 | Gestos do leitor unificados em um único detector: pinça/arraste com zoom movem a imagem; sem zoom, o arraste horizontal é repassado ao `PageView` (`position.drag`), mantendo encaixe e inércia nativos sem disputa de gestos. | 2026-11-27 | Implementação |
+| D18 | Navegação: barra inferior Local \| Online \| Ajustes; área LOCAL com subabas Início e Biblioteca e ação “Pastas”; leitor, detalhes e pastas em tela cheia, fora das áreas. | 2026-11-27 | Implementação (D-ON-6) |
 
 ---
 
@@ -2067,7 +2077,7 @@ As decisões pendentes não deverão ser tratadas como funcionalidades já imple
 
 # 24. Estado atual do projeto
 
-*Atualizado em 2026-11-26.*
+*Atualizado em 2026-11-27.*
 
 ## 24.1 Ambiente
 
@@ -2080,7 +2090,7 @@ As decisões pendentes não deverão ser tratadas como funcionalidades já imple
 |---|---|
 | `8eaa7cb` | Fase 1 — fundação. |
 | `0189b46` | Fase 2 (parcial) — leitura de CBZ/CBR validada no aparelho (com 7-Zip-JBinding), permissão de armazenamento, regras puras de arquivos. |
-| *commit da Fase 2* | Restante da Fase 2: escaneamento completo, revinculação, biblioteca, tela inicial, detalhes/edição, esquema v2, libarchive (D12), especificação 2.0, testes. |
+| `35cb3fc` | Restante da Fase 2: escaneamento completo, revinculação, biblioteca, tela inicial, detalhes/edição, esquema v2, libarchive (D12), especificação 2.0, testes. |
 
 ## 24.3 Implementado (no código)
 
@@ -2088,12 +2098,13 @@ As decisões pendentes não deverão ser tratadas como funcionalidades já imple
 - **Banco:** esquema v2 completo da área LOCAL (seção 15.1 e 15.2), migração testada, repositórios de obras, progresso (com histórico de estados e estado por página), configurações, pastas, séries, histórico de escaneamento e preferências.
 - **Biblioteca LOCAL:** RF-003 e RF-005 completos; RF-001, RF-002, RF-004 parciais; RF-023 e RF-024 (marcação e filtro).
 - **Nativo:** canal `dev.komi/system` (versão do Android, permissão) e `dev.komi/archive` (libarchive: RAR4/RAR5/sólido, ZIP, 7z).
-- **Testes:** 59 testes unitários e de widget, mais 10 testes de integração no aparelho (leitura de arquivos e escaneamento de ponta a ponta).
+- **Leitor compartilhado (Fase 3):** `ReaderDocument`/`PageRef` + `ProgressTracker` (local), extração em cache, gestos unificados, página única/dupla, LTR/RTL, quatro ajustes, zoom por pinça e toque duplo, miniaturas, teclas de volume, salvamento contínuo, recuperação de estado, reabertura após encerramento do app, capa a partir de página.
+- **Navegação 2.0:** Local | Online | Ajustes, com área Online informativa.
+- **Testes:** 83 testes unitários e de widget, mais 12 testes de integração no aparelho (arquivos, escaneamento e leitor de ponta a ponta).
 - **Observação do aparelho de testes:** com a Pasta Segura (usuário 150) ativa, `adb uninstall` de um pacote ausente falha (`DELETE_FAILED_INTERNAL_ERROR`) e o `flutter test` aborta. Contorno: instalar o APK (`adb install -r --user 0 …`) antes de rodar os testes de integração.
 
 ## 24.4 Não implementado
 
-- Leitor (Fase 3) e tudo que depende dele: abertura de obras, zoom, progresso em uso, teclas de volume, miniaturas, tela de preferências de leitura.
 - Coleções, séries na interface, marcadores, recortes, histórico na interface (Fase 4).
 - Bubble Zoom (Fase 5).
 - Google Drive, cache, backup, exportação (Fase 6).

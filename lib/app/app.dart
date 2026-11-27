@@ -1,20 +1,41 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/constants/app_constants.dart';
+import '../data/providers.dart';
+import '../features/reader/application/reader_providers.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
 
-class KomiApp extends StatefulWidget {
+class KomiApp extends ConsumerStatefulWidget {
   const KomiApp({super.key});
 
   @override
-  State<KomiApp> createState() => _KomiAppState();
+  ConsumerState<KomiApp> createState() => _KomiAppState();
 }
 
-class _KomiAppState extends State<KomiApp> {
+class _KomiAppState extends ConsumerState<KomiApp> {
   late final GoRouter _router = buildRouter();
+
+  @override
+  void initState() {
+    super.initState();
+    _reopenReader();
+  }
+
+  /// Se o Android encerrou o app com o leitor aberto, volta direto para a
+  /// mesma obra; a posição é restaurada pelo progresso salvo (RF-011).
+  Future<void> _reopenReader() async {
+    final value = await ref
+        .read(preferencesRepositoryProvider)
+        .get(openReaderPrefKey);
+    final id = int.tryParse(value ?? '');
+    if (id != null && mounted) unawaited(_router.push(Routes.reader(id)));
+  }
 
   @override
   void dispose() {

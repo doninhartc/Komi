@@ -5,7 +5,6 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:crypto/crypto.dart';
-import 'package:flutter/painting.dart';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 
@@ -19,10 +18,7 @@ class CoverStore {
 
   static const maxWidth = 360;
 
-  Future<String> pathFor(String key) async {
-    final dir = await _directory;
-    return p.join(dir.path, '${sha1.convert(utf8.encode(key))}.jpg');
-  }
+  String _prefix(String key) => sha1.convert(utf8.encode(key)).toString();
 
   /// Reduz [imageBytes] e grava como JPEG. A decodificação usa o decodificador
   /// nativo (assíncrono); a codificação JPEG roda em outro isolate.
@@ -52,11 +48,21 @@ class CoverStore {
       return img.encodeJpg(decoded, quality: 85);
     });
 
-    final path = await pathFor(key);
-    await File(path).parent.create(recursive: true);
+    // Nome único por versão: a interface nunca mostra uma capa antiga em
+    // cache. Versões anteriores da mesma obra são apagadas.
+    final dir = await _directory;
+    final prefix = _prefix(key);
+    await dir.create(recursive: true);
+    await for (final e in dir.list()) {
+      if (e is File && p.basename(e.path).startsWith('${prefix}_')) {
+        await e.delete();
+      }
+    }
+    final path = p.join(
+      dir.path,
+      '${prefix}_${DateTime.now().microsecondsSinceEpoch}.jpg',
+    );
     await File(path).writeAsBytes(jpg, flush: true);
-    // Garante que a interface mostre a nova versão se a capa foi refeita.
-    await FileImage(File(path)).evict();
     return path;
   }
 

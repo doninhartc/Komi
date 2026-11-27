@@ -1,0 +1,131 @@
+import 'package:flutter/material.dart';
+
+import '../../../domain/reader/reader_models.dart';
+import '../application/reader_controller.dart';
+import '../application/view_math.dart';
+import 'page_images.dart';
+
+/// Um spread (uma ou duas páginas) com zoom e posição (RF-007, RF-008).
+class SpreadView extends StatelessWidget {
+  const SpreadView({
+    super.key,
+    required this.index,
+    required this.controller,
+    required this.images,
+    required this.viewport,
+  });
+
+  final int index;
+  final ReaderController controller;
+  final PageImages images;
+  final Size viewport;
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = controller.spreads[index];
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    return FutureBuilder<List<Size>>(
+      future: images.sizesOf(pages),
+      builder: (context, snapshot) {
+        final sizes = snapshot.data;
+        if (sizes == null) {
+          return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+        }
+        final content = fitContentSize(
+          pageSizes: sizes,
+          viewport: viewport,
+          fit: controller.settings.fitMode,
+          devicePixelRatio: dpr,
+        );
+        final geometry = SpreadGeometry(viewport: viewport, content: content);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (index < controller.spreads.length) {
+            controller.registerGeometry(index, geometry);
+          }
+        });
+
+        // Ordem visual: em RTL a primeira página do par fica à direita.
+        final order = [for (var i = 0; i < pages.length; i++) i];
+        final visual = controller.isRtl ? order.reversed.toList() : order;
+        // Resolução de decodificação: até 2× a largura física da tela.
+        final maxWidth = (viewport.width * dpr * 2 / pages.length)
+            .round()
+            .clamp(512, 4096);
+
+        final row = Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final i in visual)
+              SizedBox(
+                width: content.height * sizes[i].width / sizes[i].height,
+                height: content.height,
+                child: Image(
+                  image: images.provider(pages[i], maxWidth: maxWidth),
+                  fit: BoxFit.fill,
+                  filterQuality: FilterQuality.medium,
+                  gaplessPlayback: true,
+                  errorBuilder: (_, _, _) => const _BrokenPage(),
+                ),
+              ),
+          ],
+        );
+
+        return ClipRect(
+          child: ValueListenableBuilder<PageTransform>(
+            valueListenable: controller.transformFor(index),
+            builder: (context, t, child) => Transform(
+              // translate(dx, dy) · scale(s), em ordem de colunas.
+              transform: Matrix4(
+                t.scale,
+                0,
+                0,
+                0,
+                0,
+                t.scale,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                t.dx,
+                t.dy,
+                0,
+                1,
+              ),
+              child: child,
+            ),
+            child: SizedBox.fromSize(
+              size: viewport,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned.fromRect(rect: geometry.baseRect, child: row),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _BrokenPage extends StatelessWidget {
+  const _BrokenPage();
+
+  @override
+  Widget build(BuildContext context) => const ColoredBox(
+    color: Color(0xFF1E1E1E),
+    child: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.broken_image_outlined, color: Colors.white54, size: 48),
+          SizedBox(height: 8),
+          Text('Página ilegível', style: TextStyle(color: Colors.white54)),
+        ],
+      ),
+    ),
+  );
+}

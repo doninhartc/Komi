@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/router.dart';
 import '../../../data/providers.dart';
 import '../../../domain/entities/comic.dart';
 import '../../../shared/widgets/comic_cover.dart';
@@ -132,14 +133,7 @@ class ComicDetailsScreen extends ConsumerWidget {
                         const SizedBox(height: 16),
                         FilledButton.icon(
                           onPressed: comic.isAvailable
-                              ? () => ScaffoldMessenger.of(context)
-                                    .showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'O leitor chega na próxima etapa (Fase 3).',
-                                        ),
-                                      ),
-                                    )
+                              ? () => context.push(Routes.reader(comic.id))
                               : null,
                           icon: const Icon(Icons.chrome_reader_mode_outlined),
                           label: Text(progress == null ? 'Ler' : 'Continuar'),
