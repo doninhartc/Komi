@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../domain/entities/comic.dart';
+import '../../domain/enums/source_type.dart';
 import '../../domain/repositories/comic_repository.dart';
 import '../database/app_database.dart';
 import '../models/mappers.dart';
@@ -70,6 +71,13 @@ class DriftComicRepository implements ComicRepository {
   }
 
   @override
+  Future<List<Comic>> getLocal() =>
+      (_db.select(_t)
+            ..where((c) => c.sourceType.equals(SourceType.drive.name).not()))
+          .map((r) => r.toEntity())
+          .get();
+
+  @override
   Future<int> insert(ComicDraft d) => _db
       .into(_t)
       .insert(
@@ -82,6 +90,7 @@ class DriftComicRepository implements ComicRepository {
           description: Value(d.description),
           coverPath: Value(d.coverPath),
           fingerprint: Value(d.fingerprint),
+          seriesId: Value(d.seriesId),
           seriesNumber: Value(d.seriesNumber),
           libraryFolderId: Value(d.libraryFolderId),
           author: Value(d.author),

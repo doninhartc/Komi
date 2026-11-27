@@ -1,0 +1,148 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+
+import '../../domain/entities/comic.dart';
+
+/// Capa de uma obra, com indicadores de favorito, indisponibilidade e
+/// progresso. Proporção 2:3.
+class ComicCover extends StatelessWidget {
+  const ComicCover({
+    super.key,
+    required this.comic,
+    this.progress,
+    this.showBadges = true,
+    this.borderRadius = 8,
+  });
+
+  final Comic comic;
+
+  /// Percentual de 0 a 100, ou nulo para ocultar a barra.
+  final double? progress;
+  final bool showBadges;
+  final double borderRadius;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+
+    Widget image = comic.coverPath == null
+        ? _Placeholder(title: comic.title)
+        : Image.file(
+            File(comic.coverPath!),
+            fit: BoxFit.cover,
+            cacheWidth: (180 * dpr).round(),
+            gaplessPlayback: true,
+            errorBuilder: (_, _, _) => _Placeholder(title: comic.title),
+          );
+
+    if (!comic.isAvailable) {
+      image = ColorFiltered(
+        colorFilter: const ColorFilter.matrix([
+          0.2126, 0.7152, 0.0722, 0, 0, //
+          0.2126, 0.7152, 0.0722, 0, 0,
+          0.2126, 0.7152, 0.0722, 0, 0,
+          0, 0, 0, 0.55, 0,
+        ]),
+        child: image,
+      );
+    }
+
+    return AspectRatio(
+      aspectRatio: 2 / 3,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(borderRadius),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ColoredBox(color: scheme.surfaceContainerHighest, child: image),
+            if (showBadges && !comic.isAvailable)
+              const _Badge(
+                alignment: Alignment.topLeft,
+                icon: Icons.link_off,
+                tooltip: 'Arquivo indisponível',
+              ),
+            if (showBadges && comic.isFavorite)
+              const _Badge(
+                alignment: Alignment.topRight,
+                icon: Icons.favorite,
+                tooltip: 'Favorito',
+              ),
+            if (progress != null && progress! > 0)
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: LinearProgressIndicator(
+                  value: (progress! / 100).clamp(0, 1),
+                  minHeight: 3,
+                  backgroundColor: Colors.black38,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge({
+    required this.alignment,
+    required this.icon,
+    required this.tooltip,
+  });
+  final Alignment alignment;
+  final IconData icon;
+  final String tooltip;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: alignment,
+    child: Padding(
+      padding: const EdgeInsets.all(4),
+      child: Tooltip(
+        message: tooltip,
+        child: DecoratedBox(
+          decoration: const BoxDecoration(
+            color: Colors.black54,
+            shape: BoxShape.circle,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: Icon(icon, size: 14, color: Colors.white),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _Placeholder extends StatelessWidget {
+  const _Placeholder({required this.title});
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      color: scheme.secondaryContainer,
+      padding: const EdgeInsets.all(8),
+      alignment: Alignment.center,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.menu_book, color: scheme.onSecondaryContainer),
+          const SizedBox(height: 6),
+          Text(
+            title,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(color: scheme.onSecondaryContainer),
+          ),
+        ],
+      ),
+    );
+  }
+}

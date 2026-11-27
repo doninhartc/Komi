@@ -19,7 +19,7 @@ MigrationStrategy buildMigrationStrategy(AppDatabase db) {
       await m.createAll();
     },
     onUpgrade: (m, from, to) async {
-      await _upgrade(m, from, to);
+      await _upgrade(db, m, from, to);
     },
     beforeOpen: (details) async {
       await db.customStatement('PRAGMA foreign_keys = ON');
@@ -28,10 +28,11 @@ MigrationStrategy buildMigrationStrategy(AppDatabase db) {
   );
 }
 
-Future<void> _upgrade(Migrator m, int from, int to) async {
-  // Nenhuma migração ainda: o esquema está na versão 1.
-  // Exemplo futuro:
-  // if (from < 2) await m.addColumn(db.comics, db.comics.language);
+Future<void> _upgrade(AppDatabase db, Migrator m, int from, int to) async {
+  // v1 → v2: preferências gerais chave-valor.
+  if (from < 2) {
+    await m.createTable(db.appPreferences);
+  }
 }
 
 /// Garante a existência das preferências padrão. Idempotente.

@@ -12,13 +12,13 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
-    private var rarChannel: RarChannel? = null
+    private var archiveChannel: ArchiveChannel? = null
     private var pendingPermissionResult: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
-        rarChannel = RarChannel(messenger)
+        archiveChannel = ArchiveChannel(messenger)
 
         // Sistema e permissões de armazenamento (decisão D1).
         MethodChannel(messenger, "dev.komi/system").setMethodCallHandler { call, result ->
@@ -82,8 +82,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
-        rarChannel?.dispose()
-        rarChannel = null
+        archiveChannel?.dispose()
+        archiveChannel = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

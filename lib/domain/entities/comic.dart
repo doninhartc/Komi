@@ -71,6 +71,44 @@ class Comic {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// Substitui os metadados editáveis pelo usuário (RF-004). Diferente de
+  /// [copyWith], aceita `null` para apagar um campo.
+  Comic withEditedMetadata({
+    required String title,
+    required String? originalTitle,
+    required String? description,
+    required String? author,
+    required String? artist,
+    required String? publisher,
+    required String? genre,
+  }) {
+    return Comic(
+      id: id,
+      title: title,
+      originalTitle: originalTitle,
+      description: description,
+      coverPath: coverPath,
+      sourceType: sourceType,
+      sourcePath: sourcePath,
+      sourceIdentifier: sourceIdentifier,
+      fingerprint: fingerprint,
+      seriesId: seriesId,
+      seriesNumber: seriesNumber,
+      libraryFolderId: libraryFolderId,
+      author: author,
+      artist: artist,
+      publisher: publisher,
+      genre: genre,
+      pageCount: pageCount,
+      isFavorite: isFavorite,
+      isReadLater: isReadLater,
+      isAvailable: isAvailable,
+      isCompleted: isCompleted,
+      createdAt: createdAt,
+      updatedAt: DateTime.now(),
+    );
+  }
+
   Comic copyWith({
     String? title,
     String? originalTitle,
@@ -133,6 +171,7 @@ class ComicDraft {
     this.description,
     this.coverPath,
     this.fingerprint,
+    this.seriesId,
     this.seriesNumber,
     this.libraryFolderId,
     this.author,
@@ -150,6 +189,7 @@ class ComicDraft {
   final String? description;
   final String? coverPath;
   final String? fingerprint;
+  final int? seriesId;
   final double? seriesNumber;
   final int? libraryFolderId;
   final String? author;

@@ -1,4 +1,18 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+import '../core/permissions/storage_permission.dart';
+import '../domain/repositories/preferences_repository.dart';
+import '../domain/repositories/scan_ports.dart';
+import '../domain/usecases/relink_comic.dart';
+import '../domain/usecases/scan_library.dart';
+import 'datasources/local/cover_store.dart';
+import 'datasources/local/local_comic_inspector.dart';
+import 'datasources/local/local_file_system.dart';
+import 'repositories/drift_misc_repositories.dart';
 
 import '../domain/repositories/comic_repository.dart';
 import '../domain/repositories/library_folder_repository.dart';
@@ -31,4 +45,59 @@ final settingsRepositoryProvider = Provider<SettingsRepository>(
 
 final libraryFolderRepositoryProvider = Provider<LibraryFolderRepository>(
   (ref) => DriftLibraryFolderRepository(ref.watch(appDatabaseProvider)),
+);
+
+final seriesRepositoryProvider = Provider<SeriesRepository>(
+  (ref) => DriftSeriesRepository(ref.watch(appDatabaseProvider)),
+);
+
+final scanHistoryRepositoryProvider = Provider<ScanHistoryRepository>(
+  (ref) => DriftScanHistoryRepository(ref.watch(appDatabaseProvider)),
+);
+
+final preferencesRepositoryProvider = Provider<PreferencesRepository>(
+  (ref) => DriftPreferencesRepository(ref.watch(appDatabaseProvider)),
+);
+
+// ---- Fontes locais ----
+
+final storagePermissionProvider = Provider<StoragePermissionService>(
+  (ref) => const StoragePermissionService(),
+);
+
+final coverStoreProvider = Provider<CoverStore>(
+  (ref) => CoverStore(
+    getApplicationSupportDirectory().then(
+      (d) => Directory(p.join(d.path, 'covers')).create(recursive: true),
+    ),
+  ),
+);
+
+final fileSystemGatewayProvider = Provider<FileSystemGateway>(
+  (ref) => const LocalFileSystemGateway(),
+);
+
+final comicInspectorProvider = Provider<ComicInspector>(
+  (ref) => LocalComicInspector(covers: ref.watch(coverStoreProvider)),
+);
+
+// ---- Casos de uso ----
+
+final scanLibraryProvider = Provider<ScanLibrary>(
+  (ref) => ScanLibrary(
+    comics: ref.watch(comicRepositoryProvider),
+    folders: ref.watch(libraryFolderRepositoryProvider),
+    series: ref.watch(seriesRepositoryProvider),
+    history: ref.watch(scanHistoryRepositoryProvider),
+    fileSystem: ref.watch(fileSystemGatewayProvider),
+    inspector: ref.watch(comicInspectorProvider),
+  ),
+);
+
+final relinkComicProvider = Provider<RelinkComic>(
+  (ref) => RelinkComic(
+    comics: ref.watch(comicRepositoryProvider),
+    fileSystem: ref.watch(fileSystemGatewayProvider),
+    inspector: ref.watch(comicInspectorProvider),
+  ),
 );

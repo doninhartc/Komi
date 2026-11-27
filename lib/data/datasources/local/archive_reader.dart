@@ -30,7 +30,9 @@ ArchiveFormat detectArchiveFormat(List<int> h) {
     return ArchiveFormat.zip;
   }
   if (starts([0x52, 0x61, 0x72, 0x21, 0x1A, 0x07])) return ArchiveFormat.rar;
-  if (starts([0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C])) return ArchiveFormat.sevenZip;
+  if (starts([0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C])) {
+    return ArchiveFormat.sevenZip;
+  }
   return ArchiveFormat.unknown;
 }
 
@@ -55,50 +57,50 @@ class ZipArchiveReader implements ArchiveReader {
 
   @override
   Future<List<ArchiveEntry>> list(String path) => Isolate.run(() {
-        final input = InputFileStream(path);
-        try {
-          final archive = ZipDecoder().decodeStream(input, throwOnError: true);
-          return [
-            for (final f in archive.files)
-              if (f.isFile) ArchiveEntry(f.name, f.size),
-          ];
-        } catch (e) {
-          throw CorruptedFileFailure('ZIP inválido: $path', e);
-        } finally {
-          input.closeSync();
-        }
-      });
+    final input = InputFileStream(path);
+    try {
+      final archive = ZipDecoder().decodeStream(input, throwOnError: true);
+      return [
+        for (final f in archive.files)
+          if (f.isFile) ArchiveEntry(f.name, f.size),
+      ];
+    } catch (e) {
+      throw CorruptedFileFailure('ZIP inválido: $path', e);
+    } finally {
+      input.closeSync();
+    }
+  });
 
   @override
   Future<Uint8List> read(String path, String entry) => Isolate.run(() {
-        final input = InputFileStream(path);
-        try {
-          final archive = ZipDecoder().decodeStream(input, throwOnError: true);
-          final file = archive.findFile(entry);
-          if (file == null) throw NotFoundFailure('Entrada ausente: $entry');
-          final bytes = file.readBytes();
-          if (bytes == null) throw CorruptedFileFailure('Falha ao ler $entry');
-          return Uint8List.fromList(bytes);
-        } on Failure {
-          rethrow;
-        } catch (e) {
-          throw CorruptedFileFailure('ZIP inválido: $path', e);
-        } finally {
-          input.closeSync();
-        }
-      });
+    final input = InputFileStream(path);
+    try {
+      final archive = ZipDecoder().decodeStream(input, throwOnError: true);
+      final file = archive.findFile(entry);
+      if (file == null) throw NotFoundFailure('Entrada ausente: $entry');
+      final bytes = file.readBytes();
+      if (bytes == null) throw CorruptedFileFailure('Falha ao ler $entry');
+      return Uint8List.fromList(bytes);
+    } on Failure {
+      rethrow;
+    } catch (e) {
+      throw CorruptedFileFailure('ZIP inválido: $path', e);
+    } finally {
+      input.closeSync();
+    }
+  });
 }
 
-/// RAR/CBR (RAR4 e RAR5) via canal nativo com 7-Zip-JBinding.
+/// RAR/CBR (RAR4, RAR5, sólido) e 7z via canal nativo com libarchive.
 class NativeArchiveReader implements ArchiveReader {
   const NativeArchiveReader();
 
   static const _channel = MethodChannel('dev.komi/archive');
 
   Failure _map(PlatformException e, String path) => switch (e.code) {
-        'NOT_FOUND' => NotFoundFailure(e.message ?? 'Entrada ausente', e),
-        _ => CorruptedFileFailure('Arquivo ilegível: $path', e.message),
-      };
+    'NOT_FOUND' => NotFoundFailure(e.message ?? 'Entrada ausente', e),
+    _ => CorruptedFileFailure('Arquivo ilegível: $path', e.message),
+  };
 
   @override
   Future<List<ArchiveEntry>> list(String path) async {
@@ -110,7 +112,10 @@ class NativeArchiveReader implements ArchiveReader {
       return [
         for (final m in raw ?? const <Map<Object?, Object?>>[])
           if (m['dir'] != true)
-            ArchiveEntry(m['name']! as String, (m['size'] as num?)?.toInt() ?? 0),
+            ArchiveEntry(
+              m['name']! as String,
+              (m['size'] as num?)?.toInt() ?? 0,
+            ),
       ];
     } on PlatformException catch (e) {
       throw _map(e, path);
@@ -120,10 +125,10 @@ class NativeArchiveReader implements ArchiveReader {
   @override
   Future<Uint8List> read(String path, String entry) async {
     try {
-      final bytes = await _channel.invokeMethod<Uint8List>(
-        'read',
-        {'path': path, 'entry': entry},
-      );
+      final bytes = await _channel.invokeMethod<Uint8List>('read', {
+        'path': path,
+        'entry': entry,
+      });
       if (bytes == null) throw CorruptedFileFailure('Falha ao ler $entry');
       return bytes;
     } on PlatformException catch (e) {
@@ -135,10 +140,10 @@ class NativeArchiveReader implements ArchiveReader {
   /// relativos gravados em [destDir].
   Future<List<String>> extractAll(String path, String destDir) async {
     try {
-      final names = await _channel.invokeListMethod<String>(
-        'extractAll',
-        {'path': path, 'destDir': destDir},
-      );
+      final names = await _channel.invokeListMethod<String>('extractAll', {
+        'path': path,
+        'destDir': destDir,
+      });
       return names ?? const [];
     } on PlatformException catch (e) {
       throw _map(e, path);
@@ -160,8 +165,9 @@ class ArchiveReaderResolver {
     return switch (await detectFileFormat(path)) {
       ArchiveFormat.zip => zip,
       ArchiveFormat.rar || ArchiveFormat.sevenZip => native,
-      ArchiveFormat.unknown =>
-        throw UnsupportedFormatFailure('Formato não reconhecido: $path'),
+      ArchiveFormat.unknown => throw UnsupportedFormatFailure(
+        'Formato não reconhecido: $path',
+      ),
     };
   }
 }

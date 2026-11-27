@@ -31,6 +31,7 @@ part 'app_database.g.dart';
     BubbleZoomCategories,
     ScanHistory,
     BackupHistory,
+    AppPreferences,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -43,7 +44,7 @@ class AppDatabase extends _$AppDatabase {
   /// Incrementar a cada alteração de modelo, adicionando o passo
   /// correspondente em `migrations/migration_strategy.dart` (diretriz 9).
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => buildMigrationStrategy(this);

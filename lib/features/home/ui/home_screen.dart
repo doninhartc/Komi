@@ -1,40 +1,192 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:path/path.dart' as p;
 
 import '../../../app/router.dart';
+import '../../../domain/entities/comic.dart';
+import '../../../shared/widgets/comic_tiles.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../library/application/library_providers.dart';
+import '../../scanner/ui/scan_status_banner.dart';
+import '../application/home_providers.dart';
 
-/// Tela inicial (RF-002). As seções serão preenchidas nas fases 2–4; seções
-/// sem conteúdo ficam ocultas.
+/// Tela inicial (RF-002). Seções sem conteúdo ficam ocultas.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final comics = ref.watch(allComicsProvider);
+    final all = ref.watch(allComicsProvider);
+    final continueReading = ref.watch(continueReadingProvider);
+    final recent = ref.watch(recentlyAddedProvider).value ?? const [];
+    final favorites = ref.watch(favoritesProvider).value ?? const [];
+    final folders = ref.watch(libraryFoldersProvider).value ?? const [];
+    final counts = ref.watch(comicsPerFolderProvider);
+    final progress = ref.watch(progressMapProvider).value ?? const {};
+
     return Scaffold(
       appBar: AppBar(title: const Text('Komi')),
-      body: comics.when(
+      body: all.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) =>
             Center(child: Text('Erro ao carregar a biblioteca.\n$e')),
-        data: (list) => list.isEmpty
-            ? EmptyState(
-                icon: Icons.auto_stories_outlined,
-                title: 'Sua biblioteca está vazia',
-                message:
-                    'Adicione uma pasta com arquivos CBZ, CBR ou imagens '
-                    'e toque em "Escanear" para começar a ler.',
-                action: FilledButton.icon(
-                  onPressed: () => context.go(Routes.library),
-                  icon: const Icon(Icons.create_new_folder_outlined),
-                  label: const Text('Adicionar pasta'),
+        data: (list) {
+          if (list.isEmpty) {
+            return Column(
+              children: [
+                const ScanStatusBanner(),
+                Expanded(
+                  child: EmptyState(
+                    icon: Icons.auto_stories_outlined,
+                    title: 'Sua biblioteca está vazia',
+                    message:
+                        'Adicione uma pasta com arquivos CBZ, CBR ou imagens '
+                        'e toque em "Escanear" para começar a ler.',
+                    action: FilledButton.icon(
+                      onPressed: () => context.push(Routes.folders),
+                      icon: const Icon(Icons.create_new_folder_outlined),
+                      label: const Text('Adicionar pasta'),
+                    ),
+                  ),
                 ),
-              )
-            : Center(child: Text('${list.length} obra(s) na biblioteca')),
+              ],
+            );
+          }
+
+          return ListView(
+            padding: const EdgeInsets.only(bottom: 24),
+            children: [
+              const ScanStatusBanner(),
+              if (continueReading.isNotEmpty)
+                _Section(
+                  title: 'Continuar lendo',
+                  comics: [for (final i in continueReading) i.comic],
+                  progress: {
+                    for (final i in continueReading) i.comic.id: i.percent,
+                  },
+                ),
+              if (recent.isNotEmpty)
+                _Section(
+                  title: 'Adicionados recentemente',
+                  comics: recent,
+                  progress: {
+                    for (final e in progress.entries)
+                      e.key: e.value.progressPercent,
+                  },
+                ),
+              if (favorites.isNotEmpty)
+                _Section(
+                  title: 'Favoritos',
+                  comics: favorites,
+                  progress: {
+                    for (final e in progress.entries)
+                      e.key: e.value.progressPercent,
+                  },
+                ),
+              if (folders.isNotEmpty) ...[
+                const _SectionHeader('Minhas pastas'),
+                SizedBox(
+                  height: 96,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: folders.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 12),
+                    itemBuilder: (context, i) {
+                      final f = folders[i];
+                      final n = counts[f.id] ?? 0;
+                      return SizedBox(
+                        width: 160,
+                        child: Card(
+                          child: InkWell(
+                            onTap: () {
+                              ref
+                                  .read(libraryQueryProvider.notifier)
+                                  .setFolder(f.id);
+                              context.go(Routes.library);
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Icon(Icons.folder_outlined),
+                                  Text(
+                                    p.basename(f.path),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  Text(
+                                    '$n obra${n == 1 ? '' : 's'}',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+              // "Google Drive" (RF-002) aparece quando a integração existir (Fase 6).
+            ],
+          );
+        },
       ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader(this.title);
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+    child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+  );
+}
+
+class _Section extends StatelessWidget {
+  const _Section({
+    required this.title,
+    required this.comics,
+    required this.progress,
+  });
+  final String title;
+  final List<Comic> comics;
+  final Map<int, double> progress;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionHeader(title),
+        SizedBox(
+          height: 210,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            itemCount: comics.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (context, i) => ComicGridTile(
+              width: 110,
+              comic: comics[i],
+              progress: progress[comics[i].id],
+              onTap: () => context.push(Routes.comic(comics[i].id)),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

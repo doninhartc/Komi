@@ -25,6 +25,14 @@ void main() {
 
     await tester.tap(find.text('Adicionar pasta'));
     await tester.pumpAndSettle();
+    expect(find.text('Pastas da biblioteca'), findsOneWidget);
+    expect(find.text('Nenhuma pasta adicionada'), findsOneWidget);
+
+    // App em pt-BR: o tooltip do botão voltar é "Voltar" (pageBack procura "Back").
+    await tester.tap(find.byTooltip('Voltar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Biblioteca'));
+    await tester.pumpAndSettle();
     expect(find.text('Nenhuma obra cadastrada'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.settings_outlined));

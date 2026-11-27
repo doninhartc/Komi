@@ -24,7 +24,8 @@ class ScanCandidate {
   bool get isFolder => type == SourceType.localFolder;
 
   @override
-  String toString() => 'ScanCandidate(${type.name}, $path, ${imagePaths.length})';
+  String toString() =>
+      'ScanCandidate(${type.name}, $path, ${imagePaths.length})';
 }
 
 /// Transforma a lista de arquivos de um diretório em obras candidatas
@@ -59,5 +60,8 @@ List<ScanCandidate> planScanCandidates(String root, Iterable<String> files) {
     ),
   );
 
-  return [...archives, ...folders].sorted((a, b) => naturalPathCompare(a.path, b.path));
+  return [
+    ...archives,
+    ...folders,
+  ].sorted((a, b) => naturalPathCompare(a.path, b.path));
 }

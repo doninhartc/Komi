@@ -7,12 +7,7 @@ import '../enums/source_type.dart';
 
 /// Regras puras de identificação de arquivos (RF-003, RF-004).
 
-const _ignoredFileNames = {
-  'thumbs.db',
-  'desktop.ini',
-  '.ds_store',
-  '.nomedia',
-};
+const _ignoredFileNames = {'thumbs.db', 'desktop.ini', '.ds_store', '.nomedia'};
 
 const _ignoredDirNames = {'__macosx', '.thumbnails', '.trash', '.trashed'};
 
@@ -25,7 +20,9 @@ bool isIgnoredPath(String relativePath) {
     if (part.isEmpty) continue;
     if (part.startsWith('.')) return true;
     final isLast = i == parts.length - 1;
-    if (isLast ? _ignoredFileNames.contains(part) : _ignoredDirNames.contains(part)) {
+    if (isLast
+        ? _ignoredFileNames.contains(part)
+        : _ignoredDirNames.contains(part)) {
       return true;
     }
   }
@@ -36,7 +33,8 @@ bool isImageFile(String path) =>
     AppConstants.imageExtensions.contains(p.extension(path).toLowerCase());
 
 /// Tipo de arquivo compactado pela extensão; `null` se não for CBZ/CBR.
-SourceType? archiveTypeOf(String path) => switch (p.extension(path).toLowerCase()) {
+SourceType? archiveTypeOf(String path) =>
+    switch (p.extension(path).toLowerCase()) {
       '.cbz' => SourceType.localCbz,
       '.cbr' => SourceType.localCbr,
       _ => null,
@@ -45,11 +43,12 @@ SourceType? archiveTypeOf(String path) => switch (p.extension(path).toLowerCase(
 /// Seleciona, em ordem natural, as entradas de um arquivo compactado que são
 /// páginas (imagens válidas, ignorando ocultos e `__MACOSX`).
 List<String> selectPageEntries(Iterable<String> entryNames) {
-  final pages = entryNames
-      .map((e) => e.replaceAll('\\', '/'))
-      .where((e) => !e.endsWith('/') && isImageFile(e) && !isIgnoredPath(e))
-      .toList()
-    ..sortNatural();
+  final pages =
+      entryNames
+          .map((e) => e.replaceAll('\\', '/'))
+          .where((e) => !e.endsWith('/') && isImageFile(e) && !isIgnoredPath(e))
+          .toList()
+        ..sortNatural();
   return pages;
 }
 
@@ -69,13 +68,20 @@ String? findComicInfoEntry(Iterable<String> entryNames) {
 /// Título a partir do nome do arquivo ou pasta: sem extensão, `_` vira espaço.
 String titleFromPath(String path, {required bool isFolder}) {
   final name = isFolder ? p.basename(path) : p.basenameWithoutExtension(path);
-  final cleaned = name.replaceAll('_', ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  final cleaned = name
+      .replaceAll('_', ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
   return cleaned.isEmpty ? name : cleaned;
 }
 
 /// Título final: ComicInfo `Title`, senão `Série #Número`, senão o nome
 /// do arquivo ou pasta (RF-004).
-String resolveTitle(ComicMetadata? meta, String path, {required bool isFolder}) {
+String resolveTitle(
+  ComicMetadata? meta,
+  String path, {
+  required bool isFolder,
+}) {
   final title = meta?.title?.trim();
   if (title != null && title.isNotEmpty) return title;
   final series = meta?.series?.trim();

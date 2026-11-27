@@ -2,8 +2,6 @@ allprojects {
     repositories {
         google()
         mavenCentral()
-        // 7-Zip-JBinding-4Android (leitura de CBR/RAR4 e RAR5).
-        maven { url = uri("https://jitpack.io") }
     }
 }
 

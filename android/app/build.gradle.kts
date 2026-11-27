@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "dev.komi.komi"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -49,6 +49,7 @@ flutter {
 }
 
 dependencies {
-    // Extração de RAR (CBR) com suporte a RAR4, RAR5 e arquivos sólidos.
-    implementation("com.github.omicronapps:7-Zip-JBinding-4Android:Release-16.02-2.02")
+    // libarchive: leitura de CBR (RAR4, RAR5, sólido) e outros formatos.
+    // Bibliotecas nativas alinhadas a 16 KB (exigência do Android 15+/Play).
+    implementation("me.zhanghai.android.libarchive:library:1.1.7")
 }

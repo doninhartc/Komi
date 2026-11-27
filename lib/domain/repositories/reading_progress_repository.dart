@@ -5,6 +5,9 @@ abstract interface class ReadingProgressRepository {
   Future<ReadingProgress?> get(int comicId);
   Stream<ReadingProgress?> watch(int comicId);
 
+  /// Progresso de todas as obras (ordenações e indicadores da biblioteca).
+  Stream<List<ReadingProgress>> watchAll();
+
   /// Progresso de todas as obras, para "Continuar lendo" (RF-002).
   Stream<List<ReadingProgress>> watchRecent({int limit = 20});
 

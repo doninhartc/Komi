@@ -8,18 +8,24 @@ A especificação completa está em [`Requisitos.md`](Requisitos.md).
 | Fase | Conteúdo | Situação |
 |---|---|---|
 | 1 — Fundação | Estrutura, tema, navegação, banco SQLite, entidades e repositórios | ✅ Concluída |
-| 2 — Biblioteca local | Pastas, permissões, escaneamento, CBZ/CBR, capas, metadados | ⏳ Próxima |
-| 3 — Leitor básico | Leitor, LTR/RTL, página dupla, zoom, progresso, teclas de volume | — |
-| 4 — Organização | Favoritos, ler depois, histórico, coleções, séries, marcadores | — |
+| 2 — Biblioteca local | Pastas, permissões, escaneamento, CBZ/CBR, capas, metadados | ✅ Concluída (validação do usuário pendente) |
+| 3 — Leitor compartilhado | Navegação Local/Online, leitor, LTR/RTL, página dupla, zoom, progresso, teclas de volume | — |
+| 4 — Organização | Favoritos, ler depois, histórico, coleções, séries, marcadores, recortes | — |
 | 5 — Bubble Zoom | Protótipo de detecção → modos manual e automático | — |
 | 6 — Drive e armazenamento | Google Drive, cache, backup, restauração, exportação | — |
-| 7 — Refinamento | Desempenho, memória, testes em dispositivos | — |
+| 7 — ONLINE: fontes e catálogo | Sistema de fontes, OPDS, pesquisa com prioridade pt-BR | — |
+| 8 — ONLINE: leitura e integração | Leitor online, progresso online, adicionar à biblioteca | — |
+| 9 — ONLINE: downloads | Downloads autorizados, leitura offline | — |
+| 10 — Refinamento | Desempenho, memória, 16 KB, testes em dispositivos, distribuição | — |
+
+Detalhes, status por requisito e decisões pendentes: [`Requisitos.md`](Requisitos.md) (versão 2.0).
 
 ## Stack
 
 - Flutter 3.47 / Dart 3.13, `minSdk 24`, `applicationId dev.komi.komi`
 - Estado: `flutter_riverpod` (providers manuais, sem codegen)
 - Banco: `drift` + `drift_flutter` (SQLite empacotado via build hooks do `sqlite3` 3.x)
+- CBR/RAR: `libarchive-android` 1.1.7 via canal nativo `dev.komi/archive` (exige `compileSdk 37`)
 - Navegação: `go_router` (`StatefulShellRoute` com Início / Biblioteca / Ajustes)
 
 ## Arquitetura
@@ -41,7 +47,7 @@ A UI só conversa com providers; providers dependem dos contratos em
 
 ## Banco de dados
 
-Esquema v1 com as 12 entidades da seção 14 da especificação, mais:
+Esquema **v2**: as 12 entidades da especificação 1.0, mais (detalhes na seção 15 do `Requisitos.md`):
 
 | Acréscimo | Motivo |
 |---|---|
@@ -51,6 +57,7 @@ Esquema v1 com as 12 entidades da seção 14 da especificação, mais:
 | `comics.fingerprint` | revincular obra que mudou de lugar (RF-005) |
 | `comics.series_number`, `comics.library_folder_id` | ordem dentro da série; seção "Minhas pastas" (RF-002) |
 | categoria `narrativeText` | "Textos narrativos" listados no RF-013 |
+| `app_preferences` (v2) | preferências gerais chave-valor (RF-040) |
 
 Convenções: páginas são índices a partir de 0 (a UI exibe `+1`); enums são
 gravados como texto (`ltr`, `rtl`, `single`…); `PRAGMA foreign_keys = ON` em
@@ -72,7 +79,12 @@ dart run build_runner build      # após alterar tabelas Drift
 flutter analyze
 flutter test
 flutter run                      # com emulador ou aparelho conectado
+flutter test integration_test -d <id-do-aparelho>   # testes no aparelho
 ```
+
+> Aparelho Samsung com Pasta Segura: instale o APK antes dos testes de
+> integração (`adb install -r --user 0 build/app/outputs/flutter-apk/app-debug.apk`),
+> pois o `flutter test` aborta quando `adb uninstall` falha.
 
 Os arquivos `*.g.dart` são versionados para que o projeto compile sem rodar o
 gerador.

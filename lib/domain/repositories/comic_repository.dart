@@ -22,6 +22,9 @@ abstract interface class ComicRepository {
 
   Future<int> count();
 
+  /// Todas as obras de origem local, para verificar disponibilidade.
+  Future<List<Comic>> getLocal();
+
   /// Cadastra a obra e retorna o id. Lança se [ComicDraft.sourceIdentifier]
   /// já existir; use [findBySourceIdentifier] antes.
   Future<int> insert(ComicDraft draft);

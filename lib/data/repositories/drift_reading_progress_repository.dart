@@ -26,6 +26,10 @@ class DriftReadingProgressRepository implements ReadingProgressRepository {
           .watchSingleOrNull();
 
   @override
+  Stream<List<ReadingProgress>> watchAll() =>
+      _db.select(_db.readingProgressTable).map((r) => r.toEntity()).watch();
+
+  @override
   Stream<List<ReadingProgress>> watchRecent({int limit = 20}) {
     final q = _db.select(_db.readingProgressTable)
       ..where((p) => p.lastReadAt.isNotNull())

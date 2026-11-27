@@ -37,3 +37,8 @@ final class UnsupportedFormatFailure extends Failure {
 final class NotFoundFailure extends Failure {
   const NotFoundFailure(super.message, [super.cause]);
 }
+
+/// Operação conflita com dados existentes (ex.: local já vinculado a outra obra).
+final class ConflictFailure extends Failure {
+  const ConflictFailure(super.message, [super.cause]);
+}

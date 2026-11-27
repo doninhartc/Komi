@@ -65,3 +65,14 @@ class BackupHistory extends Table {
   TextColumn get status => textEnum<ProcessStatus>()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
+
+/// Acréscimo (esquema v2): preferências gerais chave-valor do aplicativo
+/// (RF-040), como modo de visualização e ordenação da biblioteca.
+@DataClassName('AppPreferenceRow')
+class AppPreferences extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}
