@@ -33,8 +33,8 @@ Todo adaptador (API ou Web Parser) deverá implementar uma interface única:
 ---
 
 ### 3. Requisitos Funcionais e Regras de Negócio Complementares
-- **RF-073:** Suportar adaptadores de fonte baseados em parsing HTML/DOM com injeção customizada de cabeçalhos HTTP (`User-Agent` e `Referer`) por página e capa.
-- **RF-074:** Higienizar automaticamente URLs de fontes cadastradas, removendo fragmentos de URL (`#...`) e parâmetros de anúncio antes de salvar no registro.
-- **RF-075:** Repassar os cabeçalhos HTTP da fonte ao pipeline de decodificação de imagem do **Bubble Zoom** e ao gerenciador de **Downloads**, garantindo compatibilidade com servidores que exigem `Referer`.
+- **RF-074:** Suportar adaptadores de fonte baseados em parsing HTML/DOM com injeção customizada de cabeçalhos HTTP (`User-Agent` e `Referer`) por página e capa.
+- **RF-075:** Higienizar automaticamente URLs de fontes cadastradas, removendo fragmentos de URL (`#...`) e parâmetros de anúncio antes de salvar no registro.
+- **RF-076:** Repassar os cabeçalhos HTTP da fonte ao pipeline de decodificação de imagem do **Bubble Zoom** e ao gerenciador de **Downloads**, garantindo compatibilidade com servidores que exigem `Referer`.
 - **RN-037:** Fontes baseadas em portais web de terceiros (como `weebcentral.online`) devem ser tratadas como adaptadores modulares externos desacoplados do núcleo do leitor; falhas de parsing ou indisponibilidade do site não podem comprometer outras fontes nem a biblioteca local.
 - **RN-038:** Nenhum adaptador deverá implementar mecanismos de quebra de DRM, bypass de login pago ou contorno de paywalls.
