@@ -81,6 +81,24 @@ class ScanStatusBanner extends ConsumerWidget {
             ),
           ),
         ),
+        ScanFailed(:final message) => Card(
+          margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          color: scheme.errorContainer,
+          child: ListTile(
+            leading: const Icon(Icons.error_outline),
+            title: const Text('Escaneamento interrompido por um erro'),
+            subtitle: Text(
+              'Obras já cadastradas foram mantidas.\n$message',
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+            ),
+            trailing: IconButton(
+              tooltip: 'Fechar',
+              icon: const Icon(Icons.close),
+              onPressed: controller.dismiss,
+            ),
+          ),
+        ),
       },
     );
   }

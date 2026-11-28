@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:komi/core/errors/failures.dart';
 import 'package:komi/data/database/app_database.dart';
@@ -18,8 +20,14 @@ class FakeFs implements FileSystemGateway {
   final files = <String, String>{};
   final unreadable = <String>{};
 
+  /// Raízes cuja listagem falha por inteiro (pasta removida, permissão revogada).
+  final failingRoots = <String>{};
+
   @override
   Future<FileListing> listFiles(String root, {required bool recursive}) async {
+    if (failingRoots.contains(root)) {
+      throw FileSystemException('Permissão negada', root);
+    }
     final out = files.keys.where((f) {
       if (!f.startsWith('$root/')) return false;
       return recursive || !f.substring(root.length + 1).contains('/');
@@ -204,6 +212,40 @@ void main() {
       expect(c.isAvailable, isTrue);
       expect(c.isCompleted, isTrue);
       expect(await comics.count(), 1);
+    },
+  );
+
+  test(
+    'pasta que não pode ser listada falha sozinha e fecha o histórico',
+    () async {
+      await folders.add('/sumiu');
+      await folders.add('/c');
+      fs.failingRoots.add('/sumiu');
+      fs.files['/c/a.cbz'] = 'A';
+
+      final s = await runScan();
+
+      // As demais pastas continuam sendo escaneadas (RF-003).
+      expect(s.added, 1);
+      expect(s.foldersScanned, 1);
+      expect(s.issues.map((i) => i.path), contains('/sumiu'));
+
+      // Nenhum registro fica preso em "running".
+      final history = await db.select(db.scanHistory).get();
+      expect(history, hasLength(2));
+      expect(
+        history.map((h) => h.status),
+        isNot(contains(ProcessStatus.running)),
+      );
+      final failed = history.firstWhere((h) => h.rootPath == '/sumiu');
+      expect(failed.status, ProcessStatus.failed);
+      expect(failed.errorsCount, 1);
+      expect(failed.finishedAt, isNotNull);
+
+      // A pasta que falhou não é marcada como escaneada.
+      final all = await folders.getAll();
+      expect(all.firstWhere((f) => f.path == '/sumiu').lastScannedAt, isNull);
+      expect(all.firstWhere((f) => f.path == '/c').lastScannedAt, isNotNull);
     },
   );
 

@@ -120,10 +120,25 @@ class ScanLibrary {
       var folderFound = 0, folderAdded = 0, folderErrors = 0;
 
       yield ScanProgress(stage: ScanStage.listing, folderPath: folder.path);
-      final listing = await fileSystem.listFiles(
-        folder.path,
-        recursive: folder.recursive,
-      );
+      final FileListing listing;
+      try {
+        listing = await fileSystem.listFiles(
+          folder.path,
+          recursive: folder.recursive,
+        );
+      } catch (e) {
+        // Pasta removida ou sem permissão: registra a falha, fecha o
+        // histórico dessa pasta e segue para as demais (RF-003).
+        issues.add(ScanIssue(folder.path, _describe(e)));
+        await history.finish(
+          historyId,
+          filesFound: 0,
+          comicsAdded: 0,
+          errorsCount: 1,
+          status: ProcessStatus.failed,
+        );
+        continue;
+      }
       issues.addAll(listing.issues);
       folderErrors += listing.issues.length;
 

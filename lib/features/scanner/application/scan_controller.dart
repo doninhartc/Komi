@@ -24,6 +24,13 @@ final class ScanFinished extends ScanState {
   final ScanSummary summary;
 }
 
+/// O escaneamento parou por um erro inesperado (fora do tratamento por
+/// arquivo/pasta). Obras já cadastradas até ali permanecem na biblioteca.
+final class ScanFailed extends ScanState {
+  const ScanFailed(this.message);
+  final String message;
+}
+
 /// Executa o escaneamento somente quando solicitado (RN-002). Continua
 /// rodando se o usuário sair da tela.
 class ScanController extends Notifier<ScanState> {
@@ -54,20 +61,7 @@ class ScanController extends Notifier<ScanState> {
             ScanProgress() => ScanRunning(event),
             ScanCompleted(:final summary) => ScanFinished(summary),
           },
-          onError: (Object e) => state = ScanFinished(
-            ScanSummary(
-              foldersScanned: 0,
-              found: 0,
-              added: 0,
-              alreadyInLibrary: 0,
-              relinked: 0,
-              becameUnavailable: 0,
-              becameAvailable: 0,
-              issues: const [],
-              cancelled: true,
-              duration: Duration.zero,
-            ),
-          ),
+          onError: (Object e) => state = ScanFailed(e.toString()),
         );
   }
 
