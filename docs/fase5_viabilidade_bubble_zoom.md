@@ -134,3 +134,31 @@ Pacotes Flutter com ONNX Runtime encontrados na pesquisa:
 4. Montar o conjunto de 30 a 50 páginas do usuário e anotar.
 5. Implementar o baseline clássico (Opção B) para comparação.
 6. Com os resultados, o usuário decide D-BZ-1 a D-BZ-4 e a Fase 5 segue para enquadramento e modo manual.
+
+---
+
+## 10. Resultados do teste de viabilidade (2026-11-29)
+
+Teste feito em desktop (16 núcleos, ONNX Runtime 1.32.0, CPU), com os arquivos do repositório `ogkalu/comic-text-and-bubble-detector` (SHA-256 do `detector_int8.onnx`: `b5022ad46416b6fe4f88b0cc082cfd2ff5b1cfc624088c2f19879485493f5913`). Scripts e imagens ficaram fora do repositório.
+
+**Entradas e saídas do modelo (verificadas):**
+- Entradas: `images` (float32, `[N, 3, H, W]`, valores em 0–1) e `orig_target_sizes` (int64, `[N, 2]`, na ordem **(largura, altura)**).
+- Saídas: `labels`, `boxes` (x0, y0, x1, y1 em pixels da imagem original) e `scores`.
+- Rótulos (README do modelo): 0 = bubble, 1 = text_bubble, 2 = text_free. Treino a 640 px.
+
+**Teste sintético** (página com 5 balões de gabarito conhecido): os 5 balões de maior score têm IoU de 0,93 a 0,96 com o gabarito (int8 e fp32).
+
+**Páginas reais** (*Doutor Destino #01*, checagem visual nas páginas 8 e 11, int8, 640 px): as caixas caem sobre os balões de fala, incluindo balões pequenos e caixas de narração. Não foi feita métrica de precisão e revocação, porque ainda não há anotação de referência.
+
+**Latência no desktop (12 páginas, após a primeira execução):**
+
+| Modelo | Mediana | p95 | Tamanho |
+|---|---|---|---|
+| `detector_int8.onnx` (640 px) | 1,19 s | 1,44 s | 43,8 MB |
+| `detector.onnx` fp32 (640 px) | 0,57 s | 0,69 s | 168,5 MB |
+
+A int8 saiu mais lenta que a fp32 nesta máquina, o que contraria o esperado para quantização. Antes de decidir a versão de produção, é preciso repetir a medição com mais execuções e confirmar a diferença. O tempo no SM-S731B ainda não foi medido.
+
+**Pitfall registrado:** passar `orig_target_sizes` como (altura, largura) faz as caixas saírem deslocadas e fora da imagem, com scores altos. Qualquer código de integração deve usar (largura, altura).
+
+**Estado:** o modelo é viável como detector de balões. Permanecem pendentes a escolha entre int8 e fp32 pela latência, a medição no aparelho e o conjunto de 30 a 50 páginas anotadas para medir precisão e revocação.
