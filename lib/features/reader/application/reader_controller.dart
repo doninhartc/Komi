@@ -120,7 +120,10 @@ class ReaderController extends ChangeNotifier {
     if (direcao > 0) {
       final proximo = _balaoAtual + 1;
       if (proximo >= quadros.length) {
+        // Acabaram os balões: volta à página inteira antes de virar (RF-015).
         _balaoAtual = -1;
+        setTransform(geometria.identity);
+        notifyListeners();
         return false;
       }
       return _focarBalao(proximo, quadros);
