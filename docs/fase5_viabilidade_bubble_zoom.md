@@ -176,4 +176,14 @@ Nesta máquina, o fp32 é cerca de 1,6 vez mais rápido que o int8, o que contra
 
 **Consequência para D-BZ-2:** a decisão de empacotar foi tomada com base no int8 de ~44 MB. Se a produção usar fp32, o APK cresce ~168 MB, o que torna o empacotamento pouco atraente. A medição no SM-S731B decide entre as duas opções.
 
-**Estado:** o modelo é viável como detector de balões. Permanecem pendentes: (1) escolha entre int8 e fp32 pela latência no aparelho, (2) reabertura de D-BZ-2 se o fp32 for escolhido, (3) conjunto de 30 a 50 páginas anotadas para medir precisão e revocação.
+**10.2 Prova de conceito de runtime e checagem de 16 KB (branch `poc/fase5-onnx`)**
+
+- Dependência adicionada: `flutter_onnxruntime` 1.9.1 (atende ao mínimo de 1.5.1). Sem código de detecção no branch.
+- APK de debug gerado com Flutter 3.47.8 e Android SDK 37.
+- Alinhamento ELF (`readelf -l`, segmentos LOAD):
+  - `libonnxruntime.so` e `libonnxruntime4j_jni.so`: `p_align` 0x4000 (16 KB) nas três ABIs (arm64-v8a, armeabi-v7a, x86_64).
+  - `libarchive-jni.so` em armeabi-v7a está em 0x1000. Já existia antes do PoC e é ABI de 32 bits, fora da exigência de 64 bits do Google Play, segundo o entendimento atual.
+- Limites: checagem feita no APK de debug. Deve ser repetida no release, que passa por R8 e strip.
+- Risco de manutenção: o build avisou que `flutter_onnxruntime` aplica o Kotlin Gradle Plugin. Futuras versões do Flutter podem falhar com isso.
+
+**Estado:** o modelo é viável como detector de balões. Permanecem pendentes: (1) escolha entre int8 e fp32 pela latência no aparelho, (2) reabertura de D-BZ-2 se o fp32 for escolhido, (3) conjunto de 30 a 50 páginas anotadas para medir precisão e revocação, (4) repetir a checagem de 16 KB no APK de release.
