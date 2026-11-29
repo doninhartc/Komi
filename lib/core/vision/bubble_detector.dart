@@ -15,13 +15,14 @@ const detectorTamanho = 640;
 /// versão int8. Entrada `images` [1, 3, 640, 640] em 0–1; entrada
 /// `orig_target_sizes` [1, 2] em (largura, altura).
 class BubbleDetector {
-  BubbleDetector({required this.caminhoModeloAsset});
+  BubbleDetector({required this.caminhoModelo});
 
-  final String caminhoModeloAsset;
+  /// Caminho do arquivo .onnx no armazenamento do app (ver bubble_model_store.dart).
+  final String caminhoModelo;
   OrtSession? _sessao;
 
   Future<OrtSession> _carregar() async {
-    return _sessao ??= await OnnxRuntime().createSessionFromAsset(caminhoModeloAsset);
+    return _sessao ??= await OnnxRuntime().createSession(caminhoModelo);
   }
 
   /// Detecta balões numa página já decodificada. Caixas em pixels da página.
