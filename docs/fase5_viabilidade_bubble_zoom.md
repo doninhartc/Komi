@@ -161,4 +161,19 @@ A int8 saiu mais lenta que a fp32 nesta máquina, o que contraria o esperado par
 
 **Pitfall registrado:** passar `orig_target_sizes` como (altura, largura) faz as caixas saírem deslocadas e fora da imagem, com scores altos. Qualquer código de integração deve usar (largura, altura).
 
-**Estado:** o modelo é viável como detector de balões. Permanecem pendentes a escolha entre int8 e fp32 pela latência, a medição no aparelho e o conjunto de 30 a 50 páginas anotadas para medir precisão e revocação.
+**10.1 Comparação de velocidade (repetida)**
+
+12 páginas, 3 repetições cada (36 medições), após 2 execuções de aquecimento, entrada 640 px, pré-processamento fora do cronômetro. Desktop com 16 núcleos, ONNX Runtime 1.32.0, CPU.
+
+| Modelo | Threads | Mediana | p95 | Mínimo |
+|---|---|---|---|---|
+| fp32 (168,5 MB) | 16 | 0,568 s | 0,722 s | 0,439 s |
+| fp32 (168,5 MB) | 4 | 0,546 s | 0,571 s | 0,517 s |
+| int8 (43,8 MB) | 16 | 1,230 s | 1,459 s | 0,853 s |
+| int8 (43,8 MB) | 4 | 0,889 s | 0,937 s | 0,860 s |
+
+Nesta máquina, o fp32 é cerca de 1,6 vez mais rápido que o int8, o que contraria o esperado para quantização. A causa provável é o suporte de instruções do CPU, não confirmado. O resultado vale só para este desktop: no aparelho (ARM) a int8 pode ser mais rápida. Com 4 threads, o desempenho fica mais estável nos dois modelos.
+
+**Consequência para D-BZ-2:** a decisão de empacotar foi tomada com base no int8 de ~44 MB. Se a produção usar fp32, o APK cresce ~168 MB, o que torna o empacotamento pouco atraente. A medição no SM-S731B decide entre as duas opções.
+
+**Estado:** o modelo é viável como detector de balões. Permanecem pendentes: (1) escolha entre int8 e fp32 pela latência no aparelho, (2) reabertura de D-BZ-2 se o fp32 for escolhido, (3) conjunto de 30 a 50 páginas anotadas para medir precisão e revocação.
