@@ -89,10 +89,10 @@ Pacotes Flutter com ONNX Runtime encontrados na pesquisa:
 
 | Código proposto | Decisão | Recomendação |
 |---|---|---|
-| **D-BZ-1** | Modelo de detecção | `ogkalu/comic-text-and-bubble-detector` (Apache-2.0), após verificar o model card e a conversão ONNX. |
-| **D-BZ-2** | Empacotar o modelo no APK ou baixar sob demanda | Empacotar se o tamanho for aceitável (a confirmar no benchmark); download só com verificação de integridade (hash) e origem fixa, sem executar nada baixado. |
-| **D-BZ-3** | Licença de distribuição do Komi | Necessária antes de qualquer modelo GPL. Sem decisão, usar só modelos permissivos. |
-| **D-BZ-4** | Dataset para avaliação | eBDtheque: licença não confirmada, acesso por cadastro e uso “científico”. **Não redistribuir** dados. Usar apenas páginas próprias do usuário para o benchmark local. |
+| **D-BZ-1** | **Decidido:** `ogkalu/comic-text-and-bubble-detector` (RT-DETR, Apache-2.0), após verificar o model card e a conversão ONNX. | Mesmo texto. |
+| **D-BZ-2** | **Decidido:** empacotar o modelo no APK (versão int8, ~44 MB), desde que o benchmark aceite o tamanho. | Mesmo texto. Download só com hash e origem fixa, sem executar nada baixado. |
+| **D-BZ-3** | **Pendente:** ainda não decidido. Até lá, só modelos permissivos. | Necessária antes de qualquer modelo GPL. |
+| **D-BZ-4** | **Decidido:** só páginas próprias do usuário para o benchmark. eBDtheque **fora** (licença não confirmada, uso “científico”). | Não redistribuir dados. |
 
 ---
 
