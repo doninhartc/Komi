@@ -106,6 +106,14 @@ class ReadingPreferencesForm extends ConsumerWidget {
           value: settings.volumeKeysEnabled,
           onChanged: (v) => save(settings.copyWith(volumeKeysEnabled: v)),
         ),
+        SwitchListTile(
+          title: const Text('Bubble Zoom'),
+          subtitle: const Text(
+            'Percorre os balões da página ao avançar (processado no aparelho)',
+          ),
+          value: settings.bubbleZoomEnabled,
+          onChanged: (v) => save(settings.copyWith(bubbleZoomEnabled: v)),
+        ),
       ],
     );
   }

@@ -1,0 +1,77 @@
+import 'dart:ui';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:komi/core/vision/classic_bubble_detector.dart';
+import 'package:komi/features/reader/application/balloon_navigation.dart';
+import 'package:komi/features/reader/application/view_math.dart';
+
+void main() {
+  group('ordenarLeitura', () {
+    final a = const Rect.fromLTWH(100, 0, 80, 40); // linha 1, à esquerda
+    final b = const Rect.fromLTWH(300, 0, 80, 40); // linha 1, à direita
+    final c = const Rect.fromLTWH(200, 500, 80, 40); // linha 2
+
+    test('LTR: linha por linha, da esquerda para a direita', () {
+      expect(ordenarLeitura([c, b, a], rtl: false), [a, b, c]);
+    });
+
+    test('RTL: linha por linha, da direita para a esquerda', () {
+      expect(ordenarLeitura([c, a, b], rtl: true), [b, a, c]);
+    });
+
+    test('lista vazia', () {
+      expect(ordenarLeitura(const [], rtl: false), isEmpty);
+    });
+  });
+
+  group('caixaNoConteudo', () {
+    test('página única: escala pela altura do conteúdo', () {
+      final r = caixaNoConteudo(
+        const BubbleBox(100, 200, 300, 400),
+        paginaNoSpread: 0,
+        tamanhosPaginas: const [Size(1000, 2000)],
+        conteudo: const Size(500, 1000), // mesma proporção, metade
+      );
+      expect(r, const Rect.fromLTRB(50, 100, 150, 200));
+    });
+
+    test('segunda página do spread é deslocada pela largura da primeira', () {
+      final r = caixaNoConteudo(
+        const BubbleBox(0, 0, 100, 100),
+        paginaNoSpread: 1,
+        tamanhosPaginas: const [Size(1000, 2000), Size(1000, 2000)],
+        conteudo: const Size(1000, 1000), // cada página: 500 de largura
+      );
+      expect(r.left, closeTo(500, 1e-6)); // desloca pela largura da 1ª
+      expect(r.width, closeTo(50, 1e-6));
+    });
+  });
+
+  group('transformaParaCaixa', () {
+    test('centraliza a caixa na tela e a amplia para caber com folga', () {
+      final g = SpreadGeometry(
+        viewport: const Size(400, 800),
+        content: const Size(1000, 1400),
+      );
+      final caixa = const Rect.fromLTWH(400, 650, 200, 100);
+      final t = transformaParaCaixa(g, caixa);
+
+      // caixa cabe com margem 0,9 na largura: 400 * 0,9 / 200 = 1,8
+      expect(t.scale, closeTo(1.8, 1e-6));
+      // centro da caixa na tela = centro da viewport
+      final cxTela = t.dx + (g.baseRect.left + caixa.center.dx) * t.scale;
+      final cyTela = t.dy + (g.baseRect.top + caixa.center.dy) * t.scale;
+      expect(cxTela, closeTo(200, 1e-6));
+      expect(cyTela, closeTo(400, 1e-6));
+    });
+
+    test('ampliação não passa do máximo do zoom', () {
+      final g = SpreadGeometry(
+        viewport: const Size(400, 800),
+        content: const Size(1000, 1400),
+      );
+      final t = transformaParaCaixa(g, const Rect.fromLTWH(500, 700, 2, 2));
+      expect(t.scale, SpreadGeometry.maxScale);
+    });
+  });
+}

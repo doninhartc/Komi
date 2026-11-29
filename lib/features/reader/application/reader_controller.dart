@@ -7,6 +7,8 @@ import '../../../domain/enums/enums.dart';
 import '../../../domain/reader/reader_models.dart';
 import '../../../domain/reader/spreads.dart';
 import '../../../domain/repositories/progress_tracker.dart';
+import 'balloon_navigation.dart';
+import 'balloon_service.dart';
 import 'view_math.dart';
 
 /// Estado do leitor compartilhado (RF-006 a RF-011).
@@ -19,6 +21,9 @@ class ReaderController extends ChangeNotifier {
     required this.tracker,
     required ReaderSettings settings,
     required int startPage,
+    this.balloons,
+    this.sizesOf,
+    this.filePathOf,
   }) : _settings = settings {
     _spreads = buildSpreads(document.pageCount, settings.pageMode);
     _spreadIndex = spreadIndexOf(_spreads, startPage);
@@ -29,11 +34,20 @@ class ReaderController extends ChangeNotifier {
   final ProgressTracker tracker;
   late final PageController pageController;
 
+  /// Bubble Zoom (RF-013 a RF-015). Opcionais: sem eles o leitor funciona
+  /// como antes.
+  final BalloonService? balloons;
+  final Future<List<Size>> Function(List<int> pages)? sizesOf;
+  final String? Function(int page)? filePathOf;
+
   ReaderSettings _settings;
   late List<List<int>> _spreads;
   late int _spreadIndex;
   bool _controlsVisible = false;
   bool _disposed = false;
+
+  /// Índice do balão em foco no spread atual; -1 = página inteira.
+  int _balaoAtual = -1;
 
   final _transforms = <int, ValueNotifier<PageTransform>>{};
   final _geometries = <int, SpreadGeometry>{};
@@ -62,6 +76,7 @@ class ReaderController extends ChangeNotifier {
   void onPageChanged(int index) {
     if (index == _spreadIndex) return;
     _spreadIndex = index;
+    _balaoAtual = -1;
     _scheduleProgressSave();
     notifyListeners();
   }
@@ -80,10 +95,84 @@ class ReaderController extends ChangeNotifier {
     }
   }
 
-  /// Avança um spread. Nas extremidades não faz nada nem mostra erro (RF-012).
-  Future<void> next() => isLast ? Future.value() : goToSpread(_spreadIndex + 1);
-  Future<void> previous() =>
-      isFirst ? Future.value() : goToSpread(_spreadIndex - 1);
+  /// Avança um balão ou um spread. Nas extremidades não faz nada nem mostra
+  /// erro (RF-012). Com o Bubble Zoom ativo, percorre os balões da página
+  /// antes de virar a página (RF-015).
+  Future<void> next() async {
+    if (await _moverParaBalao(1)) return;
+    if (!isLast) await goToSpread(_spreadIndex + 1);
+  }
+
+  Future<void> previous() async {
+    if (await _moverParaBalao(-1)) return;
+    if (!isFirst) await goToSpread(_spreadIndex - 1);
+  }
+
+  /// Move o foco para o próximo (+1) ou anterior (-1) balão do spread.
+  /// Devolve `false` quando a navegação deve virar a página.
+  Future<bool> _moverParaBalao(int direcao) async {
+    if (!_settings.bubbleZoomEnabled || balloons == null) return false;
+    final geometria = currentGeometry;
+    if (geometria == null) return false;
+    final quadros = await _quadrosDoSpread(_spreadIndex, geometria.content);
+    if (_disposed || quadros.isEmpty) return false;
+
+    if (direcao > 0) {
+      final proximo = _balaoAtual + 1;
+      if (proximo >= quadros.length) {
+        _balaoAtual = -1;
+        return false;
+      }
+      return _focarBalao(proximo, quadros);
+    }
+    if (_balaoAtual < 0) return false;
+    final anterior = _balaoAtual - 1;
+    if (anterior < 0) {
+      _balaoAtual = -1;
+      setTransform(geometria.identity);
+      notifyListeners();
+      return true;
+    }
+    return _focarBalao(anterior, quadros);
+  }
+
+  bool _focarBalao(int indice, List<Rect> quadros) {
+    final geometria = currentGeometry;
+    if (geometria == null) return false;
+    _balaoAtual = indice;
+    setTransform(transformaParaCaixa(geometria, quadros[indice]));
+    notifyListeners();
+    return true;
+  }
+
+  /// Caixas de balão do spread, no espaço do conteúdo, em ordem de leitura.
+  Future<List<Rect>> _quadrosDoSpread(int spread, Size conteudo) async {
+    final servico = balloons;
+    final tamanhos = sizesOf;
+    final caminho = filePathOf;
+    if (servico == null || tamanhos == null || caminho == null) return const [];
+    final paginas = _spreads[spread];
+    final tamanhosPaginas = await tamanhos(paginas);
+    final rtl = _settings.readingDirection == ReadingDirection.rtl;
+    final quadros = <Rect>[];
+    for (var i = 0; i < paginas.length; i++) {
+      final arquivo = caminho(paginas[i]);
+      if (arquivo == null) continue;
+      final caixas = await servico.balloonsOf(arquivo);
+      if (caixas == null) continue;
+      final naPagina = [
+        for (final c in caixas)
+          caixaNoConteudo(
+            c,
+            paginaNoSpread: i,
+            tamanhosPaginas: tamanhosPaginas,
+            conteudo: conteudo,
+          ),
+      ];
+      quadros.addAll(ordenarLeitura(naPagina, rtl: rtl));
+    }
+    return quadros;
+  }
 
   Future<void> goToPage(int page) =>
       goToSpread(spreadIndexOf(_spreads, page), animate: false);
@@ -123,6 +212,7 @@ class ReaderController extends ChangeNotifier {
     }
     _transforms.clear();
     _geometries.clear();
+    _balaoAtual = -1;
   }
 
   // --------------------------------------------------------- zoom e posição

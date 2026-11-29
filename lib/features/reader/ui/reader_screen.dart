@@ -22,6 +22,7 @@ import '../../comic_details/ui/relink_sheet.dart';
 import '../../crops/ui/crop_screen.dart';
 import '../../library/application/library_providers.dart';
 import '../../settings/ui/reading_preferences_form.dart';
+import '../application/balloon_service.dart';
 import '../application/reader_controller.dart';
 import '../application/reader_providers.dart';
 import 'page_images.dart';
@@ -66,6 +67,7 @@ class _ReaderState extends ConsumerState<_Reader>
     with SingleTickerProviderStateMixin {
   late final ReaderController _c;
   late final PageImages _images;
+  late final BalloonService _balloons;
   late final AppLifecycleListener _lifecycle;
   late final VolumeKeyService _volume;
   late final PreferencesRepository _prefs;
@@ -90,6 +92,8 @@ class _ReaderState extends ConsumerState<_Reader>
   void initState() {
     super.initState();
     final o = widget.opened;
+    _images = PageImages(o.document);
+    _balloons = BalloonService();
     _c = ReaderController(
       document: o.document,
       tracker: o.tracker,
@@ -100,8 +104,10 @@ class _ReaderState extends ConsumerState<_Reader>
               widget.initialPage! < o.document.pageCount)
           ? widget.initialPage!
           : o.startPage,
+      balloons: _balloons,
+      sizesOf: _images.sizesOf,
+      filePathOf: _images.filePath,
     )..addListener(_onControllerChanged);
-    _images = PageImages(o.document);
     _volume = ref.read(volumeKeyServiceProvider);
     _prefs = ref.read(preferencesRepositoryProvider);
     _zoomAnim = AnimationController(
@@ -143,6 +149,7 @@ class _ReaderState extends ConsumerState<_Reader>
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     final c = _c..removeListener(_onControllerChanged);
     c.flush().whenComplete(c.dispose);
+    _balloons.dispose();
     super.dispose();
   }
 
