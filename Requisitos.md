@@ -2,7 +2,7 @@
 
 **Documento:** Especificação funcional e técnica
 **Projeto:** Komi — Leitor de Mangás, Manhwas, Manhuas e Quadrinhos
-**Versão:** 2.0 — Módulos LOCAL e ONLINE
+**Versão:** 2.1 — Módulos LOCAL e ONLINE (com adendo de fontes web)
 **Plataforma inicial:** Android
 **Linguagem:** Dart
 **Framework:** Flutter
@@ -18,6 +18,7 @@
 |---|---|---|
 | 1.0 | 2026-11 | Especificação inicial (biblioteca local, leitor, Bubble Zoom, Drive, backup). |
 | 2.0 | 2026-11-26 | Separação LOCAL × ONLINE; sistema de fontes online; leitura online; downloads autorizados; integração entre as áreas; Bubble Zoom nas duas modalidades; RF-054 a RF-073; RN-025 a RN-036; modelo de dados ampliado; registro de decisões D1–D5; estado real da implementação (Fases 1 e 2). |
+| 2.1 | 2026-11-29 | Adendo técnico de fontes: adaptadores de portais web (parsing HTML), referência WeebCentral PT-BR, higienização de URLs e repasse de cabeçalhos HTTP; RF-074 a RF-076; RN-037 e RN-038; decisão D23; estado após a Fase 4. |
 
 ## Legenda de status
 
@@ -222,7 +223,7 @@ Para cumprir “o leitor deverá ser compartilhado sempre que possível”, o le
 | Componente | Responsabilidade |
 |---|---|
 | `SourceAdapter` (contrato) | Interface que cada protocolo implementa: catálogo por categoria, pesquisa, detalhes, capítulos, páginas, capacidades (idiomas, download permitido, necessidade de autenticação) e verificação de funcionamento. |
-| Adaptadores (`adapters/`) | Implementações compiladas no app para protocolos/APIs compatíveis e autorizados (ex.: OPDS; APIs públicas validadas — D-ON-1). |
+| Adaptadores (`adapters/`) | Implementações compiladas no app para protocolos/APIs compatíveis e autorizados (ex.: OPDS; APIs públicas validadas — D-ON-1). Inclui adaptadores de **portais web** (`WebScraperSourceAdapter`, tipo `web_parser`) que extraem dados por análise de HTML ou JSON interno, usados apenas em fontes opcionais (RF-074). |
 | `SourceRegistry` | Catálogo de tipos de adaptador disponíveis e das fontes pré-configuradas. |
 | `SourceManager` | Adicionar, ativar/desativar, atualizar, remover e verificar fontes; registrar erros e disponibilidade. |
 | Serviços (`services/`) | Cliente HTTP comum (tempo limite, limite de requisições por fonte, User-Agent genérico, sem dados pessoais), cache de imagens, agregador de pesquisa. |
@@ -1145,6 +1146,41 @@ O usuário deverá poder:
 
 Verificação sob demanda (botão “Testar”) e verificação leve ao abrir a área ONLINE. O resultado (disponível, indisponível, erro de autenticação, incompatível) é registrado na fonte.
 
+### RF-074 — Adaptadores de portais web com parsing HTML
+
+O sistema de fontes deverá suportar, além de APIs REST oficiais, adaptadores baseados em **análise de HTML ou de JSON interno** de portais web externos (`WebScraperSourceAdapter`, tipo `web_parser`), configurados pelo usuário ou habilitados por ele como fontes opcionais.
+
+Todo adaptador, seja de API ou de parsing, implementa o mesmo contrato (seção 3.2): `search(query, {language, page})`, `getComicDetails(sourceIdentifier)`, `getChapters(sourceIdentifier)`, `getPageSources(sourceChapterId)` e `healthCheck()`. Cada página retornada por `getPageSources` traz `imageUrl` e `headers` (`Map<String, String>`), obrigatórios para contornar proteção contra hotlink (ex.: `Referer` e `User-Agent`).
+
+> **Nomenclatura:** o adendo usa `OnlineSourceAdapter` para o contrato; esta especificação usa `SourceAdapter` (seção 3.2). São o mesmo conceito; a implementação adota `SourceAdapter`.
+
+### RF-075 — Higienização de URLs de fontes
+
+Ao cadastrar ou consultar uma fonte web, o `SourceManager` deverá higienizar a URL base antes de salvar, removendo fragmentos (`#...`) de rastreamento ou anúncios intersticiais (ex.: `#google_vignette`) e parâmetros de anúncio.
+
+### RF-076 — Repasse de cabeçalhos HTTP da fonte
+
+As requisições de capa, leitura online, download offline e pré-processamento do Bubble Zoom deverão repassar os `headers` fornecidos pelo adaptador ao cliente HTTP (`Dio`) e ao carregador de imagens (`CachedNetworkImage`), evitando falhas `403 Forbidden`. Vale também para o pipeline de decodificação do Bubble Zoom (RF-070) e para o gerenciador de Downloads (RF-067).
+
+Resiliência: se o portal alterar a estrutura HTML ou aplicar bloqueio temporário (ex.: desafio anti-bot ou Cloudflare), o adaptador captura a exceção sem travar o app, marca a fonte como `is_available = false` no banco e registra mensagem diagnóstica exibida na tela **Fontes** (RF-059, RF-071).
+
+### Adaptador de referência: WeebCentral (PT-BR)
+
+| Item | Valor |
+|---|---|
+| Identificador interno | `weebcentral_pt` |
+| URL base higienizada | `https://www.weebcentral.online/pt` |
+| Idioma primário | Português brasileiro (`pt-BR`) |
+| `source_type` | `web_parser`, fonte externa **opcional e configurável** |
+
+Mapeamento de extração:
+
+1. **Catálogo e pesquisa:** GET com parsing do DOM (pacote `html`) para extrair título, URL da obra (`source_identifier`), URL da capa e tags de idioma/categoria.
+2. **Detalhes e capítulos:** lista de capítulos ordenada por número, com data de publicação e idioma.
+3. **Páginas do capítulo:** URLs sequenciais das imagens, com `Referer: https://www.weebcentral.online/` injetado nos metadados de cada página.
+
+**Pré-condição:** antes de integrar o WeebCentral, registrar a verificação dos termos de uso do portal (diretriz 11 da seção 21, RNF-007) e confirmar que a leitura dentro do Komi é permitida (RF-057, RN-028). A referência não autoriza contornar restrições do site (RN-038).
+
 ## 13.4 Leitura online
 
 ### RF-063 — Leitura online dentro do Komi quando autorizada
@@ -1282,6 +1318,8 @@ Fontes que não permitem download não exibem a opção (RN-032).
 | **RN-034** | O aplicativo identifica claramente a origem do conteúdo. | ⏳ |
 | **RN-035** | A indisponibilidade de uma fonte não compromete a biblioteca local. | ⏳ |
 | **RN-036** | O Bubble Zoom só funciona quando houver acesso tecnicamente permitido às imagens; o processamento é local ao aparelho. | ⏳ |
+| **RN-037** | Fontes de portais web de terceiros são adaptadores modulares desacoplados do núcleo do leitor; falhas de parsing ou indisponibilidade não podem comprometer outras fontes nem a biblioteca local. | ⏳ |
+| **RN-038** | Nenhum adaptador implementa quebra de DRM, bypass de login pago ou contorno de paywall. | ⏳ |
 
 ---
 
@@ -1875,9 +1913,9 @@ A implementação deverá ocorrer em etapas, priorizando a construção de uma v
 - Recortes.
 - **(2.0)** Adicionar obra manualmente (RF-073).
 
-## Fase 5 — Bubble Zoom
+## Fase 5 — Bubble Zoom 🔬 Em andamento (pesquisa concluída; aguardando decisões D-BZ-1 a D-BZ-4)
 
-- Pesquisa e validação da tecnologia de detecção.
+- Pesquisa e validação da tecnologia de detecção: ✅ relatório em `docs/fase5_viabilidade_bubble_zoom.md` (recomendação: modelo ONNX Apache-2.0 + baseline clássico; benchmark pendente).
 - Identificação de regiões.
 - Enquadramento.
 - Modo manual.
@@ -2021,6 +2059,7 @@ O módulo ONLINE será considerado apto para validação quando:
 | D20 | Recortes: PNG em resolução original em `<app support>/crops/`; seleção normalizada (0–1) convertida em pixels sobre a imagem já orientada; exportação por compartilhamento e, no Android 10+, por MediaStore para Imagens/Komi (sem permissão de escrita). | 2026-11-27 | Implementação |
 | D21 | Área LOCAL com subabas Início · Biblioteca · Ler depois · Coleções · Histórico · Recortes (rolagem horizontal) e botão “+” para adicionar obra; séries agrupadas sob demanda na Biblioteca. | 2026-11-27 | Implementação (seção 13.1) |
 | D22 | Acessibilidade verificada automaticamente: teste de widget percorre as telas aplicando `androidTapTargetGuideline` (≥ 48 dp) e detectando transbordamento; testes no aparelho aplicam a mesma verificação ao leitor e aos recortes. | 2026-11-27 | Pedido do usuário |
+| D23 | Fontes de portais web (`web_parser`, parsing de HTML) são opcionais e desacopladas do núcleo, com cabeçalhos `Referer`/`User-Agent` por página e capa (RF-074 a RF-076, RN-037, RN-038). WeebCentral PT-BR é a referência, sujeita à verificação de termos antes da integração. | 2026-11-29 | Adendo técnico (`ATUALIZACAO_FONTES.md`) |
 
 ---
 
@@ -2037,8 +2076,8 @@ As decisões pendentes não deverão ser tratadas como funcionalidades já imple
 | Biblioteca de leitura CBZ | ✅ Resolvido: `archive` (Dart puro, em isolate) |
 | Drift como camada SQLite | ✅ Confirmado (D7) |
 | Riverpod como gerenciamento de estado | ✅ Confirmado (D7) |
-| Estratégia de detecção dos balões | Em aberto (Fase 5) |
-| Tecnologia de OCR e visão computacional | Em aberto (Fase 5) |
+| Estratégia de detecção dos balões | 🔬 Em análise (Fase 5): recomendação no relatório `docs/fase5_viabilidade_bubble_zoom.md`; decisões D-BZ-1 a D-BZ-4 pendentes |
+| Tecnologia de OCR e visão computacional | Em aberto (Fase 5); OCR fora da recomendação atual (Opção C) |
 | Estratégia de processamento em segundo plano | 🟡 Parcial: isolates para ZIP/hash/JPEG, decodificação nativa; downloads em segundo plano a definir (Fase 9) |
 | Versão mínima do Android | ✅ Resolvido: `minSdk 24` (D2) |
 | Formato definitivo do backup | A definir (proposta: ZIP com JSON versionado) |
