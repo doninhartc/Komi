@@ -186,4 +186,19 @@ Nesta máquina, o fp32 é cerca de 1,6 vez mais rápido que o int8, o que contra
 - Limites: checagem feita no APK de debug. Deve ser repetida no release, que passa por R8 e strip.
 - Risco de manutenção: o build avisou que `flutter_onnxruntime` aplica o Kotlin Gradle Plugin. Futuras versões do Flutter podem falhar com isso.
 
-**Estado:** o modelo é viável como detector de balões. Permanecem pendentes: (1) escolha entre int8 e fp32 pela latência no aparelho, (2) reabertura de D-BZ-2 se o fp32 for escolhido, (3) conjunto de 30 a 50 páginas anotadas para medir precisão e revocação, (4) repetir a checagem de 16 KB no APK de release. Bloqueio: `flutter build apk --release` falha ao compilar o `GeneratedPluginRegistrant.java`, que referencia `integration_test` (declarado em `dev_dependencies` no `main`). A causa é anterior ao PoC; o build de debug funciona. Resolver isso antes do release.
+**10.3 Medição no aparelho (SM-S731B, arm64-v8a)**
+
+Integration test temporário no branch `poc/fase5-onnx` (não commitado), com `OnnxRuntime.createSessionFromAsset` e ONNX Runtime do `flutter_onnxruntime` 1.9.1. Entrada 640 px, inclui a criação do tensor de entrada no tempo medido. 12 páginas, 3 repetições (36 medições), após aquecimento de 2 execuções.
+
+| Modelo | Mediana | p95 | Mínimo | Máximo |
+|---|---|---|---|---|
+| int8 (43,8 MB) | 685 ms | 723 ms | 588 ms | 736 ms |
+| fp32 (168,5 MB) | 1402 ms | 1932 ms | 1118 ms | 1935 ms |
+
+No aparelho, o int8 é cerca de 2 vezes mais rápido que o fp32 e tem variação menor. No desktop, a relação foi a inversa (seção 10.1). Por isso a medição no aparelho é a que vale para a decisão de produção.
+
+Não medimos memória de pico nem consumo de bateria. A checagem de 16 KB no APK de release continua bloqueada (seção 10.2).
+
+**Decisão resultante:** o int8 é o modelo de produção. Ele é mais rápido no aparelho e cabe no APK (~44 MB), o que mantém D-BZ-2 como decidido (empacotar).
+
+**Estado:** o modelo é viável como detector de balões. Permanecem pendentes: (1) conjunto de 30 a 50 páginas anotadas para medir precisão e revocação, (2) resolver o build de release antes de repetir a checagem de 16 KB, (3) decisão D-BZ-3 (licença do Komi). Bloqueio: `flutter build apk --release` falha ao compilar o `GeneratedPluginRegistrant.java`, que referencia `integration_test` (declarado em `dev_dependencies` no `main`). A causa é anterior ao PoC; o build de debug funciona. Resolver isso antes do release.
