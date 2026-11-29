@@ -201,4 +201,23 @@ Não medimos memória de pico nem consumo de bateria. A checagem de 16 KB no APK
 
 **Decisão resultante:** o int8 é o modelo de produção. Ele é mais rápido no aparelho e cabe no APK (~44 MB), o que mantém D-BZ-2 como decidido (empacotar).
 
-**Estado:** o modelo é viável como detector de balões. Permanecem pendentes: (1) conjunto de 30 a 50 páginas anotadas para medir precisão e revocação, (2) resolver o build de release antes de repetir a checagem de 16 KB, (3) decisão D-BZ-3 (licença do Komi). Bloqueio: `flutter build apk --release` falha ao compilar o `GeneratedPluginRegistrant.java`, que referencia `integration_test` (declarado em `dev_dependencies` no `main`). A causa é anterior ao PoC; o build de debug funciona. Resolver isso antes do release.
+**10.4 Validação com referência independente e ajuste de NMS**
+
+Amostra: 11 páginas anotadas do zero, sem o rascunho do modelo (páginas 012, 018, 024, 029, 033, 037, 040, 042, 044, 046 e 048 do acervo local). 52 balões de referência após deduplicação. Páginas 040, 044 e 048 não têm balão.
+
+- Pós-processamento: as caixas do modelo com score ≥ 0,5 e classe `bubble` ou `text_bubble` são filtradas por supressão de sobreposição (NMS). O limiar de 0,6, usado no rascunho, deixava duplicatas sobre o mesmo balão. A decisão foi NMS 0,3.
+- Referência: a página 012 tinha 9 pares de caixas quase idênticas. Mantida a maior caixa de cada par, de 19 para 10 caixas.
+
+| Métrica (11 páginas, NMS 0,3) | Valor |
+|---|---|
+| Precisão | 0,926 |
+| Revocação | 0,962 (50 de 52 balões) |
+| F1 | 0,943 |
+| Falsos positivos por página | 0,36 |
+| Páginas sem falso positivo | 7 de 11 |
+
+Comparação de NMS (com a referência deduplicada): 0,6 → F1 0,73; 0,5 → 0,82; 0,4 → 0,92; 0,3 → 0,94; 0,2 → 0,95. O 0,2 tem F1 quase igual, mas perde mais balões (3 contra 2).
+
+**Limites:** 11 páginas e 52 balões são poucos para afirmar um desempenho estável. A linha de base clássica ficou em precisão 0,06 na mesma amostra. Os 48 pares duplicados das 30 páginas revisadas (não cegas) não foram limpos e não entram nesta medição; precisam ser limpos antes de qualquer outro teste. O NMS 0,3 precisa ser implementado também no código de produção, que ainda não existe.
+
+**Estado:** o modelo é viável como detector de balões. Permanecem pendentes: (1) meta de precisão e revocação a ser definida pelo usuário, (2) limpar duplicatas nas 30 páginas revisadas, (3) resolver o build de release antes de repetir a checagem de 16 KB, (4) decisão D-BZ-3 (licença do Komi), (5) implementar o NMS 0,3 no código de produção. Bloqueio: `flutter build apk --release` falha ao compilar o `GeneratedPluginRegistrant.java`, que referencia `integration_test` (declarado em `dev_dependencies` no `main`). A causa é anterior ao PoC; o build de debug funciona. Resolver isso antes do release.
