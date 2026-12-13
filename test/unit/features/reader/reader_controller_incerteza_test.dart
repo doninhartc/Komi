@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -34,6 +35,7 @@ class _Rastreador implements ProgressTracker {
 }
 
 void main() {
+  _removerTests();
   test(
     'ordem incerta pausa a sequência; escolher candidato continua dali',
     () async {
@@ -114,4 +116,56 @@ void main() {
       c.dispose();
     },
   );
+}
+
+void _removerTests() {
+  test('remover balão em foco o tira da sequência e persiste', () async {
+    final arq = File('${Directory.systemTemp.createTempSync().path}/c.json');
+    final servico = _ServicoReal(arq);
+    final c = ReaderController(
+      document: const ReaderDocument(
+        title: 't',
+        pages: [FilePageRef('a', label: 'a')],
+      ),
+      tracker: _Rastreador(),
+      settings: const ReaderSettings(bubbleZoomEnabled: true),
+      startPage: 0,
+      balloons: servico,
+      sizesOf: (p) async => [for (final _ in p) const Size(1000, 2000)],
+      filePathOf: (p) => 'p$p',
+    );
+    c.registerGeometry(
+      0,
+      SpreadGeometry(
+        viewport: const Size(400, 800),
+        content: const Size(400, 800),
+      ),
+    );
+    await c.next();
+    expect(c.temBalaoEmFoco, isTrue);
+    await c.removerBalaoEmFoco();
+    expect(c.temBalaoEmFoco, isFalse);
+    expect((await servico.balloonsOf('p0'))!.length, 1);
+    expect(arq.existsSync(), isTrue);
+    c.dispose();
+  });
+}
+
+class _ServicoReal extends BalloonService {
+  _ServicoReal(File f) : super(arquivoCorrecoes: () async => f);
+  final _base = const [
+    BubbleBox(100, 100, 300, 200),
+    BubbleBox(100, 1500, 300, 1600),
+  ];
+  final _removidos = <String>{};
+  @override
+  Future<List<BubbleBox>?> balloonsOf(String caminhoArquivo) async => [
+    for (final b in _base)
+      if (!_removidos.contains('${b.y0}')) b,
+  ];
+  @override
+  Future<void> removerBalao(String caminhoArquivo, BubbleBox caixa) async {
+    _removidos.add('${caixa.y0}');
+    await super.removerBalao(caminhoArquivo, caixa);
+  }
 }

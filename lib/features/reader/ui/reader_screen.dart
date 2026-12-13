@@ -240,6 +240,31 @@ class _ReaderState extends ConsumerState<_Reader>
     }
   }
 
+  /// Pressão longa no balão em foco: oferece removê-lo (RF-018).
+  Future<void> _onLongPress() async {
+    if (!_c.temBalaoEmFoco) return;
+    final remover = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Remover este balão?'),
+        content: const Text(
+          'Use quando a detecção marcou algo que não é um balão. Vale para esta página.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Remover'),
+          ),
+        ],
+      ),
+    );
+    if (remover == true) await _c.removerBalaoEmFoco();
+  }
+
   /// Alterna entre o estado normal e a ampliação adaptativa (RF-008).
   void _onDoubleTap() {
     final g = _c.currentGeometry;
@@ -519,6 +544,7 @@ class _ReaderState extends ConsumerState<_Reader>
                 onTapUp: (d) => _onTapUp(d, viewport.width),
                 onDoubleTapDown: (d) => _doubleTapAt = d.localPosition,
                 onDoubleTap: _onDoubleTap,
+                onLongPress: _onLongPress,
                 onScaleStart: _onScaleStart,
                 onScaleUpdate: _onScaleUpdate,
                 onScaleEnd: _onScaleEnd,

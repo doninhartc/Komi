@@ -7,6 +7,7 @@ import '../../../domain/enums/enums.dart';
 import '../../../domain/reader/reader_models.dart';
 import '../../../domain/reader/spreads.dart';
 import '../../../domain/repositories/progress_tracker.dart';
+import '../../../core/vision/classic_bubble_detector.dart' show BubbleBox;
 import 'balloon_navigation.dart';
 import 'balloon_service.dart';
 import 'view_math.dart';
@@ -52,6 +53,7 @@ class ReaderController extends ChangeNotifier {
   /// Ordem incerta (RF-017): enquanto houver [candidatos], a sequência está
   /// pausada e o leitor escolhe o próximo balão. Rects no espaço do conteúdo.
   List<Rect> _quadros = const [];
+  List<({String arquivo, BubbleBox caixa})> _origens = const [];
   int? _quadrosSpread;
   Set<int> _incertas = const {};
   final _resolvidas = <int>{};
@@ -180,9 +182,27 @@ class ReaderController extends ChangeNotifier {
     if (_quadrosSpread == _spreadIndex) return true;
     final calculados = await _quadrosDoSpread(_spreadIndex, geometria.content);
     if (_disposed) return false;
-    _quadros = calculados;
+    _quadros = calculados.quadros;
+    _origens = calculados.origens;
     _quadrosSpread = _spreadIndex;
     return true;
+  }
+
+  bool get temBalaoEmFoco => _balaoAtual >= 0 && _balaoAtual < _origens.length;
+
+  /// Correção manual (RF-018): remove o balão em foco (falso positivo) e volta
+  /// à página inteira. A correção fica salva para esta página.
+  Future<void> removerBalaoEmFoco() async {
+    final servico = balloons;
+    if (servico == null || !temBalaoEmFoco) return;
+    final origem = _origens[_balaoAtual];
+    await servico.removerBalao(origem.arquivo, origem.caixa);
+    if (_disposed) return;
+    _quadrosSpread = null;
+    _balaoAtual = -1;
+    final g = currentGeometry;
+    if (g != null) setTransform(g.identity);
+    notifyListeners();
   }
 
   /// Modo manual (RF-018): foca o balão sob o toque em [posicaoNaTela].
@@ -235,15 +255,23 @@ class ReaderController extends ChangeNotifier {
   }
 
   /// Caixas de balão do spread, no espaço do conteúdo, em ordem de leitura.
-  Future<List<Rect>> _quadrosDoSpread(int spread, Size conteudo) async {
+  Future<
+    ({List<Rect> quadros, List<({String arquivo, BubbleBox caixa})> origens})
+  >
+  _quadrosDoSpread(int spread, Size conteudo) async {
     final servico = balloons;
     final tamanhos = sizesOf;
     final caminho = filePathOf;
-    if (servico == null || tamanhos == null || caminho == null) return const [];
+    if (servico == null || tamanhos == null || caminho == null)
+      return (
+        quadros: <Rect>[],
+        origens: <({String arquivo, BubbleBox caixa})>[],
+      );
     final paginas = _spreads[spread];
     final tamanhosPaginas = await tamanhos(paginas);
     final rtl = _settings.readingDirection == ReadingDirection.rtl;
     final quadros = <Rect>[];
+    final origens = <({String arquivo, BubbleBox caixa})>[];
     final incertas = <int>{};
     _resolvidas.clear();
     _candidatos = const [];
@@ -252,21 +280,25 @@ class ReaderController extends ChangeNotifier {
       if (arquivo == null) continue;
       final caixas = await servico.balloonsOf(arquivo);
       if (caixas == null) continue;
-      final naPagina = [
+      final porRect = {
         for (final c in caixas)
           caixaNoConteudo(
             c,
             paginaNoSpread: i,
             tamanhosPaginas: tamanhosPaginas,
             conteudo: conteudo,
-          ),
-      ];
+          ): c,
+      };
+      final naPagina = porRect.keys.toList();
       final ordem = ordenarLeituraComIncerteza(naPagina, rtl: rtl);
       incertas.addAll([for (final k in ordem.incertas) quadros.length + k]);
       quadros.addAll(ordem.ordem);
+      origens.addAll([
+        for (final r in ordem.ordem) (arquivo: arquivo, caixa: porRect[r]!),
+      ]);
     }
     _incertas = incertas;
-    return quadros;
+    return (quadros: quadros, origens: origens);
   }
 
   Future<void> goToPage(int page) =>
