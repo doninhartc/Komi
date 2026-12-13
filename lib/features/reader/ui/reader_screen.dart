@@ -225,6 +225,7 @@ class _ReaderState extends ConsumerState<_Reader>
   // ------------------------------------------------------------------ gestos
 
   Future<void> _onTapUp(TapUpDetails d, double width) async {
+    if (await _c.tocarParaAdicionar(d.localPosition)) return;
     if (await _c.selecionarBalaoEm(d.localPosition)) return;
     switch (tapActionFor(
       d.localPosition.dx,
@@ -242,7 +243,16 @@ class _ReaderState extends ConsumerState<_Reader>
 
   /// Pressão longa no balão em foco: oferece removê-lo (RF-018).
   Future<void> _onLongPress() async {
-    if (!_c.temBalaoEmFoco) return;
+    if (!_c.temBalaoEmFoco) {
+      if (!_c.settings.bubbleZoomEnabled) return;
+      _c.iniciarAdicao();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Adicionar balão: toque em dois cantos opostos dele'),
+        ),
+      );
+      return;
+    }
     final remover = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(

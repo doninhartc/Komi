@@ -101,6 +101,23 @@ class SpreadView extends StatelessWidget {
                 clipBehavior: Clip.none,
                 children: [
                   Positioned.fromRect(rect: geometry.baseRect, child: row),
+                  if (index == controller.spreadIndex &&
+                      controller.cantoAdicao != null)
+                    Positioned(
+                      left:
+                          geometry.baseRect.left +
+                          controller.cantoAdicao!.dx -
+                          8,
+                      top:
+                          geometry.baseRect.top +
+                          controller.cantoAdicao!.dy -
+                          8,
+                      child: const Icon(
+                        Icons.add_circle,
+                        color: Colors.amber,
+                        size: 16,
+                      ),
+                    ),
                   if (index == controller.spreadIndex)
                     ListenableBuilder(
                       listenable: controller,

@@ -88,6 +88,29 @@ Rect caixaNoConteudo(
   );
 }
 
+/// Inverso de [caixaNoConteudo] para um ponto: devolve a página do spread e a
+/// posição na imagem original, ou `null` se o ponto cai fora das páginas.
+({int pagina, Offset ponto})? pontoNaPagina(
+  Offset p, {
+  required List<Size> tamanhosPaginas,
+  required Size conteudo,
+}) {
+  var deslocamento = 0.0;
+  for (var i = 0; i < tamanhosPaginas.length; i++) {
+    final largura =
+        tamanhosPaginas[i].width / tamanhosPaginas[i].height * conteudo.height;
+    if (p.dx >= deslocamento && p.dx < deslocamento + largura) {
+      final escala = conteudo.height / tamanhosPaginas[i].height;
+      return (
+        pagina: i,
+        ponto: Offset((p.dx - deslocamento) / escala, p.dy / escala),
+      );
+    }
+    deslocamento += largura;
+  }
+  return null;
+}
+
 /// Transformação que centraliza [caixa] (em escala 1 do conteúdo) na tela e a
 /// amplia para caber com [margem] de folga. A ampliação respeita os limites
 /// do zoom ([SpreadGeometry.minScale] a [SpreadGeometry.maxScale]).

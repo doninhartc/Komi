@@ -7,6 +7,7 @@ import 'package:komi/features/reader/application/view_math.dart';
 
 void main() {
   _incertezaTests();
+  _pontoTests();
   group('ordenarLeitura', () {
     final a = const Rect.fromLTWH(100, 0, 80, 40); // linha 1, à esquerda
     final b = const Rect.fromLTWH(300, 0, 80, 40); // linha 1, à direita
@@ -108,5 +109,30 @@ void _incertezaTests() {
       final t = transformaParaCaixa(g, const Rect.fromLTWH(0, 0, 400, 700));
       expect(t.scale, SpreadGeometry.minScale);
     });
+  });
+}
+
+void _pontoTests() {
+  test('pontoNaPagina é o inverso de caixaNoConteudo', () {
+    const tam = [Size(1000, 2000), Size(1000, 2000)];
+    const cont = Size(1000, 1000);
+    final r = caixaNoConteudo(
+      const BubbleBox(100, 200, 300, 400),
+      paginaNoSpread: 1,
+      tamanhosPaginas: tam,
+      conteudo: cont,
+    );
+    final p = pontoNaPagina(r.topLeft, tamanhosPaginas: tam, conteudo: cont)!;
+    expect(p.pagina, 1);
+    expect(p.ponto.dx, closeTo(100, 1e-6));
+    expect(p.ponto.dy, closeTo(200, 1e-6));
+    expect(
+      pontoNaPagina(
+        const Offset(5000, 0),
+        tamanhosPaginas: tam,
+        conteudo: cont,
+      ),
+      isNull,
+    );
   });
 }

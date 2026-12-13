@@ -188,6 +188,76 @@ class ReaderController extends ChangeNotifier {
     return true;
   }
 
+  /// Adicionar balão (RF-018): dois toques definem os cantos da caixa.
+  bool _adicionando = false;
+  Offset? _cantoA; // espaço do conteúdo
+  bool get adicionando => _adicionando;
+  Offset? get cantoAdicao => _cantoA;
+
+  void iniciarAdicao() {
+    _adicionando = true;
+    _cantoA = null;
+    notifyListeners();
+  }
+
+  void cancelarAdicao() {
+    _adicionando = false;
+    _cantoA = null;
+    notifyListeners();
+  }
+
+  /// Consome o toque no modo de adição. `true` se tratou o toque.
+  Future<bool> tocarParaAdicionar(Offset posicaoNaTela) async {
+    if (!_adicionando) return false;
+    final g = currentGeometry;
+    if (g == null) return true;
+    final t = currentTransform;
+    final p = Offset(
+      (posicaoNaTela.dx - t.dx) / t.scale - g.baseRect.left,
+      (posicaoNaTela.dy - t.dy) / t.scale - g.baseRect.top,
+    );
+    final a = _cantoA;
+    if (a == null) {
+      _cantoA = p;
+      notifyListeners();
+      return true;
+    }
+    final servico = balloons;
+    final tamanhos = sizesOf;
+    final caminho = filePathOf;
+    if (servico != null && tamanhos != null && caminho != null) {
+      final paginas = _spreads[_spreadIndex];
+      final tp = await tamanhos(paginas);
+      final pa = pontoNaPagina(a, tamanhosPaginas: tp, conteudo: g.content);
+      final pb = pontoNaPagina(p, tamanhosPaginas: tp, conteudo: g.content);
+      final arquivo = pa == null ? null : caminho(paginas[pa.pagina]);
+      // Os dois cantos precisam estar na mesma página e a caixa ter tamanho.
+      if (pa != null &&
+          pb != null &&
+          pa.pagina == pb.pagina &&
+          arquivo != null) {
+        final r = Rect.fromPoints(pa.ponto, pb.ponto);
+        if (r.width >= 10 && r.height >= 10) {
+          await servico.adicionarBalao(
+            arquivo,
+            BubbleBox(
+              r.left.round(),
+              r.top.round(),
+              r.right.round(),
+              r.bottom.round(),
+            ),
+          );
+          _quadrosSpread = null;
+        }
+      }
+    }
+    if (_disposed) return true;
+    _adicionando = false;
+    _cantoA = null;
+    notifyListeners();
+    return true;
+  }
+
   bool get temBalaoEmFoco => _balaoAtual >= 0 && _balaoAtual < _origens.length;
 
   /// Correção manual (RF-018): remove o balão em foco (falso positivo) e volta

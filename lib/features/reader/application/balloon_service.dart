@@ -25,6 +25,7 @@ class BalloonService {
   );
 
   final Future<File> Function() _arquivoCorrecoes;
+  final _adicionados = <String, List<BubbleBox>>{};
   Map<String, Set<String>>?
   _removidos; // caminho da página -> chaves de caixas removidas
 
@@ -46,7 +47,15 @@ class BalloonService {
       final f = await _arquivoCorrecoes();
       if (await f.exists()) {
         final json = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
-        json.forEach((k, v) => mapa[k] = {...(v as List).cast<String>()});
+        (json['removidos'] as Map<String, dynamic>? ?? {}).forEach(
+          (k, v) => mapa[k] = {...(v as List).cast<String>()},
+        );
+        (json['adicionados'] as Map<String, dynamic>? ?? {}).forEach(
+          (k, v) => _adicionados[k] = [
+            for (final b in v as List)
+              BubbleBox(b[0] as int, b[1] as int, b[2] as int, b[3] as int),
+          ],
+        );
       }
     } catch (_) {} // arquivo corrompido: começa sem correções
     return _removidos = mapa;
@@ -56,13 +65,41 @@ class BalloonService {
   /// para sempre para esta página e fica salvo no aparelho.
   Future<void> removerBalao(String caminhoArquivo, BubbleBox caixa) async {
     final mapa = await _carregarRemovidos();
-    mapa.putIfAbsent(caminhoArquivo, () => {}).add(_chave(caixa));
+    final extras = _adicionados[caminhoArquivo];
+    // Remover um balão adicionado à mão o apaga de vez.
+    if (extras != null && extras.any((c) => _chave(c) == _chave(caixa))) {
+      extras.removeWhere((c) => _chave(c) == _chave(caixa));
+    } else {
+      mapa.putIfAbsent(caminhoArquivo, () => {}).add(_chave(caixa));
+    }
+    await _salvar();
+    _cache.remove(caminhoArquivo);
+  }
+
+  /// Correção manual (RF-018): acrescenta um balão que a detecção perdeu.
+  Future<void> adicionarBalao(String caminhoArquivo, BubbleBox caixa) async {
+    await _carregarRemovidos();
+    _adicionados.putIfAbsent(caminhoArquivo, () => []).add(caixa);
+    await _salvar();
+    _cache.remove(caminhoArquivo);
+  }
+
+  Future<void> _salvar() async {
     try {
       await (await _arquivoCorrecoes()).writeAsString(
-        jsonEncode({for (final e in mapa.entries) e.key: e.value.toList()}),
+        jsonEncode({
+          'removidos': {
+            for (final e in _removidos!.entries) e.key: e.value.toList(),
+          },
+          'adicionados': {
+            for (final e in _adicionados.entries)
+              e.key: [
+                for (final c in e.value) [c.x0, c.y0, c.x1, c.y1],
+              ],
+          },
+        }),
       );
     } catch (_) {} // sem permissão de escrita: vale só nesta sessão
-    _cache.remove(caminhoArquivo);
   }
 
   Future<List<BubbleBox>?> _detectar(String caminhoArquivo) async {
@@ -75,12 +112,11 @@ class BalloonService {
       if (pagina == null) return null;
       final caixas = await detector.detectar(pagina);
       final removidas = (await _carregarRemovidos())[caminhoArquivo];
-      return removidas == null
-          ? caixas
-          : [
-              for (final c in caixas)
-                if (!removidas.contains(_chave(c))) c,
-            ];
+      return [
+        for (final c in caixas)
+          if (removidas == null || !removidas.contains(_chave(c))) c,
+        ...?_adicionados[caminhoArquivo],
+      ];
     } catch (_) {
       return null;
     }
