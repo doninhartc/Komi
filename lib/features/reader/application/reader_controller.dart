@@ -144,15 +144,7 @@ class ReaderController extends ChangeNotifier {
     if (!_settings.bubbleZoomEnabled || balloons == null) return false;
     final geometria = currentGeometry;
     if (geometria == null) return false;
-    if (_quadrosSpread != _spreadIndex) {
-      final calculados = await _quadrosDoSpread(
-        _spreadIndex,
-        geometria.content,
-      );
-      if (_disposed) return false;
-      _quadros = calculados;
-      _quadrosSpread = _spreadIndex;
-    }
+    if (!await _garantirQuadros(geometria)) return false;
     final quadros = _quadros;
     if (quadros.isEmpty) return false;
 
@@ -180,6 +172,43 @@ class ReaderController extends ChangeNotifier {
       return true;
     }
     return _focarBalao(anterior, quadros);
+  }
+
+  /// Calcula (uma vez por spread) os balões. `false` se o controlador foi
+  /// descartado no meio.
+  Future<bool> _garantirQuadros(SpreadGeometry geometria) async {
+    if (_quadrosSpread == _spreadIndex) return true;
+    final calculados = await _quadrosDoSpread(_spreadIndex, geometria.content);
+    if (_disposed) return false;
+    _quadros = calculados;
+    _quadrosSpread = _spreadIndex;
+    return true;
+  }
+
+  /// Modo manual (RF-018): foca o balão sob o toque em [posicaoNaTela].
+  /// Devolve `false` se não há balão ali (o toque segue o fluxo normal).
+  Future<bool> selecionarBalaoEm(Offset posicaoNaTela) async {
+    if (!_settings.bubbleZoomEnabled || balloons == null) return false;
+    final geometria = currentGeometry;
+    if (geometria == null || !await _garantirQuadros(geometria)) return false;
+    final t = currentTransform;
+    final base = geometria.baseRect.topLeft;
+    final p = Offset(
+      (posicaoNaTela.dx - t.dx) / t.scale - base.dx,
+      (posicaoNaTela.dy - t.dy) / t.scale - base.dy,
+    );
+    int? achado;
+    for (var i = 0; i < _quadros.length; i++) {
+      if (!_quadros[i].contains(p)) continue;
+      if (achado == null ||
+          _quadros[i].size.shortestSide < _quadros[achado].size.shortestSide)
+        achado = i;
+    }
+    // Toque no balão já em foco segue o fluxo normal (avançar/voltar).
+    if (achado == null || achado == _balaoAtual) return false;
+    _resolvidas.addAll(_candidatos);
+    _candidatos = const [];
+    return _focarBalao(achado, _quadros);
   }
 
   /// Para a sequência e mostra, numerados, os balões incertos a partir de

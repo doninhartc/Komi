@@ -224,7 +224,8 @@ class _ReaderState extends ConsumerState<_Reader>
 
   // ------------------------------------------------------------------ gestos
 
-  void _onTapUp(TapUpDetails d, double width) {
+  Future<void> _onTapUp(TapUpDetails d, double width) async {
+    if (await _c.selecionarBalaoEm(d.localPosition)) return;
     switch (tapActionFor(
       d.localPosition.dx,
       width,
