@@ -49,6 +49,28 @@ class ReaderController extends ChangeNotifier {
   /// Índice do balão em foco no spread atual; -1 = página inteira.
   int _balaoAtual = -1;
 
+  /// Ordem incerta (RF-017): enquanto houver [candidatos], a sequência está
+  /// pausada e o leitor escolhe o próximo balão. Rects no espaço do conteúdo.
+  List<Rect> _quadros = const [];
+  int? _quadrosSpread;
+  Set<int> _incertas = const {};
+  final _resolvidas = <int>{};
+  List<int> _candidatos = const [];
+
+  List<({int numero, Rect caixa})> get candidatos => [
+    for (var k = 0; k < _candidatos.length; k++)
+      (numero: k + 1, caixa: _quadros[_candidatos[k]]),
+  ];
+
+  /// Escolhe o candidato [numero] (1-based) e segue a sequência dali.
+  void escolherCandidato(int numero) {
+    if (numero < 1 || numero > _candidatos.length) return;
+    final indice = _candidatos[numero - 1];
+    _resolvidas.addAll(_candidatos);
+    _candidatos = const [];
+    _focarBalao(indice, _quadros);
+  }
+
   final _transforms = <int, ValueNotifier<PageTransform>>{};
   final _geometries = <int, SpreadGeometry>{};
   Timer? _progressTimer;
@@ -77,6 +99,8 @@ class ReaderController extends ChangeNotifier {
     if (index == _spreadIndex) return;
     _spreadIndex = index;
     _balaoAtual = -1;
+    _candidatos = const [];
+    _quadrosSpread = null;
     _scheduleProgressSave();
     notifyListeners();
   }
@@ -99,11 +123,17 @@ class ReaderController extends ChangeNotifier {
   /// erro (RF-012). Com o Bubble Zoom ativo, percorre os balões da página
   /// antes de virar a página (RF-015).
   Future<void> next() async {
+    if (_candidatos.isNotEmpty)
+      return escolherCandidato(1); // toque = ordem sugerida
     if (await _moverParaBalao(1)) return;
     if (!isLast) await goToSpread(_spreadIndex + 1);
   }
 
   Future<void> previous() async {
+    if (_candidatos.isNotEmpty) {
+      _candidatos = const [];
+      notifyListeners();
+    }
     if (await _moverParaBalao(-1)) return;
     if (!isFirst) await goToSpread(_spreadIndex - 1);
   }
@@ -114,8 +144,17 @@ class ReaderController extends ChangeNotifier {
     if (!_settings.bubbleZoomEnabled || balloons == null) return false;
     final geometria = currentGeometry;
     if (geometria == null) return false;
-    final quadros = await _quadrosDoSpread(_spreadIndex, geometria.content);
-    if (_disposed || quadros.isEmpty) return false;
+    if (_quadrosSpread != _spreadIndex) {
+      final calculados = await _quadrosDoSpread(
+        _spreadIndex,
+        geometria.content,
+      );
+      if (_disposed) return false;
+      _quadros = calculados;
+      _quadrosSpread = _spreadIndex;
+    }
+    final quadros = _quadros;
+    if (quadros.isEmpty) return false;
 
     if (direcao > 0) {
       final proximo = _balaoAtual + 1;
@@ -125,6 +164,10 @@ class ReaderController extends ChangeNotifier {
         setTransform(geometria.identity);
         notifyListeners();
         return false;
+      }
+      if (_incertas.contains(proximo) && !_resolvidas.contains(proximo)) {
+        _pausarPorIncerteza(proximo, geometria);
+        return true;
       }
       return _focarBalao(proximo, quadros);
     }
@@ -137,6 +180,20 @@ class ReaderController extends ChangeNotifier {
       return true;
     }
     return _focarBalao(anterior, quadros);
+  }
+
+  /// Para a sequência e mostra, numerados, os balões incertos a partir de
+  /// [inicio] (RF-017). A página volta inteira para que todos apareçam.
+  void _pausarPorIncerteza(int inicio, SpreadGeometry geometria) {
+    var fim = inicio;
+    while (fim + 1 < _quadros.length &&
+        _incertas.contains(fim + 1) &&
+        !_resolvidas.contains(fim + 1)) {
+      fim++;
+    }
+    _candidatos = [for (var i = inicio; i <= fim; i++) i];
+    setTransform(geometria.identity);
+    notifyListeners();
   }
 
   bool _focarBalao(int indice, List<Rect> quadros) {
@@ -158,6 +215,9 @@ class ReaderController extends ChangeNotifier {
     final tamanhosPaginas = await tamanhos(paginas);
     final rtl = _settings.readingDirection == ReadingDirection.rtl;
     final quadros = <Rect>[];
+    final incertas = <int>{};
+    _resolvidas.clear();
+    _candidatos = const [];
     for (var i = 0; i < paginas.length; i++) {
       final arquivo = caminho(paginas[i]);
       if (arquivo == null) continue;
@@ -172,8 +232,11 @@ class ReaderController extends ChangeNotifier {
             conteudo: conteudo,
           ),
       ];
-      quadros.addAll(ordenarLeitura(naPagina, rtl: rtl));
+      final ordem = ordenarLeituraComIncerteza(naPagina, rtl: rtl);
+      incertas.addAll([for (final k in ordem.incertas) quadros.length + k]);
+      quadros.addAll(ordem.ordem);
     }
+    _incertas = incertas;
     return quadros;
   }
 
@@ -216,6 +279,8 @@ class ReaderController extends ChangeNotifier {
     _transforms.clear();
     _geometries.clear();
     _balaoAtual = -1;
+    _candidatos = const [];
+    _quadrosSpread = null;
   }
 
   // --------------------------------------------------------- zoom e posição

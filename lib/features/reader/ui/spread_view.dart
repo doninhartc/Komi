@@ -101,6 +101,48 @@ class SpreadView extends StatelessWidget {
                 clipBehavior: Clip.none,
                 children: [
                   Positioned.fromRect(rect: geometry.baseRect, child: row),
+                  if (index == controller.spreadIndex)
+                    ListenableBuilder(
+                      listenable: controller,
+                      builder: (context, _) => Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          for (final c in controller.candidatos)
+                            Positioned.fromRect(
+                              rect: c.caixa.shift(geometry.baseRect.topLeft),
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () =>
+                                    controller.escolherCandidato(c.numero),
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    border: Border.all(
+                                      color: Colors.amber,
+                                      width: 3,
+                                    ),
+                                  ),
+                                  child: Align(
+                                    alignment: Alignment.topLeft,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                      ),
+                                      color: Colors.amber,
+                                      child: Text(
+                                        '${c.numero}',
+                                        style: const TextStyle(
+                                          color: Colors.black,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
                 ],
               ),
             ),

@@ -6,6 +6,7 @@ import 'package:komi/features/reader/application/balloon_navigation.dart';
 import 'package:komi/features/reader/application/view_math.dart';
 
 void main() {
+  _incertezaTests();
   group('ordenarLeitura', () {
     final a = const Rect.fromLTWH(100, 0, 80, 40); // linha 1, à esquerda
     final b = const Rect.fromLTWH(300, 0, 80, 40); // linha 1, à direita
@@ -72,6 +73,40 @@ void main() {
       );
       final t = transformaParaCaixa(g, const Rect.fromLTWH(500, 700, 2, 2));
       expect(t.scale, SpreadGeometry.maxScale);
+    });
+  });
+}
+
+void _incertezaTests() {
+  group('ordenarLeituraComIncerteza', () {
+    test('linhas bem separadas: nada incerto', () {
+      final r = ordenarLeituraComIncerteza([
+        const Rect.fromLTWH(0, 0, 80, 40),
+        const Rect.fromLTWH(300, 0, 80, 40),
+        const Rect.fromLTWH(0, 500, 80, 40),
+      ], rtl: false);
+      expect(r.incertas, isEmpty);
+    });
+
+    test('desnível parcial entre vizinhos: ambos incertos', () {
+      // dy = 20, altura média 40 → 50%, zona cinzenta
+      final r = ordenarLeituraComIncerteza([
+        const Rect.fromLTWH(0, 0, 80, 40),
+        const Rect.fromLTWH(300, 20, 80, 40),
+        const Rect.fromLTWH(0, 600, 80, 40),
+      ], rtl: false);
+      expect(r.incertas, {0, 1});
+    });
+  });
+
+  group('transformaParaCaixa (RF-016)', () {
+    test('elemento maior que a tela fica inteiro: zoom 1 (página inteira)', () {
+      final g = SpreadGeometry(
+        viewport: const Size(400, 800),
+        content: const Size(400, 800),
+      );
+      final t = transformaParaCaixa(g, const Rect.fromLTWH(0, 0, 400, 700));
+      expect(t.scale, SpreadGeometry.minScale);
     });
   });
 }

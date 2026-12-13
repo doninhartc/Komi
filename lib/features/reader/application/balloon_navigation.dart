@@ -4,19 +4,39 @@ import '../../../core/vision/classic_bubble_detector.dart';
 import '../../../domain/reader/reader_models.dart';
 import 'view_math.dart';
 
+/// Ordem de leitura de uma página e os balões cuja posição na ordem é
+/// duvidosa (RF-017). [incertas] guarda índices de [ordem].
+class OrdemLeitura {
+  const OrdemLeitura(this.ordem, this.incertas);
+  final List<Rect> ordem;
+  final Set<int> incertas;
+}
+
 /// Ordem de leitura dos balões de uma página (RF-015).
 ///
 /// Agrupa por linha (centro vertical dentro de metade da altura média) e
 /// ordena cada linha por x: da esquerda para a direita, ou da direita para a
 /// esquerda no modo de leitura RTL.
-List<Rect> ordenarLeitura(List<Rect> caixas, {required bool rtl}) {
-  if (caixas.isEmpty) return const [];
-  final alturaMedia = caixas.fold<double>(0, (s, r) => s + r.height) / caixas.length;
+List<Rect> ordenarLeitura(List<Rect> caixas, {required bool rtl}) =>
+    ordenarLeituraComIncerteza(caixas, rtl: rtl).ordem;
+
+/// Como [ordenarLeitura], marcando como incertos os balões que estão na zona
+/// cinzenta entre "mesma linha" e "linhas diferentes": diferença vertical
+/// entre 25% e 75% da altura média. Aí a ordem esquerda/direita contra
+/// cima/baixo é um palpite (RF-017).
+OrdemLeitura ordenarLeituraComIncerteza(
+  List<Rect> caixas, {
+  required bool rtl,
+}) {
+  if (caixas.isEmpty) return const OrdemLeitura([], {});
+  final alturaMedia =
+      caixas.fold<double>(0, (s, r) => s + r.height) / caixas.length;
   final porY = [...caixas]..sort((a, b) => a.center.dy.compareTo(b.center.dy));
   final linhas = <List<Rect>>[];
   for (final r in porY) {
     final linha = linhas.isEmpty ? null : linhas.last;
-    final mesmaLinha = linha != null &&
+    final mesmaLinha =
+        linha != null &&
         (r.center.dy - linha.first.center.dy).abs() < alturaMedia / 2;
     if (mesmaLinha) {
       linha.add(r);
@@ -24,12 +44,26 @@ List<Rect> ordenarLeitura(List<Rect> caixas, {required bool rtl}) {
       linhas.add([r]);
     }
   }
-  return [
+  final ordem = [
     for (final linha in linhas)
-      ...(linha..sort((a, b) => rtl
-          ? b.center.dx.compareTo(a.center.dx)
-          : a.center.dx.compareTo(b.center.dx))),
+      ...(linha..sort(
+        (a, b) => rtl
+            ? b.center.dx.compareTo(a.center.dx)
+            : a.center.dx.compareTo(b.center.dx),
+      )),
   ];
+  final incertas = <int>{};
+  for (var i = 0; i < ordem.length; i++) {
+    for (var j = i + 1; j < ordem.length; j++) {
+      final dy = (ordem[i].center.dy - ordem[j].center.dy).abs();
+      if (dy > alturaMedia * 0.25 && dy < alturaMedia * 0.75) {
+        incertas
+          ..add(i)
+          ..add(j);
+      }
+    }
+  }
+  return OrdemLeitura(ordem, incertas);
 }
 
 /// Converte uma caixa da página original para o espaço do conteúdo do spread
@@ -42,7 +76,8 @@ Rect caixaNoConteudo(
 }) {
   var deslocamento = 0.0;
   for (var j = 0; j < paginaNoSpread; j++) {
-    deslocamento += tamanhosPaginas[j].width / tamanhosPaginas[j].height * conteudo.height;
+    deslocamento +=
+        tamanhosPaginas[j].width / tamanhosPaginas[j].height * conteudo.height;
   }
   final escala = conteudo.height / tamanhosPaginas[paginaNoSpread].height;
   return Rect.fromLTRB(
@@ -65,7 +100,9 @@ PageTransform transformaParaCaixa(
     g.viewport.width * margem / caixa.width,
     g.viewport.height * margem / caixa.height,
   ].reduce((a, b) => a < b ? a : b);
-  final s = ajuste.clamp(SpreadGeometry.minScale, SpreadGeometry.maxScale).toDouble();
+  final s = ajuste
+      .clamp(SpreadGeometry.minScale, SpreadGeometry.maxScale)
+      .toDouble();
   final base = g.baseRect;
   final dx = g.viewport.width / 2 - (base.left + caixa.center.dx) * s;
   final dy = g.viewport.height / 2 - (base.top + caixa.center.dy) * s;
