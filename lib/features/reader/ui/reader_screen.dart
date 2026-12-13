@@ -93,7 +93,7 @@ class _ReaderState extends ConsumerState<_Reader>
     super.initState();
     final o = widget.opened;
     _images = PageImages(o.document);
-    _balloons = BalloonService();
+    _balloons = ref.read(balloonServiceProvider);
     _c = ReaderController(
       document: o.document,
       tracker: o.tracker,
