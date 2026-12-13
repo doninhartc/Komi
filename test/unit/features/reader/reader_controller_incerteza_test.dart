@@ -1,4 +1,8 @@
 import 'dart:io';
+
+import 'package:fake_async/fake_async.dart';
+import 'package:komi/domain/enums/enums.dart';
+
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -6,6 +10,7 @@ import 'package:komi/core/vision/classic_bubble_detector.dart';
 import 'package:komi/domain/entities/reader_settings.dart';
 import 'package:komi/domain/reader/reader_models.dart';
 import 'package:komi/domain/repositories/progress_tracker.dart';
+import 'package:komi/features/reader/application/balloon_navigation.dart';
 import 'package:komi/features/reader/application/balloon_service.dart';
 import 'package:komi/features/reader/application/reader_controller.dart';
 import 'package:komi/features/reader/application/view_math.dart';
@@ -35,6 +40,7 @@ class _Rastreador implements ProgressTracker {
 }
 
 void main() {
+  _autoTests();
   _removerTests();
   test(
     'ordem incerta pausa a sequência; escolher candidato continua dali',
@@ -168,4 +174,65 @@ class _ServicoReal extends BalloonService {
     _removidos.add('${caixa.y0}');
     await super.removerBalao(caminhoArquivo, caixa);
   }
+}
+
+void _autoTests() {
+  test(
+    'tempoDePermanencia: mais rápido = menos tempo; balão grande = mais',
+    () {
+      const k = Size(400, 800);
+      const pequeno = Rect.fromLTWH(0, 0, 40, 40);
+      const grande = Rect.fromLTWH(0, 0, 300, 400);
+      expect(
+        tempoDePermanencia(1, pequeno, k),
+        lessThan(tempoDePermanencia(0, pequeno, k)),
+      );
+      expect(
+        tempoDePermanencia(0.5, grande, k),
+        greaterThan(tempoDePermanencia(0.5, pequeno, k)),
+      );
+    },
+  );
+
+  test('automático avança após o tempo e pausa/retoma por pressão', () {
+    fakeAsync((async) {
+      final c = ReaderController(
+        document: const ReaderDocument(
+          title: 't',
+          pages: [FilePageRef('a', label: 'a')],
+        ),
+        tracker: _Rastreador(),
+        settings: const ReaderSettings(
+          bubbleZoomEnabled: true,
+          bubbleZoomMode: BubbleZoomMode.auto,
+          bubbleZoomSpeed: 1,
+        ),
+        startPage: 0,
+        balloons: _Servico(const [
+          BubbleBox(100, 100, 300, 200),
+          BubbleBox(100, 1500, 300, 1600),
+        ]),
+        sizesOf: (p) async => [for (final _ in p) const Size(1000, 2000)],
+        filePathOf: (p) => 'p$p',
+      );
+      c.registerGeometry(
+        0,
+        SpreadGeometry(
+          viewport: const Size(400, 800),
+          content: const Size(400, 800),
+        ),
+      );
+      c.next();
+      async.flushMicrotasks();
+      final primeiro = c.currentTransform;
+      c.pausarAuto();
+      async.elapse(const Duration(seconds: 30));
+      expect(c.currentTransform.dy, primeiro.dy); // pausado: não avançou
+      c.retomarAuto();
+      async.elapse(const Duration(seconds: 4)); // velocidade máxima: ~2–3,2 s
+      async.flushMicrotasks();
+      expect(c.currentTransform.dy, isNot(primeiro.dy)); // foi para o 2º balão
+      c.dispose();
+    });
+  });
 }

@@ -131,3 +131,15 @@ PageTransform transformaParaCaixa(
   final dy = g.viewport.height / 2 - (base.top + caixa.center.dy) * s;
   return g.clamp(PageTransform(scale: s, dx: dx, dy: dy));
 }
+
+/// Quanto tempo o balão fica ampliado no modo automático (RF-019).
+///
+/// [velocidade] vai de 0 (lenta, 8 s) a 1 (rápida, 2 s). Balões maiores que
+/// um quinto da página (texto longo) ganham até 60% a mais.
+Duration tempoDePermanencia(double velocidade, Rect caixa, Size conteudo) {
+  final base = 8 - 6 * velocidade.clamp(0.0, 1.0);
+  final fracao =
+      (caixa.width * caixa.height) / (conteudo.width * conteudo.height);
+  final extra = 0.6 * (fracao / 0.2).clamp(0.0, 1.0);
+  return Duration(milliseconds: (base * (1 + extra) * 1000).round());
+}

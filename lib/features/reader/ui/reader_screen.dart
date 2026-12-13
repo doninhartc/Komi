@@ -554,7 +554,15 @@ class _ReaderState extends ConsumerState<_Reader>
                 onTapUp: (d) => _onTapUp(d, viewport.width),
                 onDoubleTapDown: (d) => _doubleTapAt = d.localPosition,
                 onDoubleTap: _onDoubleTap,
-                onLongPress: _onLongPress,
+                onLongPressStart: (_) {
+                  if (_c.autoAtivo) {
+                    _c.pausarAuto();
+                  } else {
+                    _onLongPress();
+                  }
+                },
+                onLongPressEnd: (_) => _c.retomarAuto(),
+                onLongPressCancel: _c.retomarAuto,
                 onScaleStart: _onScaleStart,
                 onScaleUpdate: _onScaleUpdate,
                 onScaleEnd: _onScaleEnd,

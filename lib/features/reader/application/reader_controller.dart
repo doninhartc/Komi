@@ -103,6 +103,7 @@ class ReaderController extends ChangeNotifier {
     _balaoAtual = -1;
     _candidatos = const [];
     _quadrosSpread = null;
+    _pararAuto();
     _scheduleProgressSave();
     notifyListeners();
   }
@@ -155,6 +156,7 @@ class ReaderController extends ChangeNotifier {
       if (proximo >= quadros.length) {
         // Acabaram os balões: volta à página inteira antes de virar (RF-015).
         _balaoAtual = -1;
+        _pararAuto();
         setTransform(geometria.identity);
         notifyListeners();
         return false;
@@ -169,6 +171,7 @@ class ReaderController extends ChangeNotifier {
     final anterior = _balaoAtual - 1;
     if (anterior < 0) {
       _balaoAtual = -1;
+      _pararAuto();
       setTransform(geometria.identity);
       notifyListeners();
       return true;
@@ -310,6 +313,7 @@ class ReaderController extends ChangeNotifier {
         !_resolvidas.contains(fim + 1)) {
       fim++;
     }
+    _pararAuto();
     _candidatos = [for (var i = inicio; i <= fim; i++) i];
     setTransform(geometria.identity);
     notifyListeners();
@@ -320,8 +324,61 @@ class ReaderController extends ChangeNotifier {
     if (geometria == null) return false;
     _balaoAtual = indice;
     setTransform(transformaParaCaixa(geometria, quadros[indice]));
+    _agendarAvancoAuto(quadros[indice], geometria.content);
     notifyListeners();
     return true;
+  }
+
+  // ------------------------------------------------------- modo automático
+
+  Timer? _autoTimer;
+  bool _autoPausado = false;
+  Rect? _autoCaixa;
+  Size? _autoConteudo;
+
+  bool get autoAtivo =>
+      _settings.bubbleZoomEnabled &&
+      _settings.bubbleZoomMode == BubbleZoomMode.auto;
+
+  /// Verdadeiro enquanto a sequência automática está pausada (RF-019/020).
+  bool get autoPausado => _autoPausado;
+
+  /// Depois do tempo de permanência, passa ao próximo balão (RF-015, RF-019).
+  /// Não vira a página: ao fim dos balões a sequência para na página inteira.
+  void _agendarAvancoAuto(Rect caixa, Size conteudo) {
+    _autoTimer?.cancel();
+    _autoCaixa = caixa;
+    _autoConteudo = conteudo;
+    if (!autoAtivo || _autoPausado) return;
+    _autoTimer = Timer(
+      tempoDePermanencia(_settings.bubbleZoomSpeed, caixa, conteudo),
+      () async {
+        if (_disposed || !autoAtivo || _autoPausado) return;
+        await _moverParaBalao(1);
+      },
+    );
+  }
+
+  void _pararAuto() {
+    _autoTimer?.cancel();
+    _autoTimer = null;
+  }
+
+  /// Pressão longa (RF-020): congela o balão atual até soltar.
+  void pausarAuto() {
+    if (!autoAtivo) return;
+    _autoPausado = true;
+    _pararAuto();
+    notifyListeners();
+  }
+
+  /// Soltou o dedo: retoma com o tempo cheio de permanência.
+  void retomarAuto() {
+    if (!_autoPausado) return;
+    _autoPausado = false;
+    final c = _autoCaixa, k = _autoConteudo;
+    if (c != null && k != null && _balaoAtual >= 0) _agendarAvancoAuto(c, k);
+    notifyListeners();
   }
 
   /// Caixas de balão do spread, no espaço do conteúdo, em ordem de leitura.
@@ -412,6 +469,7 @@ class ReaderController extends ChangeNotifier {
     _balaoAtual = -1;
     _candidatos = const [];
     _quadrosSpread = null;
+    _pararAuto();
   }
 
   // --------------------------------------------------------- zoom e posição
@@ -504,6 +562,7 @@ class ReaderController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _autoTimer?.cancel();
     _progressTimer?.cancel();
     _transformTimer?.cancel();
     pageController.dispose();
