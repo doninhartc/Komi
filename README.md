@@ -11,7 +11,7 @@ A especificação completa está em [`Requisitos.md`](Requisitos.md).
 | 2 — Biblioteca local | Pastas, permissões, escaneamento, CBZ/CBR, capas, metadados | ✅ Concluída (validação do usuário pendente) |
 | 3 — Leitor compartilhado | Navegação Local/Online, leitor, LTR/RTL, página dupla, zoom, progresso, teclas de volume | ✅ Concluída |
 | 4 — Organização | Favoritos, ler depois, histórico, coleções, séries, marcadores, recortes | ✅ Concluída (validação do usuário pendente) |
-| 5 — Bubble Zoom | Protótipo de detecção → modos manual e automático | — |
+| 5 — Bubble Zoom | Detector de balões (ONNX Runtime) e Bubble Zoom no leitor; modelo baixado no primeiro uso (D-BZ-2) | 🚧 Em andamento (branch `poc/fase5-onnx`) |
 | 6 — Drive e armazenamento | Google Drive, cache, backup, restauração, exportação | — |
 | 7 — ONLINE: fontes e catálogo | Sistema de fontes, OPDS, pesquisa com prioridade pt-BR | — |
 | 8 — ONLINE: leitura e integração | Leitor online, progresso online, adicionar à biblioteca | — |

@@ -90,7 +90,7 @@ Pacotes Flutter com ONNX Runtime encontrados na pesquisa:
 | Código proposto | Decisão | Recomendação |
 |---|---|---|
 | **D-BZ-1** | **Decidido:** `ogkalu/comic-text-and-bubble-detector` (RT-DETR, Apache-2.0), após verificar o model card e a conversão ONNX. | Mesmo texto. |
-| **D-BZ-2** | **Decidido:** empacotar o modelo no APK (versão int8, ~44 MB), desde que o benchmark aceite o tamanho. | Mesmo texto. Download só com hash e origem fixa, sem executar nada baixado. |
+| **D-BZ-2** | **Decidido (revisado):** o modelo (int8, ~44 MB) é **baixado no primeiro uso**, não vai no APK. Original: empacotar. | Download de endereço fixo, conferência de SHA-256 antes de usar, nada baixado é executado. Implementado em `lib/core/vision/bubble_model_store.dart`; validado no SM-S731B. |
 | **D-BZ-3** | **Pendente:** ainda não decidido. Até lá, só modelos permissivos. | Necessária antes de qualquer modelo GPL. |
 | **D-BZ-4** | **Decidido:** só páginas próprias do usuário para o benchmark. eBDtheque **fora** (licença não confirmada, uso “científico”). | Não redistribuir dados. |
 
@@ -174,7 +174,7 @@ A int8 saiu mais lenta que a fp32 nesta máquina, o que contraria o esperado par
 
 Nesta máquina, o fp32 é cerca de 1,6 vez mais rápido que o int8, o que contraria o esperado para quantização. A causa provável é o suporte de instruções do CPU, não confirmado. O resultado vale só para este desktop: no aparelho (ARM) a int8 pode ser mais rápida. Com 4 threads, o desempenho fica mais estável nos dois modelos.
 
-**Consequência para D-BZ-2:** a decisão de empacotar foi tomada com base no int8 de ~44 MB. Se a produção usar fp32, o APK cresce ~168 MB, o que torna o empacotamento pouco atraente. A medição no SM-S731B decide entre as duas opções.
+**Consequência para D-BZ-2 (nota histórica; D-BZ-2 foi revisada para download no primeiro uso):** a decisão de empacotar foi tomada com base no int8 de ~44 MB. Se a produção usar fp32, o APK cresce ~168 MB, o que torna o empacotamento pouco atraente. A medição no SM-S731B decide entre as duas opções.
 
 **10.2 Prova de conceito de runtime e checagem de 16 KB (branch `poc/fase5-onnx`)**
 
@@ -199,7 +199,7 @@ No aparelho, o int8 é cerca de 2 vezes mais rápido que o fp32 e tem variação
 
 Não medimos memória de pico nem consumo de bateria. A checagem de 16 KB no APK de release continua bloqueada (seção 10.2).
 
-**Decisão resultante:** o int8 é o modelo de produção. Ele é mais rápido no aparelho e cabe no APK (~44 MB), o que mantém D-BZ-2 como decidido (empacotar).
+**Decisão resultante:** o int8 é o modelo de produção. Ele é mais rápido no aparelho e cabe no APK (~44 MB), o que, na época, mantinha D-BZ-2 como empacotar (depois revisada para download no primeiro uso).
 
 **10.4 Validação com referência independente e ajuste de NMS**
 

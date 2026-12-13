@@ -47,3 +47,11 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 graphify-out/
+
+# Quadrinhos do usuário para benchmark (direitos autorais)
+/benchmark_komi/
+.~lock.*#
+/assets/fase5_bench/
+/integration_test/fase5_leitor_test.dart
+/web/
+/android/build/
