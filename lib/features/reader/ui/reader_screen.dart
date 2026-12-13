@@ -583,6 +583,24 @@ class _ReaderState extends ConsumerState<_Reader>
                 ),
               ),
             ),
+            if (_c.autoPausado)
+              const Positioned(
+                top: 0,
+                right: 0,
+                child: SafeArea(
+                  child: Padding(
+                    padding: EdgeInsets.all(12),
+                    child: IgnorePointer(
+                      child: Icon(
+                        Icons.pause,
+                        color: Colors.white54,
+                        size: 22,
+                        semanticLabel: 'Leitura pausada',
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             if (_c.controlsVisible)
               Positioned.fill(
                 child: ReaderControls(
