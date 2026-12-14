@@ -320,7 +320,7 @@ void _tuningTests() {
 
 void _destaqueTests() {
   test(
-    'padrão: só destaca os balões, o toque não salta de balão em balão',
+    'padrão: toque salta de balão em balão, sem pausa nem números',
     () async {
       final c = ReaderController(
         document: const ReaderDocument(
@@ -333,7 +333,11 @@ void _destaqueTests() {
         tracker: _Rastreador(),
         settings: const ReaderSettings(bubbleZoomEnabled: true),
         startPage: 0,
-        balloons: _Servico(const [BubbleBox(100, 100, 300, 200)]),
+        // Dois balões em zona cinzenta de ordem: no modo avançado pausaria.
+        balloons: _Servico(const [
+          BubbleBox(40, 100, 160, 180),
+          BubbleBox(220, 140, 340, 220),
+        ]),
         sizesOf: (p) async => [for (final _ in p) const Size(1000, 2000)],
         filePathOf: (p) => 'p$p',
       );
@@ -344,11 +348,15 @@ void _destaqueTests() {
           content: const Size(400, 800),
         ),
       );
+      await c.next();
+      expect(c.candidatos, isEmpty);
+      expect(c.currentTransform.scale, greaterThan(1)); // balão ampliado
+      expect(c.autoAtivo, isFalse);
       expect(c.destaques, isEmpty);
-      await c.precarregar();
-      expect(c.destaques, hasLength(1));
-      expect(c.currentTransform.scale, 1.0); // nada de zoom
-      expect(await c.selecionarBalaoEm(const Offset(60, 60)), isFalse);
+      expect(
+        await c.selecionarBalaoEm(const Offset(60, 60)),
+        isFalse,
+      ); // sem modo manual
       c.dispose();
     },
   );

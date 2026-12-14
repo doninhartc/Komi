@@ -151,11 +151,7 @@ class ReaderController extends ChangeNotifier {
   /// Move o foco para o próximo (+1) ou anterior (-1) balão do spread.
   /// Devolve `false` quando a navegação deve virar a página.
   Future<bool> _moverParaBalao(int direcao) async {
-    // Por padrão o Bubble Zoom só destaca os balões; saltar de balão em balão
-    // é um recurso avançado (BubbleTuning.avancado).
-    if (!_settings.bubbleZoomEnabled || balloons == null || !_t.avancado) {
-      return false;
-    }
+    if (!_settings.bubbleZoomEnabled || balloons == null) return false;
     final geometria = currentGeometry;
     if (geometria == null) return false;
     if (!await _garantirQuadros(geometria)) return false;
@@ -305,7 +301,9 @@ class ReaderController extends ChangeNotifier {
   /// Balões do spread atual, no espaço do conteúdo, para destacar na página.
   /// Vazio se o Bubble Zoom está desligado ou a detecção ainda não terminou.
   List<Rect> get destaques =>
-      _settings.bubbleZoomEnabled && _quadrosSpread == _spreadIndex
+      _t.avancado &&
+          _settings.bubbleZoomEnabled &&
+          _quadrosSpread == _spreadIndex
       ? _quadros
       : const [];
 

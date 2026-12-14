@@ -267,23 +267,23 @@ void main() {
     },
   );
 
-  testWidgets('padrão: cada balão salta da página, sem zoom na página', (
+  testWidgets('padrão: um toque amplia o balão e a página volta ao acabarem', (
     t,
   ) async {
     await abrir(t, const [topo, meio], avancado: false);
-    await assentar(t);
-    expect(find.byKey(const ValueKey('baloes-saltando')), findsOneWidget);
-    // Um recorte ampliado por balão (2 balões detectados).
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('baloes-saltando')),
-        matching: find.byType(ClipRRect),
-      ),
-      findsNWidgets(2),
-    );
-    final antes = matriz(t).getMaxScaleOnAxis();
-    await toque(t, const Offset(380, 780)); // borda: vira página, não amplia
-    expect(matriz(t).getMaxScaleOnAxis(), antes);
+    expect(find.byKey(const ValueKey('baloes-saltando')), findsNothing);
+    expect(matriz(t).getMaxScaleOnAxis(), 1.0);
+    await toque(t, const Offset(380, 780));
+    expect(matriz(t).getMaxScaleOnAxis(), greaterThan(1.5));
+    await toque(t, const Offset(380, 780));
+    expect(matriz(t).getMaxScaleOnAxis(), greaterThan(1.5)); // 2º balão
+    await t.pump(const Duration(seconds: 6)); // sem avanço por tempo: nada muda
+    expect(matriz(t).getMaxScaleOnAxis(), greaterThan(1.5));
+    await toque(
+      t,
+      const Offset(380, 780),
+    ); // acabaram os balões: página inteira
+    expect(matriz(t).getMaxScaleOnAxis(), 1.0);
     await fechar(t);
   });
 }
