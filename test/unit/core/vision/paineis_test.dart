@@ -103,8 +103,8 @@ void _pagina8Real() {
       (b[2] as int).toDouble(),
       (b[3] as int).toDouble(),
     );
-    final baloes = [for (final b in d['baloes'] as List) r(b)];
-    final quadros = [for (final q in d['quadros'] as List) r(q)];
+    final baloes = [for (final b in d['baloes'] as List) r(b as List)];
+    final quadros = [for (final q in d['quadros'] as List) r(q as List)];
     final painel = Painel(
       Rect.fromLTWH(
         0,

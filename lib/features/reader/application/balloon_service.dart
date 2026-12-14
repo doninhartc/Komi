@@ -270,15 +270,6 @@ class BalloonService {
           'BZ ${preparadas.fatias.length} passadas: $daInteira balões só na página inteira, $n com fatias, ${sw.elapsedMilliseconds} ms: ${caminhoArquivo.split('/').last}',
         );
       }
-      if (kDebugMode) {
-        final caixas = [
-          for (final d in filtrarBaloes(todas, limiarScore: limiarScore()))
-            [d.x0.round(), d.y0.round(), d.x1.round(), d.y1.round()],
-        ];
-        debugPrint(
-          'BZ_BOXES ${jsonEncode({'pagina': caminhoArquivo.split('/').last, 'w': preparadas.w, 'h': preparadas.h, 'fatias': caixas})}',
-        );
-      }
       return todas;
     } catch (e) {
       if (kDebugMode) debugPrint('BZ falhou em $caminhoArquivo: $e');

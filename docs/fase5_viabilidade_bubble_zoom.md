@@ -235,3 +235,19 @@ Comparação de NMS (com a referência deduplicada): 0,6 → F1 0,73; 0,5 → 0,
 
 - **D-BZ-2 (reforço):** o download do modelo agora pergunta antes (44 MB), avisa em dados móveis e mostra o progresso; o leitor segue funcionando sem o modelo.
 - **Biblioteca:** o escaneamento das pastas cadastradas passa a rodar ao abrir o app, sem copiar arquivos (Requisitos RN-002, versão 2.1).
+
+
+## 12. Estado do Bubble Zoom em 2026-12-14 (pausa para retomar depois)
+
+**Comportamento atual (padrão):** o leitor mostra um balão por vez *saltando* da página (recorte do próprio balão ampliado, padrão 2,0×, ajustável de 1,1× a 2,5×, só com sombra); a página não se move. Toque na borda ou volume +/− avança/volta; ao fim dos balões a página vira e, ao voltar de página, cai no último balão. Em Ajustes: interruptor, sensibilidade da detecção e tamanho do salto. O zoom na página, a pausa por ordem incerta, o modo manual, o avanço por tempo e a detecção por fatias existem no código atrás de `BubbleTuning.avancado` (sem tela).
+
+**Detecção:** o modelo acha quase todos os balões (medido no SM-S731B: 15/15, 11/11, 9/9 em páginas reais; ~0,45 s por página). A análise por fatias sobrepostas achou só ~3% a mais e custou 4–6 s por página, por isso fica desligada.
+
+**Ordem de leitura (pela metade):** passou de linha a linha para (1) vizinho mais próximo, (2) agrupamento por proximidade e (3) **quadros reais achados pelas calhas** (`lib/core/vision/paineis.dart`, `ordenarPorPaineis`), com queda para o agrupamento quando não há calhas. Funciona nas páginas testadas (quadros detectados corretamente em 4 de 4), mas o Leonardo ainda relatou ordens erradas.
+
+**Casos para retomar (numeração do leitor = arquivo − 1):**
+- **Página 8** (arquivo `-007`): o 5º balão devia ser o 3º (os 3 balões do quadro largo antes dos quadros de baixo). **Corrigido e coberto por teste** (`test/unit/core/vision/paineis_test.dart`, fixture `test/fixtures/hq_pagina8.json`). Falta conferir no aparelho.
+- **Página 6**: "o balão 1 pula para o 5". Não reproduzido: a página 6 do leitor é a de créditos (sem balões). Pedir ao Leonardo a captura ou confirmar a numeração.
+- **Página 18** (arquivo `-017`): "pula o balão 9 e só o coloca por último". Provável causa: legenda/balão dentro de um quadro grande com recorte (inset) sendo lido por proximidade. Falta caso de teste e ajuste da ordem dentro do quadro.
+
+**Próximos passos:** (1) conferir a página 8 no aparelho; (2) esclarecer as páginas 6 e 18 com imagens marcadas; (3) melhorar a ordem *dentro* de um quadro (legendas, balões sobre inset); (4) "Ensinar a ordem": o leitor toca nos balões na ordem certa e o app guarda isso por obra e página, para usar na hora e como verdade de referência em testes; (5) push dos commits (bloqueado pelo ambiente).
