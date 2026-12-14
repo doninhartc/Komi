@@ -26,12 +26,22 @@ class BubbleDetector {
   }
 
   /// Detecta balões numa página já decodificada. Caixas em pixels da página.
-  Future<List<BubbleBox>> detectar(img.Image pagina) =>
-      detectarPreparado(prepararEntrada(pagina), pagina.width, pagina.height);
+  Future<List<BubbleBox>> detectar(img.Image pagina) async => [
+    for (final d in filtrarBaloes(
+      await detectarPreparado(
+        prepararEntrada(pagina),
+        pagina.width,
+        pagina.height,
+      ),
+    ))
+      BubbleBox(d.x0.round(), d.y0.round(), d.x1.round(), d.y1.round()),
+  ];
 
-  /// Como [detectar], com o tensor já pronto (permite preparar a imagem fora
-  /// da thread da interface). [largura] e [altura] são os da página original.
-  Future<List<BubbleBox>> detectarPreparado(
+  /// Saída do modelo sem filtrar (todas as classes e scores), com o tensor já
+  /// pronto (permite preparar a imagem fora da thread da interface).
+  /// [largura] e [altura] são os da página original. Quem chama aplica
+  /// [filtrarBaloes] com o limiar desejado, sem rodar o modelo de novo.
+  Future<List<RawDetection>> detectarPreparado(
     Float32List preparada,
     int largura,
     int altura,
@@ -55,11 +65,7 @@ class BubbleDetector {
       final rotulos = await saidas['labels']!.asFlattenedList();
       final caixas = await saidas['boxes']!.asFlattenedList();
       final scores = await saidas['scores']!.asFlattenedList();
-      final brutas = decodificarSaida(rotulos, caixas, scores);
-      return [
-        for (final d in filtrarBaloes(brutas))
-          BubbleBox(d.x0.round(), d.y0.round(), d.x1.round(), d.y1.round()),
-      ];
+      return decodificarSaida(rotulos, caixas, scores);
     } finally {
       for (final v in saidas.values) {
         await v.dispose();

@@ -129,6 +129,23 @@ class ReadingPreferencesForm extends ConsumerWidget {
             ),
           ),
           section(
+            'Sensibilidade da detecção (menos balões ↔ mais balões)',
+            _TuningSlider(
+              inicial:
+                  ref.watch(bubbleTuningProvider).value?.sensibilidade ?? 0.5,
+              onEnd: (v) => _saveTuning(ref, sensibilidade: v),
+            ),
+          ),
+          section(
+            'Margem do zoom (mais perto ↔ mais folga)',
+            _TuningSlider(
+              inicial: ref.watch(bubbleTuningProvider).value?.margem ?? 0.9,
+              min: 0.7,
+              max: 1.0,
+              onEnd: (v) => _saveTuning(ref, margem: v),
+            ),
+          ),
+          section(
             'Bubble Zoom: velocidade (lenta a rápida)',
             Slider(
               value: settings.bubbleZoomSpeed,
@@ -139,4 +156,47 @@ class ReadingPreferencesForm extends ConsumerWidget {
       ],
     );
   }
+}
+
+void _saveTuning(WidgetRef ref, {double? sensibilidade, double? margem}) {
+  final atual = ref.read(bubbleTuningProvider).value ?? const BubbleTuning();
+  ref
+      .read(preferencesRepositoryProvider)
+      .set(
+        bubbleTuningPrefKey,
+        BubbleTuning(
+          sensibilidade: sensibilidade ?? atual.sensibilidade,
+          margem: margem ?? atual.margem,
+        ).encode(),
+      );
+}
+
+/// Barra que mostra o valor na hora e só grava ao soltar.
+class _TuningSlider extends StatefulWidget {
+  const _TuningSlider({
+    required this.inicial,
+    required this.onEnd,
+    this.min = 0,
+    this.max = 1,
+  });
+  final double inicial;
+  final double min;
+  final double max;
+  final ValueChanged<double> onEnd;
+
+  @override
+  State<_TuningSlider> createState() => _TuningSliderState();
+}
+
+class _TuningSliderState extends State<_TuningSlider> {
+  late double _v = widget.inicial.clamp(widget.min, widget.max);
+
+  @override
+  Widget build(BuildContext context) => Slider(
+    value: _v,
+    min: widget.min,
+    max: widget.max,
+    onChanged: (v) => setState(() => _v = v),
+    onChangeEnd: widget.onEnd,
+  );
 }

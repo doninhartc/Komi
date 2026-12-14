@@ -94,7 +94,8 @@ class _ReaderState extends ConsumerState<_Reader>
     super.initState();
     final o = widget.opened;
     _images = PageImages(o.document);
-    _balloons = ref.read(balloonServiceProvider);
+    _balloons = ref.read(balloonServiceProvider)
+      ..limiarScore = () => _tuning.limiarScore;
     _c = ReaderController(
       document: o.document,
       tracker: o.tracker,
@@ -108,6 +109,7 @@ class _ReaderState extends ConsumerState<_Reader>
       balloons: _balloons,
       sizesOf: _images.sizesOf,
       filePathOf: _images.filePath,
+      margemZoom: () => _tuning.margem,
     )..addListener(_onControllerChanged);
     _volume = ref.read(volumeKeyServiceProvider);
     _prefs = ref.read(preferencesRepositoryProvider);
@@ -226,6 +228,7 @@ class _ReaderState extends ConsumerState<_Reader>
 
   // ------------------------------------------------------------------ modelo
 
+  BubbleTuning _tuning = const BubbleTuning();
   bool _perguntouModelo = false;
 
   /// Bubble Zoom ligado e sem o modelo no aparelho: pergunta antes de baixar
@@ -612,6 +615,16 @@ class _ReaderState extends ConsumerState<_Reader>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<AsyncValue<BubbleTuning>>(bubbleTuningProvider, (
+      anterior,
+      next,
+    ) {
+      final t = next.value;
+      if (t == null) return;
+      final mudouSensibilidade = _tuning.sensibilidade != t.sensibilidade;
+      _tuning = t;
+      if (mudouSensibilidade) _c.recarregarBaloes();
+    });
     ref.listen<AsyncValue<ReaderSettings>>(readerSettingsProvider, (_, next) {
       final s = next.value;
       if (s == null) return;

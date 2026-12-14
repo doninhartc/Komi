@@ -14,6 +14,7 @@ import 'package:komi/domain/repositories/progress_tracker.dart';
 import 'package:komi/features/reader/application/balloon_navigation.dart';
 import 'package:komi/features/reader/application/balloon_service.dart';
 import 'package:komi/features/reader/application/reader_controller.dart';
+import 'package:komi/features/reader/application/reader_providers.dart';
 import 'package:komi/features/reader/application/view_math.dart';
 
 class _Servico extends BalloonService {
@@ -41,6 +42,7 @@ class _Rastreador implements ProgressTracker {
 }
 
 void main() {
+  _tuningTests();
   _corridaTests();
   _autoTests();
   _removerTests();
@@ -289,4 +291,20 @@ void _corridaTests() {
     expect(c.currentTransform.dy, lessThan(-500)); // foco na parte de baixo
     c.dispose();
   });
+}
+
+void _tuningTests() {
+  test(
+    'BubbleTuning: limiar a partir da sensibilidade e leitura tolerante',
+    () {
+      expect(const BubbleTuning().limiarScore, closeTo(0.5, 1e-9));
+      expect(
+        const BubbleTuning(sensibilidade: 1).limiarScore,
+        closeTo(0.2, 1e-9),
+      );
+      expect(BubbleTuning.decode('0.25,0.8').margem, 0.8);
+      expect(BubbleTuning.decode('lixo').sensibilidade, 0.5);
+      expect(BubbleTuning.decode('9,0.1').margem, 0.7); // limitado à faixa
+    },
+  );
 }

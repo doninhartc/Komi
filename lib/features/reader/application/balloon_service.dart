@@ -7,6 +7,7 @@ import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 
 import '../../../core/vision/bubble_detector.dart';
+import '../../../core/vision/bubble_postprocess.dart';
 import '../../../core/vision/bubble_model_store.dart';
 import '../../../core/vision/classic_bubble_detector.dart';
 
@@ -21,14 +22,26 @@ class BalloonService {
     Future<String?> Function()? obterModelo,
     BubbleDetector Function(String caminhoModelo)? criarDetector,
     Future<File> Function()? arquivoCorrecoes,
+    Future<File> Function()? arquivoRegistro,
   }) : _obterModelo = obterModelo ?? modeloLocal,
        _criarDetector =
            criarDetector ?? ((c) => BubbleDetector(caminhoModelo: c)),
-       _arquivoCorrecoes = arquivoCorrecoes ?? _arquivoPadrao;
+       _arquivoCorrecoes = arquivoCorrecoes ?? _arquivoPadrao,
+       _arquivoRegistro = arquivoRegistro ?? _registroPadrao;
 
   static Future<File> _arquivoPadrao() async => File(
     '${(await getApplicationSupportDirectory()).path}/balloon_corrections.json',
   );
+
+  static Future<File> _registroPadrao() async => File(
+    '${(await getApplicationSupportDirectory()).path}/balloon_corrections_log.jsonl',
+  );
+
+  final Future<File> Function() _arquivoRegistro;
+
+  /// Score mínimo para um balão valer (sensibilidade da detecção). Pode mudar
+  /// com o app aberto: vale na próxima leitura, sem rodar o modelo de novo.
+  double Function() limiarScore = () => 0.5;
 
   final Future<File> Function() _arquivoCorrecoes;
   final _adicionados = <String, List<BubbleBox>>{};
@@ -41,13 +54,17 @@ class BalloonService {
 
   /// Detecções brutas por página (as correções são aplicadas na leitura, então
   /// corrigir não refaz a detecção). Só guarda sucesso.
-  final _cache = <String, Future<List<BubbleBox>?>>{};
+  final _cache = <String, Future<List<RawDetection>?>>{};
 
   /// Balões da página [caminhoArquivo] com as correções do usuário, ou `null`
   /// se não foi possível detectar (sem modelo, imagem ilegível, erro).
   Future<List<BubbleBox>?> balloonsOf(String caminhoArquivo) async {
-    final brutas = await _brutas(caminhoArquivo);
-    if (brutas == null) return null;
+    final lidas = await _brutas(caminhoArquivo);
+    if (lidas == null) return null;
+    final brutas = [
+      for (final d in filtrarBaloes(lidas, limiarScore: limiarScore()))
+        BubbleBox(d.x0.round(), d.y0.round(), d.x1.round(), d.y1.round()),
+    ];
     final removidas = (await _carregarRemovidos())[caminhoArquivo];
     return [
       for (final c in brutas)
@@ -56,7 +73,7 @@ class BalloonService {
     ];
   }
 
-  Future<List<BubbleBox>?> _brutas(String caminhoArquivo) async {
+  Future<List<RawDetection>?> _brutas(String caminhoArquivo) async {
     final futuro = _cache.putIfAbsent(
       caminhoArquivo,
       () => _detectar(caminhoArquivo),
@@ -103,6 +120,7 @@ class BalloonService {
       mapa.putIfAbsent(caminhoArquivo, () => {}).add(_chave(caixa));
     }
     await _salvar();
+    await _registrar('removeu', caminhoArquivo, caixa);
   }
 
   /// Correção manual (RF-018): acrescenta um balão que a detecção perdeu.
@@ -110,6 +128,25 @@ class BalloonService {
     await _carregarRemovidos();
     _adicionados.putIfAbsent(caminhoArquivo, () => []).add(caixa);
     await _salvar();
+    await _registrar('adicionou', caminhoArquivo, caixa);
+  }
+
+  /// Registro local, uma linha JSON por correção (para ajustar o limiar ou
+  /// re-treinar o modelo fora do app). Fica só no aparelho.
+  Future<void> _registrar(String acao, String caminho, BubbleBox c) async {
+    try {
+      final linha = jsonEncode({
+        'quando': DateTime.now().toIso8601String(),
+        'acao': acao,
+        'pagina': caminho,
+        'caixa': [c.x0, c.y0, c.x1, c.y1],
+        'limiar': limiarScore(),
+      });
+      await (await _arquivoRegistro()).writeAsString(
+        '$linha\n',
+        mode: FileMode.append,
+      );
+    } catch (_) {} // o registro é auxiliar: nunca atrapalha a correção
   }
 
   Future<void> _salvar() async {
@@ -130,7 +167,7 @@ class BalloonService {
     } catch (_) {} // sem permissão de escrita: vale só nesta sessão
   }
 
-  Future<List<BubbleBox>?> _detectar(String caminhoArquivo) async {
+  Future<List<RawDetection>?> _detectar(String caminhoArquivo) async {
     try {
       final modelo = await _obterModelo();
       if (modelo == null) return null;

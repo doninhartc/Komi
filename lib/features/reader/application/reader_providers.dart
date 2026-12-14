@@ -79,3 +79,35 @@ final openComicProvider = FutureProvider.autoDispose.family<OpenedComic, int>((
 final balloonServiceProvider = Provider<BalloonService>(
   (ref) => BalloonService(),
 );
+
+/// Ajustes finos do Bubble Zoom, guardados nas preferências (valem para todas
+/// as obras). [sensibilidade] 0–1: mais alta acha mais balões (aceita scores
+/// menores); [margem] 0,7–1,0: folga ao redor do balão ampliado.
+class BubbleTuning {
+  const BubbleTuning({this.sensibilidade = 0.5, this.margem = 0.9});
+  final double sensibilidade;
+  final double margem;
+
+  /// Score mínimo do modelo: sensibilidade 0,5 = 0,5; 1 = 0,2; 0 = 0,8.
+  double get limiarScore => 0.8 - 0.6 * sensibilidade;
+
+  String encode() => '$sensibilidade,$margem';
+
+  static BubbleTuning decode(String? s) {
+    final p = s?.split(',');
+    if (p == null || p.length != 2) return const BubbleTuning();
+    return BubbleTuning(
+      sensibilidade: (double.tryParse(p[0]) ?? 0.5).clamp(0.0, 1.0),
+      margem: (double.tryParse(p[1]) ?? 0.9).clamp(0.7, 1.0),
+    );
+  }
+}
+
+const bubbleTuningPrefKey = 'bubble.tuning';
+
+final bubbleTuningProvider = StreamProvider<BubbleTuning>(
+  (ref) => ref
+      .watch(preferencesRepositoryProvider)
+      .watch(bubbleTuningPrefKey)
+      .map(BubbleTuning.decode),
+);

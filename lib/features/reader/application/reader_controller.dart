@@ -25,6 +25,7 @@ class ReaderController extends ChangeNotifier {
     this.balloons,
     this.sizesOf,
     this.filePathOf,
+    this.margemZoom,
   }) : _settings = settings {
     _spreads = buildSpreads(document.pageCount, settings.pageMode);
     _spreadIndex = spreadIndexOf(_spreads, startPage);
@@ -40,6 +41,9 @@ class ReaderController extends ChangeNotifier {
   final BalloonService? balloons;
   final Future<List<Size>> Function(List<int> pages)? sizesOf;
   final String? Function(int page)? filePathOf;
+
+  /// Folga ao redor do balão ampliado (0,7 a 1,0; padrão 0,9).
+  final double Function()? margemZoom;
 
   ReaderSettings _settings;
   late List<List<int>> _spreads;
@@ -282,6 +286,14 @@ class ReaderController extends ChangeNotifier {
     if (g != null) await _garantirQuadros(g);
   }
 
+  /// A sensibilidade mudou: descarta os balões calculados e procura de novo.
+  void recarregarBaloes() {
+    _quadrosSpread = null;
+    _balaoAtual = -1;
+    _candidatos = const [];
+    unawaited(_prefetch());
+  }
+
   /// Procura os balões do spread atual sem esperar o primeiro toque.
   Future<void> precarregar() => _prefetch();
 
@@ -347,7 +359,13 @@ class ReaderController extends ChangeNotifier {
     final geometria = currentGeometry;
     if (geometria == null) return false;
     _balaoAtual = indice;
-    setTransform(transformaParaCaixa(geometria, quadros[indice]));
+    setTransform(
+      transformaParaCaixa(
+        geometria,
+        quadros[indice],
+        margem: margemZoom?.call() ?? 0.9,
+      ),
+    );
     _agendarAvancoAuto(quadros[indice], geometria.content);
     notifyListeners();
     return true;
