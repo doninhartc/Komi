@@ -104,6 +104,7 @@ class ReaderController extends ChangeNotifier {
     _candidatos = const [];
     _quadrosSpread = null;
     _pararAuto();
+    unawaited(_prefetch());
     _scheduleProgressSave();
     notifyListeners();
   }
@@ -184,7 +185,11 @@ class ReaderController extends ChangeNotifier {
   Future<bool> _garantirQuadros(SpreadGeometry geometria) async {
     final spread = _spreadIndex;
     if (_quadrosSpread == spread) return true;
+    _detectando = true;
+    notifyListeners();
     final calculados = await _quadrosDoSpread(spread, geometria.content);
+    _detectando = false;
+    if (!_disposed) notifyListeners();
     // O leitor pode ter virado a página durante a detecção: descarta.
     if (_disposed || _spreadIndex != spread) return false;
     _quadros = calculados.quadros;
@@ -192,7 +197,8 @@ class ReaderController extends ChangeNotifier {
     _incertas = calculados.incertas;
     _resolvidas.clear();
     _candidatos = const [];
-    _quadrosSpread = spread;
+    // Falha (ex.: modelo ainda não baixado) não fica memorizada: tenta de novo.
+    _quadrosSpread = calculados.falhou ? null : spread;
     return true;
   }
 
@@ -265,6 +271,19 @@ class ReaderController extends ChangeNotifier {
     notifyListeners();
     return true;
   }
+
+  /// Verdadeiro enquanto os balões do spread atual estão sendo procurados.
+  bool _detectando = false;
+  bool get detectando => _detectando;
+
+  Future<void> _prefetch() async {
+    if (!_settings.bubbleZoomEnabled || balloons == null) return;
+    final g = currentGeometry;
+    if (g != null) await _garantirQuadros(g);
+  }
+
+  /// Procura os balões do spread atual sem esperar o primeiro toque.
+  Future<void> precarregar() => _prefetch();
 
   bool get temBalaoEmFoco => _balaoAtual >= 0 && _balaoAtual < _origens.length;
 
@@ -392,6 +411,7 @@ class ReaderController extends ChangeNotifier {
       List<Rect> quadros,
       List<({String arquivo, BubbleBox caixa})> origens,
       Set<int> incertas,
+      bool falhou,
     })
   >
   _quadrosDoSpread(int spread, Size conteudo) async {
@@ -403,6 +423,7 @@ class ReaderController extends ChangeNotifier {
         quadros: <Rect>[],
         origens: <({String arquivo, BubbleBox caixa})>[],
         incertas: <int>{},
+        falhou: false,
       );
     final paginas = _spreads[spread];
     final tamanhosPaginas = await tamanhos(paginas);
@@ -410,11 +431,15 @@ class ReaderController extends ChangeNotifier {
     final quadros = <Rect>[];
     final origens = <({String arquivo, BubbleBox caixa})>[];
     final incertas = <int>{};
+    var falhou = false;
     for (var i = 0; i < paginas.length; i++) {
       final arquivo = caminho(paginas[i]);
       if (arquivo == null) continue;
       final caixas = await servico.balloonsOf(arquivo);
-      if (caixas == null) continue;
+      if (caixas == null) {
+        falhou = true;
+        continue;
+      }
       final porRect = {
         for (final c in caixas)
           caixaNoConteudo(
@@ -432,7 +457,12 @@ class ReaderController extends ChangeNotifier {
         for (final r in ordem.ordem) (arquivo: arquivo, caixa: porRect[r]!),
       ]);
     }
-    return (quadros: quadros, origens: origens, incertas: incertas);
+    return (
+      quadros: quadros,
+      origens: origens,
+      incertas: incertas,
+      falhou: falhou,
+    );
   }
 
   Future<void> goToPage(int page) =>
@@ -503,6 +533,7 @@ class ReaderController extends ChangeNotifier {
     if (known == null) {
       notifier.value = geometry.clamp(notifier.value);
       _restoreTransform(spread);
+      if (spread == _spreadIndex) unawaited(_prefetch());
     } else if (known.viewport != geometry.viewport ||
         known.content != geometry.content) {
       notifier.value = geometry.clamp(notifier.value);

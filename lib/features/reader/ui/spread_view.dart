@@ -142,7 +142,8 @@ class SpreadView extends StatelessWidget {
                                     alignment: Alignment.topLeft,
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
+                                        horizontal: 12,
+                                        vertical: 2,
                                       ),
                                       color: Colors.amber,
                                       child: Text(
@@ -150,6 +151,7 @@ class SpreadView extends StatelessWidget {
                                         style: const TextStyle(
                                           color: Colors.black,
                                           fontWeight: FontWeight.bold,
+                                          fontSize: 28,
                                         ),
                                       ),
                                     ),

@@ -20,7 +20,7 @@ class OrdemLeitura {
 List<Rect> ordenarLeitura(List<Rect> caixas, {required bool rtl}) =>
     ordenarLeituraComIncerteza(caixas, rtl: rtl).ordem;
 
-/// Como [ordenarLeitura], marcando como incertos os balões que estão na zona
+/// Como [ordenarLeitura], marcando como incertos os vizinhos na ordem que estão na zona
 /// cinzenta entre "mesma linha" e "linhas diferentes": diferença vertical
 /// entre 25% e 75% da altura média. Aí a ordem esquerda/direita contra
 /// cima/baixo é um palpite (RF-017).
@@ -52,15 +52,15 @@ OrdemLeitura ordenarLeituraComIncerteza(
             : a.center.dx.compareTo(b.center.dx),
       )),
   ];
+  // Só vizinhos na ordem de leitura: um balão perdido em outro canto da
+  // página não torna a ordem duvidosa.
   final incertas = <int>{};
-  for (var i = 0; i < ordem.length; i++) {
-    for (var j = i + 1; j < ordem.length; j++) {
-      final dy = (ordem[i].center.dy - ordem[j].center.dy).abs();
-      if (dy > alturaMedia * 0.25 && dy < alturaMedia * 0.75) {
-        incertas
-          ..add(i)
-          ..add(j);
-      }
+  for (var i = 0; i + 1 < ordem.length; i++) {
+    final dy = (ordem[i].center.dy - ordem[i + 1].center.dy).abs();
+    if (dy > alturaMedia * 0.25 && dy < alturaMedia * 0.75) {
+      incertas
+        ..add(i)
+        ..add(i + 1);
     }
   }
   return OrdemLeitura(ordem, incertas);
