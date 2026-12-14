@@ -94,8 +94,9 @@ class _ReaderState extends ConsumerState<_Reader>
     super.initState();
     final o = widget.opened;
     _images = PageImages(o.document);
-    _balloons = ref.read(balloonServiceProvider)
-      ..limiarScore = () => _tuning.limiarScore;
+    _balloons = ref.read(balloonServiceProvider);
+    _balloons.limiarScore = () => _tuning.limiarScore;
+    _balloons.usarFatias = () => _tuning.avancado;
     _c = ReaderController(
       document: o.document,
       tracker: o.tracker,

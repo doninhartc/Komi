@@ -517,7 +517,7 @@ class ReaderController extends ChangeNotifier {
       final ordem = _t.avancado
           ? ordenarLeituraComIncerteza(naPagina, rtl: rtl)
           : OrdemLeitura(
-              ordenarPorProximidade(
+              ordenarPorQuadros(
                 naPagina,
                 rtl: rtl,
                 pagina: Rect.fromLTWH(

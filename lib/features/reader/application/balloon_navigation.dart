@@ -176,17 +176,17 @@ Rect balaoSaltando(Rect r, List<Rect> outros, double fator, Rect limite) {
 }
 
 /// Ordem de leitura por proximidade (como se lê quadrinho, não como livro):
-/// começa pelo balão mais próximo do canto superior de leitura de [pagina]
-/// (esquerdo em LTR, direito em RTL) e segue sempre para o balão mais
-/// próximo ainda não visitado.
+/// começa pelo balão mais próximo do ponto [inicio] e segue sempre para o
+/// balão mais próximo ainda não visitado. Visita todos, sem exceção.
 List<Rect> ordenarPorProximidade(
   List<Rect> caixas, {
   required bool rtl,
   required Rect pagina,
+  Offset? inicio,
 }) {
   final restantes = [...caixas];
   final ordem = <Rect>[];
-  var ponto = rtl ? pagina.topRight : pagina.topLeft;
+  var ponto = inicio ?? (rtl ? pagina.topRight : pagina.topLeft);
   while (restantes.isNotEmpty) {
     restantes.sort(
       (a, b) => (a.center - ponto).distanceSquared.compareTo(
@@ -196,6 +196,127 @@ List<Rect> ordenarPorProximidade(
     final proximo = restantes.removeAt(0);
     ordem.add(proximo);
     ponto = proximo.center;
+  }
+  return ordem;
+}
+
+/// Varredura em faixas: divide a página em faixas horizontais ([altura] é a
+/// fração da altura da página), de cima para baixo, e dentro de cada faixa
+/// segue o balão mais próximo a partir do canto de leitura da faixa. O
+/// vizinho mais próximo "puro" pode abandonar balões fora do caminho e voltar
+/// para buscá-los; com faixas o leitor termina uma região antes de descer.
+/// Todos os balões entram na sequência, exatamente uma vez.
+List<Rect> ordenarPorFaixas(
+  List<Rect> caixas, {
+  required bool rtl,
+  required Rect pagina,
+  double altura = 0.18,
+}) {
+  if (caixas.isEmpty) return const [];
+  final porY = [...caixas]..sort((a, b) => a.center.dy.compareTo(b.center.dy));
+  final limite = pagina.height * altura;
+  final faixas = <List<Rect>>[];
+  var inicioFaixa = double.negativeInfinity;
+  for (final r in porY) {
+    if (faixas.isEmpty || r.center.dy - inicioFaixa > limite) {
+      faixas.add([]);
+      inicioFaixa = r.center.dy;
+    }
+    faixas.last.add(r);
+  }
+  return [
+    for (final f in faixas)
+      ...ordenarPorProximidade(
+        f,
+        rtl: rtl,
+        pagina: pagina,
+        inicio: Offset(
+          rtl ? pagina.right : pagina.left,
+          f.map((r) => r.top).reduce((a, b) => a < b ? a : b),
+        ),
+      ),
+  ];
+}
+
+/// Ordem em dois níveis, como se lê quadrinho:
+/// 1. agrupa os balões em quadros por proximidade (distância entre as caixas
+///    até [distanciaGrupo] × a altura da página, encadeando vizinhos);
+/// 2. ordena os quadros de cima para baixo e, na mesma faixa, na direção de
+///    leitura; dentro de cada quadro lê por proximidade a partir do canto
+///    superior de leitura. Só passa ao quadro seguinte depois de todos os
+///    balões do atual. Todos os balões entram, exatamente uma vez.
+List<Rect> ordenarPorQuadros(
+  List<Rect> caixas, {
+  required bool rtl,
+  required Rect pagina,
+  double distanciaGrupo = 0.045,
+}) {
+  if (caixas.isEmpty) return const [];
+  final limite = pagina.height * distanciaGrupo;
+
+  double folga(Rect a, Rect b) {
+    final dx = (a.left > b.right
+        ? a.left - b.right
+        : (b.left > a.right ? b.left - a.right : 0.0));
+    final dy = (a.top > b.bottom
+        ? a.top - b.bottom
+        : (b.top > a.bottom ? b.top - a.bottom : 0.0));
+    return Offset(dx, dy).distance;
+  }
+
+  // Agrupamento por encadeamento (union-find).
+  final pai = List.generate(caixas.length, (i) => i);
+  int raiz(int i) => pai[i] == i ? i : pai[i] = raiz(pai[i]);
+  for (var i = 0; i < caixas.length; i++) {
+    for (var j = i + 1; j < caixas.length; j++) {
+      if (folga(caixas[i], caixas[j]) <= limite) pai[raiz(i)] = raiz(j);
+    }
+  }
+  final porRaiz = <int, List<Rect>>{};
+  for (var i = 0; i < caixas.length; i++) {
+    porRaiz.putIfAbsent(raiz(i), () => []).add(caixas[i]);
+  }
+  final grupos = [
+    for (final g in porRaiz.values)
+      (
+        balaoes: g,
+        area: g.skip(1).fold<Rect>(g.first, (a, r) => a.expandToInclude(r)),
+      ),
+  ]..sort((a, b) => a.area.top.compareTo(b.area.top));
+
+  // Faixas de quadros: os que se sobrepõem na vertical ao quadro mais alto
+  // ainda não lido; dentro da faixa, pela direção de leitura.
+  final ordem = <Rect>[];
+  final restantes = [...grupos];
+  while (restantes.isNotEmpty) {
+    final primeiro = restantes.first;
+    final faixa =
+        restantes.where((g) {
+          final sobre =
+              (g.area.bottom < primeiro.area.bottom
+                  ? g.area.bottom
+                  : primeiro.area.bottom) -
+              (g.area.top > primeiro.area.top ? g.area.top : primeiro.area.top);
+          final menor = g.area.height < primeiro.area.height
+              ? g.area.height
+              : primeiro.area.height;
+          return identical(g, primeiro) || sobre >= 0.3 * menor;
+        }).toList()..sort(
+          (a, b) => rtl
+              ? b.area.center.dx.compareTo(a.area.center.dx)
+              : a.area.center.dx.compareTo(b.area.center.dx),
+        );
+    restantes.removeWhere(faixa.contains);
+    for (final g in faixa) {
+      ordem.addAll(
+        ordenarPorProximidade(
+          g.balaoes,
+          rtl: rtl,
+          pagina: pagina,
+          inicio: rtl ? g.area.topRight : g.area.topLeft,
+        ),
+      );
+    }
   }
   return ordem;
 }

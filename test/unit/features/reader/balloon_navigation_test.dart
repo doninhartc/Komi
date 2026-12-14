@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -175,19 +176,82 @@ void _saltoTests() {
   });
 }
 
-void _proximidadeTests() {
+void _quadrosTests() {
   const pagina = Rect.fromLTWH(0, 0, 400, 800);
-  test('segue o vizinho mais próximo, não a linha inteira', () {
+  test('termina o quadro antes de descer ao seguinte', () {
+    // Quadro de cima: 3 balões em L. Quadro de baixo: 2 balões. Há 200 px de vazio entre eles.
+    const a1 = Rect.fromLTWH(20, 20, 80, 40);
+    const a2 = Rect.fromLTWH(250, 30, 80, 40);
+    const a3 = Rect.fromLTWH(30, 80, 80, 40);
+    const b1 = Rect.fromLTWH(40, 400, 80, 40);
+    const b2 = Rect.fromLTWH(260, 410, 80, 40);
+    final ordem = ordenarPorQuadros(
+      [b2, a2, b1, a3, a1],
+      rtl: false,
+      pagina: pagina,
+    );
+    // Os 3 do quadro de cima primeiro (a1, a3 e a2 por proximidade), depois os de baixo.
+    expect(ordem.sublist(0, 3).toSet(), {a1, a2, a3});
+    expect(ordem.sublist(3).toSet(), {b1, b2});
+    expect(ordem.first, a1);
+  });
+
+  test('quadros lado a lado na mesma faixa: direção de leitura', () {
+    const esq = Rect.fromLTWH(10, 10, 80, 40);
+    const dir = Rect.fromLTWH(300, 15, 80, 40);
+    expect(ordenarPorQuadros([dir, esq], rtl: false, pagina: pagina), [
+      esq,
+      dir,
+    ]);
+    expect(ordenarPorQuadros([dir, esq], rtl: true, pagina: pagina), [
+      dir,
+      esq,
+    ]);
+  });
+}
+
+void _proximidadeTests() {
+  _quadrosTests();
+  test('nenhum balão é pulado nem repetido, em qualquer disposição', () {
+    final rnd = math.Random(7);
+    for (var t = 0; t < 200; t++) {
+      final n = 1 + rnd.nextInt(40);
+      final caixas = [
+        for (var i = 0; i < n; i++)
+          Rect.fromLTWH(
+            rnd.nextDouble() * 340,
+            rnd.nextDouble() * 740,
+            20 + rnd.nextDouble() * 60,
+            15 + rnd.nextDouble() * 40,
+          ),
+      ];
+      for (final rtl in [false, true]) {
+        final ordem = ordenarPorFaixas(
+          caixas,
+          rtl: rtl,
+          pagina: const Rect.fromLTWH(0, 0, 400, 800),
+        );
+        expect(ordem.length, n);
+        expect({...ordem}.length, caixas.toSet().length); // todos, sem repetir
+        expect(ordem.toSet(), caixas.toSet());
+      }
+    }
+  });
+
+  const pagina = Rect.fromLTWH(0, 0, 400, 800);
+  test('lê um quadro inteiro antes do vizinho, não a linha toda', () {
     // Coluna da esquerda desce e só depois vai para a direita (jeito de quadrinho).
     const a = Rect.fromLTWH(10, 10, 60, 40); // topo esquerda
     const b = Rect.fromLTWH(300, 20, 60, 40); // topo direita (mesma linha de a)
-    const c = Rect.fromLTWH(10, 120, 60, 40); // logo abaixo de a
-    const d = Rect.fromLTWH(300, 130, 60, 40); // logo abaixo de b
-    expect(ordenarPorProximidade([b, d, c, a], rtl: false, pagina: pagina), [
+    const c = Rect.fromLTWH(10, 70, 60, 40); // logo abaixo de a (mesmo quadro)
+    const d = Rect.fromLTWH(300, 80, 60, 40); // logo abaixo de b
+    // Dois quadros lado a lado (esquerdo: a, c; direito: b, d): lê um inteiro
+    // e depois o outro, não a linha a–b e depois c–d.
+    expect(ordenarPorQuadros([b, d, c, a], rtl: false, pagina: pagina), [
       a,
       c,
-      d,
       b,
+      d,
     ]);
     // Em livro (por linha) seria a, b, c, d.
     expect(ordenarLeitura([a, b, c, d], rtl: false), [a, b, c, d]);
@@ -195,6 +259,6 @@ void _proximidadeTests() {
   test('RTL começa pelo canto superior direito', () {
     const a = Rect.fromLTWH(10, 10, 60, 40);
     const b = Rect.fromLTWH(300, 20, 60, 40);
-    expect(ordenarPorProximidade([a, b], rtl: true, pagina: pagina).first, b);
+    expect(ordenarPorQuadros([a, b], rtl: true, pagina: pagina).first, b);
   });
 }
