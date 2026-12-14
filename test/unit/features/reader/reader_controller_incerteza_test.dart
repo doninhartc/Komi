@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:fake_async/fake_async.dart';
@@ -40,6 +41,7 @@ class _Rastreador implements ProgressTracker {
 }
 
 void main() {
+  _corridaTests();
   _autoTests();
   _removerTests();
   test(
@@ -234,5 +236,57 @@ void _autoTests() {
       expect(c.currentTransform.dy, isNot(primeiro.dy)); // foi para o 2º balão
       c.dispose();
     });
+  });
+}
+
+class _ServicoLento extends BalloonService {
+  final liberacao = Completer<void>();
+  @override
+  Future<List<BubbleBox>?> balloonsOf(String caminho) async {
+    if (caminho == 'p0') await liberacao.future;
+    return caminho == 'p0'
+        ? const [BubbleBox(100, 100, 300, 200)]
+        : const [BubbleBox(100, 1500, 300, 1600)];
+  }
+}
+
+void _corridaTests() {
+  test('detecção lenta da página antiga não vale na página nova', () async {
+    final s = _ServicoLento();
+    final c = ReaderController(
+      document: const ReaderDocument(
+        title: 't',
+        pages: [
+          FilePageRef('a', label: 'a'),
+          FilePageRef('b', label: 'b'),
+        ],
+      ),
+      tracker: _Rastreador(),
+      settings: const ReaderSettings(bubbleZoomEnabled: true),
+      startPage: 0,
+      balloons: s,
+      sizesOf: (p) async => [for (final _ in p) const Size(1000, 2000)],
+      filePathOf: (p) => 'p$p',
+    );
+    final g = SpreadGeometry(
+      viewport: const Size(400, 800),
+      content: const Size(400, 800),
+    );
+    c.registerGeometry(0, g);
+    c.registerGeometry(1, g);
+    final pendente = c.next(); // detecção da página 0 fica esperando
+    await Future<void>.delayed(Duration.zero);
+    c.onPageChanged(1);
+    s.liberacao.complete();
+    await pendente;
+    expect(
+      c.currentTransform.scale,
+      1.0,
+      reason: 'resultado antigo descartado',
+    );
+    await c.next(); // agora usa os balões da página 1 (embaixo: y ≈ 1550/2000)
+    expect(c.currentTransform.scale, greaterThan(1));
+    expect(c.currentTransform.dy, lessThan(-500)); // foco na parte de baixo
+    c.dispose();
   });
 }

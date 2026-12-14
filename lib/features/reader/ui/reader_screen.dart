@@ -22,6 +22,7 @@ import '../../comic_details/ui/relink_sheet.dart';
 import '../../crops/ui/crop_screen.dart';
 import '../../library/application/library_providers.dart';
 import '../../settings/ui/reading_preferences_form.dart';
+import '../../../core/vision/bubble_model_store.dart';
 import '../application/balloon_service.dart';
 import '../application/reader_controller.dart';
 import '../application/reader_providers.dart';
@@ -129,6 +130,7 @@ class _ReaderState extends ConsumerState<_Reader>
     _syncVolume();
     // Primeiro salvamento: registra a obra em "Continuar lendo".
     _c.touch();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _oferecerModelo());
   }
 
   @override
@@ -219,6 +221,86 @@ class _ReaderState extends ConsumerState<_Reader>
     } finally {
       _modalOpen = false;
       if (mounted) _syncVolume();
+    }
+  }
+
+  // ------------------------------------------------------------------ modelo
+
+  bool _perguntouModelo = false;
+
+  /// Bubble Zoom ligado e sem o modelo no aparelho: pergunta antes de baixar
+  /// (44 MB), avisa se a conexão é de dados móveis e mostra o progresso. O
+  /// leitor continua usável durante e depois da pergunta (Bubble Zoom só
+  /// passa a funcionar quando o modelo existe).
+  Future<void> _oferecerModelo() async {
+    if (_perguntouModelo || !mounted || !_c.settings.bubbleZoomEnabled) return;
+    try {
+      if (await modeloLocal() != null) return;
+    } catch (_) {
+      return; // sem acesso ao armazenamento: segue sem Bubble Zoom
+    }
+    if (!mounted) return;
+    _perguntouModelo = true;
+    final moveis = await emDadosMoveis();
+    if (!mounted) return;
+    final baixar = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Baixar o modelo do Bubble Zoom?'),
+        content: Text(
+          'O Bubble Zoom usa um modelo de detecção de balões (cerca de 44 MB), '
+          'baixado uma vez e guardado no aparelho.'
+          '${moveis ? '\n\nVocê está em dados móveis: o download pode gastar seu plano.' : ''}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Agora não'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Baixar'),
+          ),
+        ],
+      ),
+    );
+    if (baixar != true || !mounted) return;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final messenger = ScaffoldMessenger.of(context);
+    final download = baixarModelo();
+    unawaited(
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Baixando o modelo…'),
+          content: ValueListenableBuilder<double?>(
+            valueListenable: progressoModelo,
+            builder: (_, p, _) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                LinearProgressIndicator(value: p),
+                const SizedBox(height: 8),
+                Text(p == null ? 'Conectando…' : '${(p * 100).round()}%'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    try {
+      await download;
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Não foi possível baixar o modelo. Reabra o leitor para tentar de novo.',
+          ),
+        ),
+      );
+      _perguntouModelo = false; // permite nova tentativa ao reabrir/religar
+    } finally {
+      navigator.pop();
     }
   }
 
@@ -534,6 +616,7 @@ class _ReaderState extends ConsumerState<_Reader>
       final s = next.value;
       if (s == null) return;
       _c.applySettings(s);
+      _oferecerModelo();
       _syncVolume();
     });
     final comic =

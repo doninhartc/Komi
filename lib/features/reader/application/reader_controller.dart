@@ -182,12 +182,17 @@ class ReaderController extends ChangeNotifier {
   /// Calcula (uma vez por spread) os balões. `false` se o controlador foi
   /// descartado no meio.
   Future<bool> _garantirQuadros(SpreadGeometry geometria) async {
-    if (_quadrosSpread == _spreadIndex) return true;
-    final calculados = await _quadrosDoSpread(_spreadIndex, geometria.content);
-    if (_disposed) return false;
+    final spread = _spreadIndex;
+    if (_quadrosSpread == spread) return true;
+    final calculados = await _quadrosDoSpread(spread, geometria.content);
+    // O leitor pode ter virado a página durante a detecção: descarta.
+    if (_disposed || _spreadIndex != spread) return false;
     _quadros = calculados.quadros;
     _origens = calculados.origens;
-    _quadrosSpread = _spreadIndex;
+    _incertas = calculados.incertas;
+    _resolvidas.clear();
+    _candidatos = const [];
+    _quadrosSpread = spread;
     return true;
   }
 
@@ -383,7 +388,11 @@ class ReaderController extends ChangeNotifier {
 
   /// Caixas de balão do spread, no espaço do conteúdo, em ordem de leitura.
   Future<
-    ({List<Rect> quadros, List<({String arquivo, BubbleBox caixa})> origens})
+    ({
+      List<Rect> quadros,
+      List<({String arquivo, BubbleBox caixa})> origens,
+      Set<int> incertas,
+    })
   >
   _quadrosDoSpread(int spread, Size conteudo) async {
     final servico = balloons;
@@ -393,6 +402,7 @@ class ReaderController extends ChangeNotifier {
       return (
         quadros: <Rect>[],
         origens: <({String arquivo, BubbleBox caixa})>[],
+        incertas: <int>{},
       );
     final paginas = _spreads[spread];
     final tamanhosPaginas = await tamanhos(paginas);
@@ -400,8 +410,6 @@ class ReaderController extends ChangeNotifier {
     final quadros = <Rect>[];
     final origens = <({String arquivo, BubbleBox caixa})>[];
     final incertas = <int>{};
-    _resolvidas.clear();
-    _candidatos = const [];
     for (var i = 0; i < paginas.length; i++) {
       final arquivo = caminho(paginas[i]);
       if (arquivo == null) continue;
@@ -424,8 +432,7 @@ class ReaderController extends ChangeNotifier {
         for (final r in ordem.ordem) (arquivo: arquivo, caixa: porRect[r]!),
       ]);
     }
-    _incertas = incertas;
-    return (quadros: quadros, origens: origens);
+    return (quadros: quadros, origens: origens, incertas: incertas);
   }
 
   Future<void> goToPage(int page) =>

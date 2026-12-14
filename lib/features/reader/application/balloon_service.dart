@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
@@ -10,14 +12,18 @@ import '../../../core/vision/classic_bubble_detector.dart';
 
 /// Detecta os balões de cada página do documento, com cache por página.
 ///
-/// O modelo é baixado na primeira detecção (ver [garantirModeloBaixado]).
-/// Só roda no aparelho (D-ON-12). Falhas (sem rede, hash errado, arquivo
-/// ilegível) viram `null`, nunca erro para o leitor.
+/// Não baixa o modelo (isso é pedido ao usuário na tela do leitor, ver
+/// `baixarModelo`): sem modelo no aparelho devolve `null` e o leitor segue sem
+/// Bubble Zoom. Só roda no aparelho (D-ON-12). Falhas viram `null` e não ficam
+/// memorizadas, então a próxima chamada tenta de novo.
 class BalloonService {
   BalloonService({
-    Future<String> Function()? obterModelo,
+    Future<String?> Function()? obterModelo,
+    BubbleDetector Function(String caminhoModelo)? criarDetector,
     Future<File> Function()? arquivoCorrecoes,
-  }) : _obterModelo = obterModelo ?? (() => garantirModeloBaixado()),
+  }) : _obterModelo = obterModelo ?? modeloLocal,
+       _criarDetector =
+           criarDetector ?? ((c) => BubbleDetector(caminhoModelo: c)),
        _arquivoCorrecoes = arquivoCorrecoes ?? _arquivoPadrao;
 
   static Future<File> _arquivoPadrao() async => File(
@@ -29,13 +35,37 @@ class BalloonService {
   Map<String, Set<String>>?
   _removidos; // caminho da página -> chaves de caixas removidas
 
-  final Future<String> Function() _obterModelo;
+  final Future<String?> Function() _obterModelo;
+  final BubbleDetector Function(String) _criarDetector;
   BubbleDetector? _detector;
+
+  /// Detecções brutas por página (as correções são aplicadas na leitura, então
+  /// corrigir não refaz a detecção). Só guarda sucesso.
   final _cache = <String, Future<List<BubbleBox>?>>{};
 
-  /// Balões da página [caminhoArquivo] (chave de cache: o caminho).
-  Future<List<BubbleBox>?> balloonsOf(String caminhoArquivo) =>
-      _cache.putIfAbsent(caminhoArquivo, () => _detectar(caminhoArquivo));
+  /// Balões da página [caminhoArquivo] com as correções do usuário, ou `null`
+  /// se não foi possível detectar (sem modelo, imagem ilegível, erro).
+  Future<List<BubbleBox>?> balloonsOf(String caminhoArquivo) async {
+    final brutas = await _brutas(caminhoArquivo);
+    if (brutas == null) return null;
+    final removidas = (await _carregarRemovidos())[caminhoArquivo];
+    return [
+      for (final c in brutas)
+        if (removidas == null || !removidas.contains(_chave(c))) c,
+      ...?_adicionados[caminhoArquivo],
+    ];
+  }
+
+  Future<List<BubbleBox>?> _brutas(String caminhoArquivo) async {
+    final futuro = _cache.putIfAbsent(
+      caminhoArquivo,
+      () => _detectar(caminhoArquivo),
+    );
+    final r = await futuro;
+    if (r == null)
+      _cache.remove(caminhoArquivo); // falha: permite nova tentativa
+    return r;
+  }
 
   static String _chave(BubbleBox c) =>
       '${c.x0.round()},${c.y0.round()},${c.x1.round()},${c.y1.round()}';
@@ -73,7 +103,6 @@ class BalloonService {
       mapa.putIfAbsent(caminhoArquivo, () => {}).add(_chave(caixa));
     }
     await _salvar();
-    _cache.remove(caminhoArquivo);
   }
 
   /// Correção manual (RF-018): acrescenta um balão que a detecção perdeu.
@@ -81,7 +110,6 @@ class BalloonService {
     await _carregarRemovidos();
     _adicionados.putIfAbsent(caminhoArquivo, () => []).add(caixa);
     await _salvar();
-    _cache.remove(caminhoArquivo);
   }
 
   Future<void> _salvar() async {
@@ -104,19 +132,21 @@ class BalloonService {
 
   Future<List<BubbleBox>?> _detectar(String caminhoArquivo) async {
     try {
-      final detector = _detector ??= BubbleDetector(
-        caminhoModelo: await _obterModelo(),
+      final modelo = await _obterModelo();
+      if (modelo == null) return null;
+      final detector = _detector ??= _criarDetector(modelo);
+      // Leitura, decodificação e redimensionamento fora da thread da interface.
+      final preparada = await Isolate.run(() {
+        final pagina = img.decodeImage(File(caminhoArquivo).readAsBytesSync());
+        if (pagina == null) return null;
+        return (prepararEntrada(pagina), pagina.width, pagina.height);
+      });
+      if (preparada == null) return null;
+      return await detector.detectarPreparado(
+        preparada.$1,
+        preparada.$2,
+        preparada.$3,
       );
-      final bytes = await File(caminhoArquivo).readAsBytes();
-      final pagina = img.decodeImage(bytes);
-      if (pagina == null) return null;
-      final caixas = await detector.detectar(pagina);
-      final removidas = (await _carregarRemovidos())[caminhoArquivo];
-      return [
-        for (final c in caixas)
-          if (removidas == null || !removidas.contains(_chave(c))) c,
-        ...?_adicionados[caminhoArquivo],
-      ];
     } catch (_) {
       return null;
     }

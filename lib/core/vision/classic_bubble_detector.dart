@@ -12,6 +12,12 @@ class BubbleBox {
   final int x1;
   final int y1;
 
+  @override
+  bool operator ==(Object o) => o is BubbleBox && o.x0 == x0 && o.y0 == y0 && o.x1 == x1 && o.y1 == y1;
+
+  @override
+  int get hashCode => Object.hash(x0, y0, x1, y1);
+
   int get width => x1 - x0;
   int get height => y1 - y0;
 }

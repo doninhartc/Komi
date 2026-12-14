@@ -26,14 +26,31 @@ class BubbleDetector {
   }
 
   /// Detecta balões numa página já decodificada. Caixas em pixels da página.
-  Future<List<BubbleBox>> detectar(img.Image pagina) async {
+  Future<List<BubbleBox>> detectar(img.Image pagina) =>
+      detectarPreparado(prepararEntrada(pagina), pagina.width, pagina.height);
+
+  /// Como [detectar], com o tensor já pronto (permite preparar a imagem fora
+  /// da thread da interface). [largura] e [altura] são os da página original.
+  Future<List<BubbleBox>> detectarPreparado(
+    Float32List preparada,
+    int largura,
+    int altura,
+  ) async {
     final sessao = await _carregar();
-    final entrada = await OrtValue.fromList(prepararEntrada(pagina), [1, 3, detectorTamanho, detectorTamanho]);
+    final entrada = await OrtValue.fromList(preparada, [
+      1,
+      3,
+      detectorTamanho,
+      detectorTamanho,
+    ]);
     final tamanhos = await OrtValue.fromList(
-      Int64List.fromList([pagina.width, pagina.height]),
+      Int64List.fromList([largura, altura]),
       [1, 2],
     );
-    final saidas = await sessao.run({'images': entrada, 'orig_target_sizes': tamanhos});
+    final saidas = await sessao.run({
+      'images': entrada,
+      'orig_target_sizes': tamanhos,
+    });
     try {
       final rotulos = await saidas['labels']!.asFlattenedList();
       final caixas = await saidas['boxes']!.asFlattenedList();
@@ -60,8 +77,12 @@ class BubbleDetector {
 
 /// Converte a página para o tensor NCHW float32 em 0–1 (canais R, G, B).
 Float32List prepararEntrada(img.Image pagina) {
+  // Tons de cinza (1 canal) ou paleta chegariam com G e B zerados.
+  final rgb = pagina.numChannels == 3 && pagina.format == img.Format.uint8
+      ? pagina
+      : pagina.convert(format: img.Format.uint8, numChannels: 3);
   final redim = img.copyResize(
-    pagina,
+    rgb,
     width: detectorTamanho,
     height: detectorTamanho,
     interpolation: img.Interpolation.linear,
@@ -83,9 +104,16 @@ Float32List prepararEntrada(img.Image pagina) {
 
 /// Converte as saídas achatadas do modelo em detecções brutas.
 /// `labels` e `scores` têm N valores; `boxes` tem N × 4 (x0, y0, x1, y1).
-List<RawDetection> decodificarSaida(List<dynamic> labels, List<dynamic> boxes, List<dynamic> scores) {
+List<RawDetection> decodificarSaida(
+  List<dynamic> labels,
+  List<dynamic> boxes,
+  List<dynamic> scores,
+) {
   final n = scores.length;
-  assert(labels.length == n && boxes.length == n * 4, 'formato de saída inesperado');
+  assert(
+    labels.length == n && boxes.length == n * 4,
+    'formato de saída inesperado',
+  );
   return [
     for (var i = 0; i < n; i++)
       RawDetection(
