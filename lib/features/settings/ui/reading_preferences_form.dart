@@ -109,11 +109,33 @@ class ReadingPreferencesForm extends ConsumerWidget {
         SwitchListTile(
           title: const Text('Bubble Zoom'),
           subtitle: const Text(
-            'Percorre os balões da página ao avançar (processado no aparelho)',
+            'Amplia um balão por vez; toque nas bordas da tela para avançar. '
+            'Na 1ª vez, pergunta se pode baixar o modelo (44 MB).',
           ),
           value: settings.bubbleZoomEnabled,
           onChanged: (v) => save(settings.copyWith(bubbleZoomEnabled: v)),
         ),
+        if (settings.bubbleZoomEnabled) ...[
+          section(
+            'Bubble Zoom: modo',
+            SegmentedButton<BubbleZoomMode>(
+              segments: [
+                for (final m in BubbleZoomMode.values)
+                  ButtonSegment(value: m, label: Text(m.label)),
+              ],
+              selected: {settings.bubbleZoomMode},
+              onSelectionChanged: (v) =>
+                  save(settings.copyWith(bubbleZoomMode: v.single)),
+            ),
+          ),
+          section(
+            'Bubble Zoom: velocidade (lenta a rápida)',
+            Slider(
+              value: settings.bubbleZoomSpeed,
+              onChanged: (v) => save(settings.copyWith(bubbleZoomSpeed: v)),
+            ),
+          ),
+        ],
       ],
     );
   }
