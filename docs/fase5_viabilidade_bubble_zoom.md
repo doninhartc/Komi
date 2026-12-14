@@ -229,3 +229,9 @@ Comparação de NMS (com a referência deduplicada): 0,6 → F1 0,73; 0,5 → 0,
 - **D-BZ-3 (licença do Komi):** pendente. Enquanto não for decidida, só modelos permissivos.
 
 **Estado:** o modelo é viável como detector de balões. Permanecem pendentes: (1) ligar o pós-processamento (NMS 0,3) ao carregamento e à inferência do modelo, na implementação de produção; (2) resolver o build de release antes de repetir a checagem de 16 KB no release; (3) decidir D-BZ-3 (licença do Komi); (4) confirmar a aprovação na meta da seção 10.5 e a implementação de produção. Bloqueio: `flutter build apk --release` falha ao compilar o `GeneratedPluginRegistrant.java`, que referencia `integration_test` (declarado em `dev_dependencies` no `main`). A causa é anterior ao PoC; o build de debug funciona. Resolver isso antes do release.
+
+
+## 11. Decisões posteriores (2026-12-14)
+
+- **D-BZ-2 (reforço):** o download do modelo agora pergunta antes (44 MB), avisa em dados móveis e mostra o progresso; o leitor segue funcionando sem o modelo.
+- **Biblioteca:** o escaneamento das pastas cadastradas passa a rodar ao abrir o app, sem copiar arquivos (Requisitos RN-002, versão 2.1).

@@ -404,8 +404,7 @@ O aplicativo deverá identificar arquivos compatíveis armazenados em diretório
 
 Regras:
 
-- O escaneamento ocorrerá somente mediante solicitação explícita.
-- Não deverá ocorrer automaticamente a cada abertura do aplicativo.
+- **(2.1)** O escaneamento ocorre ao abrir o aplicativo (pastas já autorizadas) e também sob solicitação explícita. Nunca copia, move ou altera arquivos.
 - A busca deverá ser recursiva por padrão.
 - O usuário poderá desativar a busca em subpastas.
 - Arquivos novos deverão ser adicionados à biblioteca.
@@ -1283,7 +1282,7 @@ Fontes que não permitem download não exibem a opção (RN-032).
 | Código | Regra | Status |
 |---|---|---|
 | RN-001 | A biblioteca local não exige cadastro. | ✅ |
-| RN-002 | O escaneamento só ocorre mediante solicitação do usuário. | ✅ |
+| RN-002 | **(2.1)** As pastas cadastradas são escaneadas automaticamente ao abrir o app, sem copiar arquivos e ignorando repetidos (hash). Sem acesso concedido aos arquivos, não escaneia nem pede permissão sozinho. O escaneamento manual continua disponível. (Antes: só mediante solicitação.) | ✅ |
 | RN-003 | O escaneamento é recursivo por padrão. | ✅ |
 | RN-004 | Pastas vazias não geram obras. | ✅ |
 | RN-005 | Imagens em diretórios diferentes formam obras independentes. | ✅ |

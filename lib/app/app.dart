@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../core/constants/app_constants.dart';
 import '../data/providers.dart';
 import '../features/reader/application/reader_providers.dart';
+import '../features/scanner/application/scan_controller.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
 
@@ -25,6 +26,7 @@ class _KomiAppState extends ConsumerState<KomiApp> {
   void initState() {
     super.initState();
     _reopenReader();
+    unawaited(_autoScan());
   }
 
   /// Se o Android encerrou o app com o leitor aberto, volta direto para a
@@ -35,6 +37,19 @@ class _KomiAppState extends ConsumerState<KomiApp> {
         .get(openReaderPrefKey);
     final id = int.tryParse(value ?? '');
     if (id != null && mounted) unawaited(_router.push(Routes.reader(id)));
+  }
+
+  /// Ao abrir o app, confere as pastas cadastradas e traz só as obras novas
+  /// (repetidas são ignoradas pelo hash). Só roda se o acesso aos arquivos já
+  /// foi concedido: nunca abre pedido de permissão sozinho (RN-002, v2.1).
+  Future<void> _autoScan() async {
+    try {
+      if (!await ref.read(storagePermissionProvider).hasAccess()) return;
+      if (!mounted) return;
+      await ref.read(scanControllerProvider.notifier).start();
+    } catch (
+      _
+    ) {} // sem canal da plataforma (testes) ou sem pastas: segue sem escanear
   }
 
   @override

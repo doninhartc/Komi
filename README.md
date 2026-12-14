@@ -18,6 +18,8 @@ A especificação completa está em [`Requisitos.md`](Requisitos.md).
 | 9 — ONLINE: downloads | Downloads autorizados, leitura offline | — |
 | 10 — Refinamento | Desempenho, memória, 16 KB, testes em dispositivos, distribuição | — |
 
+**Biblioteca automática:** as pastas cadastradas são escaneadas ao abrir o app (só se o acesso aos arquivos já foi concedido), sem copiar arquivos e ignorando repetidos por hash (RN-002, versão 2.1).
+
 Detalhes, status por requisito e decisões pendentes: [`Requisitos.md`](Requisitos.md) (versão 2.0).
 
 ## Stack
