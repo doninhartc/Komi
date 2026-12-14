@@ -320,7 +320,7 @@ void _tuningTests() {
 
 void _destaqueTests() {
   test(
-    'padrão: toque salta de balão em balão, sem pausa nem números',
+    'padrão: o balão salta sem mexer na página, sem pausa nem números',
     () async {
       final c = ReaderController(
         document: const ReaderDocument(
@@ -348,11 +348,17 @@ void _destaqueTests() {
           content: const Size(400, 800),
         ),
       );
+      expect(c.balaoSaltando, isNull);
       await c.next();
       expect(c.candidatos, isEmpty);
-      expect(c.currentTransform.scale, greaterThan(1)); // balão ampliado
+      expect(c.currentTransform.scale, 1.0); // a página não amplia
+      final primeiro = c.balaoSaltando;
+      expect(primeiro, isNotNull);
+      await c.next();
+      expect(c.balaoSaltando, isNot(primeiro)); // o anterior volta ao normal
+      await c.previous();
+      expect(c.balaoSaltando, primeiro);
       expect(c.autoAtivo, isFalse);
-      expect(c.destaques, isEmpty);
       expect(
         await c.selecionarBalaoEm(const Offset(60, 60)),
         isFalse,

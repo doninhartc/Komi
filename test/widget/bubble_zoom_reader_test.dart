@@ -267,23 +267,23 @@ void main() {
     },
   );
 
-  testWidgets('padrão: um toque amplia o balão e a página volta ao acabarem', (
+  testWidgets('padrão: o balão salta por cima da página, que não se mexe', (
     t,
   ) async {
     await abrir(t, const [topo, meio], avancado: false);
-    expect(find.byKey(const ValueKey('baloes-saltando')), findsNothing);
-    expect(matriz(t).getMaxScaleOnAxis(), 1.0);
+    final saltos = find.byKey(const ValueKey('baloes-saltando'));
+    expect(saltos, findsNothing);
     await toque(t, const Offset(380, 780));
-    expect(matriz(t).getMaxScaleOnAxis(), greaterThan(1.5));
-    await toque(t, const Offset(380, 780));
-    expect(matriz(t).getMaxScaleOnAxis(), greaterThan(1.5)); // 2º balão
-    await t.pump(const Duration(seconds: 6)); // sem avanço por tempo: nada muda
-    expect(matriz(t).getMaxScaleOnAxis(), greaterThan(1.5));
-    await toque(
-      t,
-      const Offset(380, 780),
-    ); // acabaram os balões: página inteira
-    expect(matriz(t).getMaxScaleOnAxis(), 1.0);
+    expect(saltos, findsOneWidget);
+    expect(
+      find.descendant(of: saltos, matching: find.byType(ClipRRect)),
+      findsOneWidget,
+    );
+    expect(matriz(t).getMaxScaleOnAxis(), 1.0); // página sem zoom
+    await toque(t, const Offset(380, 780)); // 2º balão
+    expect(saltos, findsOneWidget);
+    await t.pump(const Duration(seconds: 6)); // sem avanço por tempo
+    expect(saltos, findsOneWidget);
     await fechar(t);
   });
 }

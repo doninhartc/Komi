@@ -164,7 +164,8 @@ class SpreadView extends StatelessWidget {
                       child: IgnorePointer(
                         child: ListenableBuilder(
                           listenable: controller,
-                          builder: (context, _) => controller.destaques.isEmpty
+                          builder: (context, _) =>
+                              controller.balaoSaltando == null
                               ? const SizedBox.shrink()
                               : _saltos(controller, content, row),
                         ),
@@ -260,29 +261,26 @@ class _BrokenPage extends StatelessWidget {
   );
 }
 
-/// Página levemente escurecida com cada balão saltando dela (Bubble Zoom).
+/// O balão em foco saltando da página (Bubble Zoom). Só ele é desenhado maior;
+/// os demais ficam na página, como estão.
 Widget _saltos(ReaderController controller, Size content, Widget row) {
-  final rects = controller.destaques;
-  final limite = Offset.zero & content;
+  final r = controller.balaoSaltando;
+  if (r == null) return const SizedBox.shrink();
   return Stack(
     key: const ValueKey('baloes-saltando'),
     clipBehavior: Clip.none,
     children: [
-      const Positioned.fill(child: ColoredBox(color: Color(0x44000000))),
-      for (final (i, r) in rects.indexed)
-        _BalaoSaltando(
-          original: r,
-          grande: balaoSaltando(
-            r,
-            [
-              for (final (j, o) in rects.indexed)
-                if (j != i) o,
-            ],
-            controller.fatorSalto,
-            limite,
-          ),
-          row: row,
+      _BalaoSaltando(
+        original: r,
+        // Cobre vizinhos se preciso: o balão em foco fica por cima.
+        grande: balaoSaltando(
+          r,
+          const [],
+          controller.fatorSalto,
+          Offset.zero & content,
         ),
+        row: row,
+      ),
     ],
   );
 }

@@ -109,8 +109,7 @@ class ReadingPreferencesForm extends ConsumerWidget {
         SwitchListTile(
           title: const Text('Bubble Zoom'),
           subtitle: const Text(
-            'Toque na borda para ampliar um balão por vez; a página inteira volta '
-            'quando os balões acabam. '
+            'Toque na borda e cada balão salta da página, um por vez. '
             'Na 1ª vez, pergunta se pode baixar o modelo (44 MB).',
           ),
           value: settings.bubbleZoomEnabled,
@@ -123,6 +122,15 @@ class ReadingPreferencesForm extends ConsumerWidget {
               inicial:
                   ref.watch(bubbleTuningProvider).value?.sensibilidade ?? 0.5,
               onEnd: (v) => _saveTuning(ref, sensibilidade: v),
+            ),
+          ),
+          section(
+            'Tamanho do balão que salta (mais perto do original ↔ maior)',
+            _TuningSlider(
+              inicial: ref.watch(bubbleTuningProvider).value?.fatorSalto ?? 1.3,
+              min: 1.1,
+              max: 1.6,
+              onEnd: (v) => _saveTuning(ref, fatorSalto: v),
             ),
           ),
         ],

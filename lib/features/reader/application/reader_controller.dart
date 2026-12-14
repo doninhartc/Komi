@@ -164,7 +164,7 @@ class ReaderController extends ChangeNotifier {
         // Acabaram os balões: volta à página inteira antes de virar (RF-015).
         _balaoAtual = -1;
         _pararAuto();
-        setTransform(geometria.identity);
+        if (_t.avancado) setTransform(geometria.identity);
         notifyListeners();
         return false;
       }
@@ -181,7 +181,7 @@ class ReaderController extends ChangeNotifier {
     if (anterior < 0) {
       _balaoAtual = -1;
       _pararAuto();
-      setTransform(geometria.identity);
+      if (_t.avancado) setTransform(geometria.identity);
       notifyListeners();
       return true;
     }
@@ -298,14 +298,16 @@ class ReaderController extends ChangeNotifier {
     unawaited(_prefetch());
   }
 
-  /// Balões do spread atual, no espaço do conteúdo, para destacar na página.
-  /// Vazio se o Bubble Zoom está desligado ou a detecção ainda não terminou.
-  List<Rect> get destaques =>
-      _t.avancado &&
+  /// Balão em foco do spread atual (espaço do conteúdo), que salta da página.
+  /// `null` se nenhum está em foco ou o modo avançado (zoom na página) está ligado.
+  Rect? get balaoSaltando =>
+      !_t.avancado &&
           _settings.bubbleZoomEnabled &&
-          _quadrosSpread == _spreadIndex
-      ? _quadros
-      : const [];
+          _quadrosSpread == _spreadIndex &&
+          _balaoAtual >= 0 &&
+          _balaoAtual < _quadros.length
+      ? _quadros[_balaoAtual]
+      : null;
 
   /// Quanto cada balão cresce ao saltar da página (1,3 = 30%).
   double get fatorSalto => _t.fatorSalto;
@@ -377,9 +379,13 @@ class ReaderController extends ChangeNotifier {
     final geometria = currentGeometry;
     if (geometria == null) return false;
     _balaoAtual = indice;
-    setTransform(
-      transformaParaCaixa(geometria, quadros[indice], margem: _t.margem),
-    );
+    // Padrão: a página não se mexe e o balão "salta" por cima dela (ver
+    // [balaoSaltando]). Com o modo avançado, amplia a página no balão.
+    if (_t.avancado) {
+      setTransform(
+        transformaParaCaixa(geometria, quadros[indice], margem: _t.margem),
+      );
+    }
     _agendarAvancoAuto(quadros[indice], geometria.content);
     notifyListeners();
     return true;
