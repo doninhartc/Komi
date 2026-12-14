@@ -514,19 +514,33 @@ class ReaderController extends ChangeNotifier {
           tamanhosPaginas[i].width /
           tamanhosPaginas[i].height *
           conteudo.height;
+      final areaPagina = Rect.fromLTWH(
+        esquerda,
+        0,
+        larguraPagina,
+        conteudo.height,
+      );
+      // Quadros reais da página (calhas), no espaço do conteúdo.
+      final escala = conteudo.height / tamanhosPaginas[i].height;
+      final painel = (await servico.paineisOf(arquivo))?.mapear(
+        (r) => Rect.fromLTRB(
+          esquerda + r.left * escala,
+          r.top * escala,
+          esquerda + r.right * escala,
+          r.bottom * escala,
+        ),
+      );
       final ordem = _t.avancado
           ? ordenarLeituraComIncerteza(naPagina, rtl: rtl)
           : OrdemLeitura(
-              ordenarPorQuadros(
-                naPagina,
-                rtl: rtl,
-                pagina: Rect.fromLTWH(
-                  esquerda,
-                  0,
-                  larguraPagina,
-                  conteudo.height,
-                ),
-              ),
+              painel != null
+                  ? ordenarPorPaineis(
+                      naPagina,
+                      rtl: rtl,
+                      pagina: areaPagina,
+                      painel: painel,
+                    )
+                  : ordenarPorQuadros(naPagina, rtl: rtl, pagina: areaPagina),
               const {},
             );
       incertas.addAll([for (final k in ordem.incertas) quadros.length + k]);

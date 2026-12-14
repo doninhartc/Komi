@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../../core/vision/bubble_detector.dart';
 import '../../../core/vision/bubble_postprocess.dart';
 import '../../../core/vision/fatias.dart';
+import '../../../core/vision/paineis.dart';
 import '../../../core/vision/bubble_model_store.dart';
 import '../../../core/vision/classic_bubble_detector.dart';
 
@@ -63,6 +64,7 @@ class BalloonService {
   /// Detecções brutas por página (as correções são aplicadas na leitura, então
   /// corrigir não refaz a detecção). Só guarda sucesso.
   final _cache = <String, Future<List<RawDetection>?>>{};
+  final _paineis = <String, Painel?>{};
 
   /// Balões da página [caminhoArquivo] com as correções do usuário, ou `null`
   /// se não foi possível detectar (sem modelo, imagem ilegível, erro).
@@ -79,6 +81,13 @@ class BalloonService {
         if (removidas == null || !removidas.contains(_chave(c))) c,
       ...?_adicionados[caminhoArquivo],
     ];
+  }
+
+  /// Quadros da página (achados pelas calhas), ou `null` se não há calhas ou
+  /// a detecção não está disponível. Vem da mesma leitura que os balões.
+  Future<Painel?> paineisOf(String caminhoArquivo) async {
+    if (await _brutas(caminhoArquivo) == null) return null;
+    return _paineis[caminhoArquivo];
   }
 
   Future<List<RawDetection>?> _brutas(String caminhoArquivo) async {
@@ -216,12 +225,13 @@ class BalloonService {
                 inteira: false,
               ),
         ];
-        return (w: w, h: h, fatias: fatias);
+        return (w: w, h: h, fatias: fatias, paineis: segmentarPaineis(pagina));
       });
       if (preparadas == null) {
         if (kDebugMode) debugPrint('BZ imagem ilegível: $caminhoArquivo');
         return null;
       }
+      _paineis[caminhoArquivo] = preparadas.paineis;
       final sw = Stopwatch()..start();
       final todas = <RawDetection>[];
       var daInteira = 0;
@@ -258,6 +268,15 @@ class BalloonService {
         final n = filtrarBaloes(todas, limiarScore: limiarScore()).length;
         debugPrint(
           'BZ ${preparadas.fatias.length} passadas: $daInteira balões só na página inteira, $n com fatias, ${sw.elapsedMilliseconds} ms: ${caminhoArquivo.split('/').last}',
+        );
+      }
+      if (kDebugMode) {
+        final caixas = [
+          for (final d in filtrarBaloes(todas, limiarScore: limiarScore()))
+            [d.x0.round(), d.y0.round(), d.x1.round(), d.y1.round()],
+        ];
+        debugPrint(
+          'BZ_BOXES ${jsonEncode({'pagina': caminhoArquivo.split('/').last, 'w': preparadas.w, 'h': preparadas.h, 'fatias': caixas})}',
         );
       }
       return todas;

@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import '../../../core/vision/classic_bubble_detector.dart';
 import '../../../domain/reader/reader_models.dart';
+import '../../../core/vision/paineis.dart';
 import 'view_math.dart';
 
 /// Ordem de leitura de uma página e os balões cuja posição na ordem é
@@ -319,4 +320,46 @@ List<Rect> ordenarPorQuadros(
     }
   }
   return ordem;
+}
+
+/// Ordem de leitura guiada pelos quadros reais da página ([painel], achados
+/// pelas calhas): lê os quadros na ordem de leitura e, dentro de cada um, os
+/// balões do canto superior de leitura para o resto (agrupando por
+/// proximidade). Balão fora de qualquer quadro vai para o quadro mais
+/// próximo. Todos os balões entram, exatamente uma vez.
+List<Rect> ordenarPorPaineis(
+  List<Rect> caixas, {
+  required bool rtl,
+  required Rect pagina,
+  required Painel painel,
+}) {
+  final folhas = painel.folhasEmOrdem(rtl: rtl);
+  final porFolha = List.generate(folhas.length, (_) => <Rect>[]);
+  double distancia(Rect a, Offset p) {
+    final dx = p.dx < a.left
+        ? a.left - p.dx
+        : (p.dx > a.right ? p.dx - a.right : 0.0);
+    final dy = p.dy < a.top
+        ? a.top - p.dy
+        : (p.dy > a.bottom ? p.dy - a.bottom : 0.0);
+    return Offset(dx, dy).distance;
+  }
+
+  for (final c in caixas) {
+    var melhor = 0;
+    var menor = double.infinity;
+    for (var i = 0; i < folhas.length; i++) {
+      final d = distancia(folhas[i].area, c.center);
+      if (d < menor) {
+        menor = d;
+        melhor = i;
+      }
+    }
+    porFolha[melhor].add(c);
+  }
+  return [
+    for (var i = 0; i < folhas.length; i++)
+      if (porFolha[i].isNotEmpty)
+        ...ordenarPorQuadros(porFolha[i], rtl: rtl, pagina: folhas[i].area),
+  ];
 }
