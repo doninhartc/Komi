@@ -109,7 +109,7 @@ class ReadingPreferencesForm extends ConsumerWidget {
         SwitchListTile(
           title: const Text('Bubble Zoom'),
           subtitle: const Text(
-            'Amplia um balão por vez; toque nas bordas da tela para avançar. '
+            'Destaca os balões na página, com o resto levemente escurecido. '
             'Na 1ª vez, pergunta se pode baixar o modelo (44 MB).',
           ),
           value: settings.bubbleZoomEnabled,
@@ -117,39 +117,11 @@ class ReadingPreferencesForm extends ConsumerWidget {
         ),
         if (settings.bubbleZoomEnabled) ...[
           section(
-            'Bubble Zoom: modo',
-            SegmentedButton<BubbleZoomMode>(
-              segments: [
-                for (final m in BubbleZoomMode.values)
-                  ButtonSegment(value: m, label: Text(m.label)),
-              ],
-              selected: {settings.bubbleZoomMode},
-              onSelectionChanged: (v) =>
-                  save(settings.copyWith(bubbleZoomMode: v.single)),
-            ),
-          ),
-          section(
             'Sensibilidade da detecção (menos balões ↔ mais balões)',
             _TuningSlider(
               inicial:
                   ref.watch(bubbleTuningProvider).value?.sensibilidade ?? 0.5,
               onEnd: (v) => _saveTuning(ref, sensibilidade: v),
-            ),
-          ),
-          section(
-            'Margem do zoom (mais perto ↔ mais folga)',
-            _TuningSlider(
-              inicial: ref.watch(bubbleTuningProvider).value?.margem ?? 0.9,
-              min: 0.7,
-              max: 1.0,
-              onEnd: (v) => _saveTuning(ref, margem: v),
-            ),
-          ),
-          section(
-            'Bubble Zoom: velocidade (lenta a rápida)',
-            Slider(
-              value: settings.bubbleZoomSpeed,
-              onChanged: (v) => save(settings.copyWith(bubbleZoomSpeed: v)),
             ),
           ),
         ],

@@ -5,6 +5,37 @@ import '../application/reader_controller.dart';
 import '../application/view_math.dart';
 import 'page_images.dart';
 
+/// Escurece a página e deixa os baloes claros, com contorno.
+class DestaquePainter extends CustomPainter {
+  const DestaquePainter(this.baloes);
+  final List<Rect> baloes;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.saveLayer(Offset.zero & size, Paint());
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = const Color(0x66000000),
+    );
+    final furo = Paint()..blendMode = BlendMode.clear;
+    final raio = Radius.circular(size.shortestSide * 0.02);
+    for (final b in baloes) {
+      canvas.drawRRect(RRect.fromRectAndRadius(b, raio), furo);
+    }
+    canvas.restore();
+    final borda = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5
+      ..color = Colors.amber;
+    for (final b in baloes) {
+      canvas.drawRRect(RRect.fromRectAndRadius(b, raio), borda);
+    }
+  }
+
+  @override
+  bool shouldRepaint(DestaquePainter old) => old.baloes != baloes;
+}
+
 /// Um spread (uma ou duas páginas) com zoom e posição (RF-007, RF-008).
 class SpreadView extends StatelessWidget {
   const SpreadView({
@@ -101,6 +132,22 @@ class SpreadView extends StatelessWidget {
                 clipBehavior: Clip.none,
                 children: [
                   Positioned.fromRect(rect: geometry.baseRect, child: row),
+                  if (index == controller.spreadIndex)
+                    Positioned.fromRect(
+                      rect: geometry.baseRect,
+                      child: IgnorePointer(
+                        child: ListenableBuilder(
+                          listenable: controller,
+                          builder: (context, _) => controller.destaques.isEmpty
+                              ? const SizedBox.shrink()
+                              : CustomPaint(
+                                  painter: DestaquePainter(
+                                    controller.destaques,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ),
                   if (index == controller.spreadIndex &&
                       controller.cantoAdicao != null)
                     Positioned(

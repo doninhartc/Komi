@@ -42,6 +42,7 @@ class _Rastreador implements ProgressTracker {
 }
 
 void main() {
+  _destaqueTests();
   _tuningTests();
   _corridaTests();
   _autoTests();
@@ -61,6 +62,8 @@ void main() {
         tracker: _Rastreador(),
         settings: const ReaderSettings(bubbleZoomEnabled: true),
         startPage: 0,
+        tuning: () =>
+            const BubbleTuning(avancado: true, avancoAutomatico: true),
         balloons: _Servico(const [
           BubbleBox(100, 100, 300, 200),
           BubbleBox(
@@ -104,6 +107,8 @@ void main() {
         tracker: _Rastreador(),
         settings: const ReaderSettings(bubbleZoomEnabled: true),
         startPage: 0,
+        tuning: () =>
+            const BubbleTuning(avancado: true, avancoAutomatico: true),
         balloons: _Servico(const [
           BubbleBox(100, 100, 300, 200),
           BubbleBox(100, 1500, 300, 1600),
@@ -140,6 +145,7 @@ void _removerTests() {
       tracker: _Rastreador(),
       settings: const ReaderSettings(bubbleZoomEnabled: true),
       startPage: 0,
+      tuning: () => const BubbleTuning(avancado: true, avancoAutomatico: true),
       balloons: servico,
       sizesOf: (p) async => [for (final _ in p) const Size(1000, 2000)],
       filePathOf: (p) => 'p$p',
@@ -212,6 +218,8 @@ void _autoTests() {
           bubbleZoomSpeed: 1,
         ),
         startPage: 0,
+        tuning: () =>
+            const BubbleTuning(avancado: true, avancoAutomatico: true),
         balloons: _Servico(const [
           BubbleBox(100, 100, 300, 200),
           BubbleBox(100, 1500, 300, 1600),
@@ -266,6 +274,7 @@ void _corridaTests() {
       tracker: _Rastreador(),
       settings: const ReaderSettings(bubbleZoomEnabled: true),
       startPage: 0,
+      tuning: () => const BubbleTuning(avancado: true, avancoAutomatico: true),
       balloons: s,
       sizesOf: (p) async => [for (final _ in p) const Size(1000, 2000)],
       filePathOf: (p) => 'p$p',
@@ -305,6 +314,42 @@ void _tuningTests() {
       expect(BubbleTuning.decode('0.25,0.8').margem, 0.8);
       expect(BubbleTuning.decode('lixo').sensibilidade, 0.5);
       expect(BubbleTuning.decode('9,0.1').margem, 0.7); // limitado à faixa
+    },
+  );
+}
+
+void _destaqueTests() {
+  test(
+    'padrão: só destaca os balões, o toque não salta de balão em balão',
+    () async {
+      final c = ReaderController(
+        document: const ReaderDocument(
+          title: 't',
+          pages: [
+            FilePageRef('a', label: 'a'),
+            FilePageRef('b', label: 'b'),
+          ],
+        ),
+        tracker: _Rastreador(),
+        settings: const ReaderSettings(bubbleZoomEnabled: true),
+        startPage: 0,
+        balloons: _Servico(const [BubbleBox(100, 100, 300, 200)]),
+        sizesOf: (p) async => [for (final _ in p) const Size(1000, 2000)],
+        filePathOf: (p) => 'p$p',
+      );
+      c.registerGeometry(
+        0,
+        SpreadGeometry(
+          viewport: const Size(400, 800),
+          content: const Size(400, 800),
+        ),
+      );
+      expect(c.destaques, isEmpty);
+      await c.precarregar();
+      expect(c.destaques, hasLength(1));
+      expect(c.currentTransform.scale, 1.0); // nada de zoom
+      expect(await c.selecionarBalaoEm(const Offset(60, 60)), isFalse);
+      c.dispose();
     },
   );
 }

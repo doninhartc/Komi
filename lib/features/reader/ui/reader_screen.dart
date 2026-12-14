@@ -109,7 +109,7 @@ class _ReaderState extends ConsumerState<_Reader>
       balloons: _balloons,
       sizesOf: _images.sizesOf,
       filePathOf: _images.filePath,
-      margemZoom: () => _tuning.margem,
+      tuning: () => _tuning,
     )..addListener(_onControllerChanged);
     _volume = ref.read(volumeKeyServiceProvider);
     _prefs = ref.read(preferencesRepositoryProvider);
@@ -653,7 +653,7 @@ class _ReaderState extends ConsumerState<_Reader>
                 onLongPressStart: (_) {
                   if (_c.autoAtivo) {
                     _c.pausarAuto();
-                  } else {
+                  } else if (_tuning.avancado) {
                     _onLongPress();
                   }
                 },

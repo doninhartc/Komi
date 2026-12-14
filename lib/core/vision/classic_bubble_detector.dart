@@ -13,7 +13,8 @@ class BubbleBox {
   final int y1;
 
   @override
-  bool operator ==(Object o) => o is BubbleBox && o.x0 == x0 && o.y0 == y0 && o.x1 == x1 && o.y1 == y1;
+  bool operator ==(Object o) =>
+      o is BubbleBox && o.x0 == x0 && o.y0 == y0 && o.x1 == x1 && o.y1 == y1;
 
   @override
   int get hashCode => Object.hash(x0, y0, x1, y1);
@@ -55,13 +56,20 @@ class ClassicBubbleDetector {
     final h = math.max(1, (page.height * scale).round());
     final small = scale == 1.0
         ? page
-        : img.copyResize(page, width: w, height: h, interpolation: img.Interpolation.average);
+        : img.copyResize(
+            page,
+            width: w,
+            height: h,
+            interpolation: img.Interpolation.average,
+          );
 
     final gray = Uint8List(w * h);
     for (var y = 0; y < h; y++) {
       for (var x = 0; x < w; x++) {
         final p = small.getPixel(x, y);
-        gray[y * w + x] = (0.299 * p.r + 0.587 * p.g + 0.114 * p.b).round().clamp(0, 255);
+        gray[y * w + x] = (0.299 * p.r + 0.587 * p.g + 0.114 * p.b)
+            .round()
+            .clamp(0, 255);
       }
     }
 
@@ -84,12 +92,14 @@ class ClassicBubbleDetector {
       if (c.area < minArea || c.area > maxArea) continue;
       if (aspect < minAspect || aspect > maxAspect) continue;
       if (fill < minFill) continue;
-      boxes.add(BubbleBox(
-        (c.x0 / scale).round(),
-        (c.y0 / scale).round(),
-        ((c.x1 + 1) / scale).round(),
-        ((c.y1 + 1) / scale).round(),
-      ));
+      boxes.add(
+        BubbleBox(
+          (c.x0 / scale).round(),
+          (c.y0 / scale).round(),
+          ((c.x1 + 1) / scale).round(),
+          ((c.y1 + 1) / scale).round(),
+        ),
+      );
     }
     return boxes;
   }
@@ -158,11 +168,7 @@ class ClassicBubbleDetector {
 }
 
 class _Component {
-  _Component(int x, int y)
-      : x0 = x,
-        y0 = y,
-        x1 = x,
-        y1 = y;
+  _Component(int x, int y) : x0 = x, y0 = y, x1 = x, y1 = y;
 
   int x0;
   int y0;

@@ -9,6 +9,7 @@ import '../../../domain/reader/spreads.dart';
 import '../../../domain/repositories/progress_tracker.dart';
 import '../../../core/vision/classic_bubble_detector.dart' show BubbleBox;
 import 'balloon_navigation.dart';
+import 'bubble_tuning.dart';
 import 'balloon_service.dart';
 import 'view_math.dart';
 
@@ -25,7 +26,7 @@ class ReaderController extends ChangeNotifier {
     this.balloons,
     this.sizesOf,
     this.filePathOf,
-    this.margemZoom,
+    this.tuning,
   }) : _settings = settings {
     _spreads = buildSpreads(document.pageCount, settings.pageMode);
     _spreadIndex = spreadIndexOf(_spreads, startPage);
@@ -42,8 +43,9 @@ class ReaderController extends ChangeNotifier {
   final Future<List<Size>> Function(List<int> pages)? sizesOf;
   final String? Function(int page)? filePathOf;
 
-  /// Folga ao redor do balão ampliado (0,7 a 1,0; padrão 0,9).
-  final double Function()? margemZoom;
+  /// Ajustes do Bubble Zoom (margem, avanço automático, recursos avançados).
+  final BubbleTuning Function()? tuning;
+  BubbleTuning get _t => tuning?.call() ?? const BubbleTuning();
 
   ReaderSettings _settings;
   late List<List<int>> _spreads;
@@ -149,7 +151,11 @@ class ReaderController extends ChangeNotifier {
   /// Move o foco para o próximo (+1) ou anterior (-1) balão do spread.
   /// Devolve `false` quando a navegação deve virar a página.
   Future<bool> _moverParaBalao(int direcao) async {
-    if (!_settings.bubbleZoomEnabled || balloons == null) return false;
+    // Por padrão o Bubble Zoom só destaca os balões; saltar de balão em balão
+    // é um recurso avançado (BubbleTuning.avancado).
+    if (!_settings.bubbleZoomEnabled || balloons == null || !_t.avancado) {
+      return false;
+    }
     final geometria = currentGeometry;
     if (geometria == null) return false;
     if (!await _garantirQuadros(geometria)) return false;
@@ -166,7 +172,9 @@ class ReaderController extends ChangeNotifier {
         notifyListeners();
         return false;
       }
-      if (_incertas.contains(proximo) && !_resolvidas.contains(proximo)) {
+      if (_t.avancado &&
+          _incertas.contains(proximo) &&
+          !_resolvidas.contains(proximo)) {
         _pausarPorIncerteza(proximo, geometria);
         return true;
       }
@@ -294,6 +302,13 @@ class ReaderController extends ChangeNotifier {
     unawaited(_prefetch());
   }
 
+  /// Balões do spread atual, no espaço do conteúdo, para destacar na página.
+  /// Vazio se o Bubble Zoom está desligado ou a detecção ainda não terminou.
+  List<Rect> get destaques =>
+      _settings.bubbleZoomEnabled && _quadrosSpread == _spreadIndex
+      ? _quadros
+      : const [];
+
   /// Procura os balões do spread atual sem esperar o primeiro toque.
   Future<void> precarregar() => _prefetch();
 
@@ -317,7 +332,9 @@ class ReaderController extends ChangeNotifier {
   /// Modo manual (RF-018): foca o balão sob o toque em [posicaoNaTela].
   /// Devolve `false` se não há balão ali (o toque segue o fluxo normal).
   Future<bool> selecionarBalaoEm(Offset posicaoNaTela) async {
-    if (!_settings.bubbleZoomEnabled || balloons == null) return false;
+    if (!_settings.bubbleZoomEnabled || balloons == null || !_t.avancado) {
+      return false;
+    }
     final geometria = currentGeometry;
     if (geometria == null || !await _garantirQuadros(geometria)) return false;
     final t = currentTransform;
@@ -360,11 +377,7 @@ class ReaderController extends ChangeNotifier {
     if (geometria == null) return false;
     _balaoAtual = indice;
     setTransform(
-      transformaParaCaixa(
-        geometria,
-        quadros[indice],
-        margem: margemZoom?.call() ?? 0.9,
-      ),
+      transformaParaCaixa(geometria, quadros[indice], margem: _t.margem),
     );
     _agendarAvancoAuto(quadros[indice], geometria.content);
     notifyListeners();
@@ -379,8 +392,7 @@ class ReaderController extends ChangeNotifier {
   Size? _autoConteudo;
 
   bool get autoAtivo =>
-      _settings.bubbleZoomEnabled &&
-      _settings.bubbleZoomMode == BubbleZoomMode.auto;
+      _settings.bubbleZoomEnabled && _t.avancado && _t.avancoAutomatico;
 
   /// Verdadeiro enquanto a sequência automática está pausada (RF-019/020).
   bool get autoPausado => _autoPausado;

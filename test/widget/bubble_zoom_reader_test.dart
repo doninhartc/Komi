@@ -11,6 +11,7 @@ import 'package:komi/core/vision/classic_bubble_detector.dart';
 import 'package:komi/data/database/app_database.dart';
 import 'package:komi/data/providers.dart';
 import 'package:komi/data/repositories/drift_comic_repository.dart';
+import 'package:komi/data/repositories/drift_misc_repositories.dart';
 import 'package:komi/data/repositories/drift_settings_repository.dart';
 import 'package:komi/domain/entities/reader_settings.dart';
 import 'package:komi/domain/enums/enums.dart';
@@ -93,6 +94,7 @@ void main() {
     WidgetTester t,
     List<BubbleBox> caixas, {
     BubbleZoomMode modo = BubbleZoomMode.auto,
+    bool avancado = true,
   }) async {
     await t.binding.setSurfaceSize(const Size(400, 800));
     db = createTestDatabase();
@@ -105,6 +107,14 @@ void main() {
     );
     // A tela relê as preferências do banco, então elas precisam estar lá.
     await DriftSettingsRepository(db).save(settings);
+    // Recursos avançados ligados nos testes (o padrão só destaca os balões).
+    await DriftPreferencesRepository(db).set(
+      bubbleTuningPrefKey,
+      BubbleTuning(
+        avancado: avancado,
+        avancoAutomatico: avancado && modo == BubbleZoomMode.auto,
+      ).encode(),
+    );
     final balloons = _Balloons(caixas);
     await t.pumpWidget(
       ProviderScope(
@@ -249,4 +259,20 @@ void main() {
       await fechar(t);
     },
   );
+
+  testWidgets('padrão: balões destacados na página, sem zoom', (t) async {
+    await abrir(t, const [topo, meio], avancado: false);
+    await assentar(t);
+    expect(
+      find
+          .byType(CustomPaint)
+          .evaluate()
+          .any((e) => (e.widget as CustomPaint).painter is DestaquePainter),
+      isTrue,
+    );
+    final antes = matriz(t).getMaxScaleOnAxis();
+    await toque(t, const Offset(380, 780)); // borda: vira página, não amplia
+    expect(matriz(t).getMaxScaleOnAxis(), antes);
+    await fechar(t);
+  });
 }
