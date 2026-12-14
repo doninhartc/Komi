@@ -6,7 +6,7 @@ class BubbleTuning {
     this.margem = 0.9,
     this.avancoAutomatico = false,
     this.avancado = false,
-    this.fatorSalto = 1.3,
+    this.fatorSalto = 2.0,
   });
 
   /// 0–1: mais alta acha mais balões (aceita scores menores).
@@ -23,7 +23,7 @@ class BubbleTuning {
   /// balão por pressão longa.
   final bool avancado;
 
-  /// Quanto cada balão cresce ao saltar da página (1,3 = 30% maior).
+  /// Quanto cada balão cresce ao saltar da página (2,0 = o dobro).
   final double fatorSalto;
 
   /// Score mínimo do modelo: sensibilidade 0,5 = 0,5; 1 = 0,2; 0 = 0,8.

@@ -110,7 +110,7 @@ class ReaderController extends ChangeNotifier {
     _candidatos = const [];
     _quadrosSpread = null;
     _pararAuto();
-    unawaited(_prefetch());
+    unawaited(_prefetch().then((_) => _focarUltimoSePedido()));
     _scheduleProgressSave();
     notifyListeners();
   }
@@ -139,13 +139,27 @@ class ReaderController extends ChangeNotifier {
     if (!isLast) await goToSpread(_spreadIndex + 1);
   }
 
+  /// Ao voltar de página com o Bubble Zoom, chega no último balão dela.
+  bool _irParaUltimoBalao = false;
+
+  Future<void> _focarUltimoSePedido() async {
+    if (!_irParaUltimoBalao || _disposed) return;
+    _irParaUltimoBalao = false;
+    if (_quadrosSpread == _spreadIndex && _quadros.isNotEmpty) {
+      _focarBalao(_quadros.length - 1, _quadros);
+    }
+  }
+
   Future<void> previous() async {
     if (_candidatos.isNotEmpty) {
       _candidatos = const [];
       notifyListeners();
     }
     if (await _moverParaBalao(-1)) return;
-    if (!isFirst) await goToSpread(_spreadIndex - 1);
+    if (!isFirst) {
+      _irParaUltimoBalao = _settings.bubbleZoomEnabled && balloons != null;
+      await goToSpread(_spreadIndex - 1);
+    }
   }
 
   /// Move o foco para o próximo (+1) ou anterior (-1) balão do spread.
@@ -487,7 +501,34 @@ class ReaderController extends ChangeNotifier {
           ): c,
       };
       final naPagina = porRect.keys.toList();
-      final ordem = ordenarLeituraComIncerteza(naPagina, rtl: rtl);
+      // Padrão: vizinho mais próximo. O modo avançado mantém linha a linha, que
+      // permite detectar a ordem incerta.
+      var esquerda = 0.0;
+      for (var j = 0; j < i; j++) {
+        esquerda +=
+            tamanhosPaginas[j].width /
+            tamanhosPaginas[j].height *
+            conteudo.height;
+      }
+      final larguraPagina =
+          tamanhosPaginas[i].width /
+          tamanhosPaginas[i].height *
+          conteudo.height;
+      final ordem = _t.avancado
+          ? ordenarLeituraComIncerteza(naPagina, rtl: rtl)
+          : OrdemLeitura(
+              ordenarPorProximidade(
+                naPagina,
+                rtl: rtl,
+                pagina: Rect.fromLTWH(
+                  esquerda,
+                  0,
+                  larguraPagina,
+                  conteudo.height,
+                ),
+              ),
+              const {},
+            );
       incertas.addAll([for (final k in ordem.incertas) quadros.length + k]);
       quadros.addAll(ordem.ordem);
       origens.addAll([

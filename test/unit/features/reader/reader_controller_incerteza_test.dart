@@ -42,6 +42,7 @@ class _Rastreador implements ProgressTracker {
 }
 
 void main() {
+  _voltarTests();
   _destaqueTests();
   _tuningTests();
   _corridaTests();
@@ -366,4 +367,41 @@ void _destaqueTests() {
       c.dispose();
     },
   );
+}
+
+void _voltarTests() {
+  test('voltar de página chega no último balão dela', () async {
+    final c = ReaderController(
+      document: const ReaderDocument(
+        title: 't',
+        pages: [
+          FilePageRef('a', label: 'a'),
+          FilePageRef('b', label: 'b'),
+        ],
+      ),
+      tracker: _Rastreador(),
+      settings: const ReaderSettings(bubbleZoomEnabled: true),
+      startPage: 1,
+      // Mesmos 2 balões nas duas páginas; ordem por proximidade: topo, depois baixo.
+      balloons: _Servico(const [
+        BubbleBox(100, 100, 300, 200),
+        BubbleBox(100, 1500, 300, 1600),
+      ]),
+      sizesOf: (p) async => [for (final _ in p) const Size(1000, 2000)],
+      filePathOf: (p) => 'p$p',
+    );
+    final g = SpreadGeometry(
+      viewport: const Size(400, 800),
+      content: const Size(400, 800),
+    );
+    c.registerGeometry(0, g);
+    c.registerGeometry(1, g);
+    await c.previous(); // sem balão em foco: pede a página anterior
+    c.onPageChanged(0);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    final r = c.balaoSaltando;
+    expect(r, isNotNull);
+    expect(r!.top, greaterThan(500)); // o de baixo (último na ordem)
+    c.dispose();
+  });
 }

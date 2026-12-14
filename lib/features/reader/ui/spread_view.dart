@@ -7,7 +7,7 @@ import '../application/view_math.dart';
 import 'page_images.dart';
 
 /// Balão "saltando" da página: recorte do próprio spread, ampliado em torno do
-/// centro do balão, com sombra e contorno. Reaproveita [row] (mesmas imagens,
+/// centro do balão, com sombra. Reaproveita [row] (mesmas imagens,
 /// já em cache), só desenhado maior e recortado.
 class _BalaoSaltando extends StatelessWidget {
   const _BalaoSaltando({
@@ -37,10 +37,6 @@ class _BalaoSaltando extends StatelessWidget {
               offset: Offset(0, 4),
             ),
           ],
-        ),
-        foregroundDecoration: BoxDecoration(
-          borderRadius: raio,
-          border: Border.all(color: Colors.amber, width: 2.5),
         ),
         child: ClipRRect(
           borderRadius: raio,

@@ -174,3 +174,28 @@ Rect balaoSaltando(Rect r, List<Rect> outros, double fator, Rect limite) {
   }
   return r;
 }
+
+/// Ordem de leitura por proximidade (como se lê quadrinho, não como livro):
+/// começa pelo balão mais próximo do canto superior de leitura de [pagina]
+/// (esquerdo em LTR, direito em RTL) e segue sempre para o balão mais
+/// próximo ainda não visitado.
+List<Rect> ordenarPorProximidade(
+  List<Rect> caixas, {
+  required bool rtl,
+  required Rect pagina,
+}) {
+  final restantes = [...caixas];
+  final ordem = <Rect>[];
+  var ponto = rtl ? pagina.topRight : pagina.topLeft;
+  while (restantes.isNotEmpty) {
+    restantes.sort(
+      (a, b) => (a.center - ponto).distanceSquared.compareTo(
+        (b.center - ponto).distanceSquared,
+      ),
+    );
+    final proximo = restantes.removeAt(0);
+    ordem.add(proximo);
+    ponto = proximo.center;
+  }
+  return ordem;
+}

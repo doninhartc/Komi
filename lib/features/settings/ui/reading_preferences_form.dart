@@ -127,9 +127,9 @@ class ReadingPreferencesForm extends ConsumerWidget {
           section(
             'Tamanho do balão que salta (mais perto do original ↔ maior)',
             _TuningSlider(
-              inicial: ref.watch(bubbleTuningProvider).value?.fatorSalto ?? 1.3,
+              inicial: ref.watch(bubbleTuningProvider).value?.fatorSalto ?? 2.0,
               min: 1.1,
-              max: 1.6,
+              max: 2.5,
               onEnd: (v) => _saveTuning(ref, fatorSalto: v),
             ),
           ),

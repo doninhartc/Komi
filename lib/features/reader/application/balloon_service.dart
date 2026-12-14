@@ -3,6 +3,8 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
+
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 
@@ -178,13 +180,25 @@ class BalloonService {
         if (pagina == null) return null;
         return (prepararEntrada(pagina), pagina.width, pagina.height);
       });
-      if (preparada == null) return null;
-      return await detector.detectarPreparado(
+      if (preparada == null) {
+        if (kDebugMode) debugPrint('BZ imagem ilegível: $caminhoArquivo');
+        return null;
+      }
+      final sw = Stopwatch()..start();
+      final r = await detector.detectarPreparado(
         preparada.$1,
         preparada.$2,
         preparada.$3,
       );
-    } catch (_) {
+      if (kDebugMode) {
+        final n = filtrarBaloes(r, limiarScore: limiarScore()).length;
+        debugPrint(
+          'BZ detectou $n balões (${r.length} brutas) em ${sw.elapsedMilliseconds} ms: $caminhoArquivo',
+        );
+      }
+      return r;
+    } catch (e) {
+      if (kDebugMode) debugPrint('BZ falhou em $caminhoArquivo: $e');
       return null;
     }
   }

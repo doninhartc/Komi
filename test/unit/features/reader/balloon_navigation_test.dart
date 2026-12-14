@@ -6,6 +6,7 @@ import 'package:komi/features/reader/application/balloon_navigation.dart';
 import 'package:komi/features/reader/application/view_math.dart';
 
 void main() {
+  _proximidadeTests();
   _saltoTests();
   _incertezaTests();
   _pontoTests();
@@ -171,5 +172,29 @@ void _saltoTests() {
       );
       expect(g.overlaps(vizinho.inflate(2)), isFalse);
     });
+  });
+}
+
+void _proximidadeTests() {
+  const pagina = Rect.fromLTWH(0, 0, 400, 800);
+  test('segue o vizinho mais próximo, não a linha inteira', () {
+    // Coluna da esquerda desce e só depois vai para a direita (jeito de quadrinho).
+    const a = Rect.fromLTWH(10, 10, 60, 40); // topo esquerda
+    const b = Rect.fromLTWH(300, 20, 60, 40); // topo direita (mesma linha de a)
+    const c = Rect.fromLTWH(10, 120, 60, 40); // logo abaixo de a
+    const d = Rect.fromLTWH(300, 130, 60, 40); // logo abaixo de b
+    expect(ordenarPorProximidade([b, d, c, a], rtl: false, pagina: pagina), [
+      a,
+      c,
+      d,
+      b,
+    ]);
+    // Em livro (por linha) seria a, b, c, d.
+    expect(ordenarLeitura([a, b, c, d], rtl: false), [a, b, c, d]);
+  });
+  test('RTL começa pelo canto superior direito', () {
+    const a = Rect.fromLTWH(10, 10, 60, 40);
+    const b = Rect.fromLTWH(300, 20, 60, 40);
+    expect(ordenarPorProximidade([a, b], rtl: true, pagina: pagina).first, b);
   });
 }
