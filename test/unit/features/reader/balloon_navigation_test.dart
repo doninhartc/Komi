@@ -6,6 +6,7 @@ import 'package:komi/features/reader/application/balloon_navigation.dart';
 import 'package:komi/features/reader/application/view_math.dart';
 
 void main() {
+  _saltoTests();
   _incertezaTests();
   _pontoTests();
   group('ordenarLeitura', () {
@@ -134,5 +135,41 @@ void _pontoTests() {
       ),
       isNull,
     );
+  });
+}
+
+void _saltoTests() {
+  group('balaoSaltando', () {
+    const limite = Rect.fromLTWH(0, 0, 400, 800);
+    test('cresce 30% em torno do centro', () {
+      final g = balaoSaltando(
+        const Rect.fromLTWH(100, 100, 100, 50),
+        const [],
+        1.3,
+        limite,
+      );
+      expect(g.width, closeTo(130, 1e-6));
+      expect(g.center, const Offset(150, 125));
+    });
+    test('encosta na borda da página em vez de sair', () {
+      final g = balaoSaltando(
+        const Rect.fromLTWH(0, 0, 100, 50),
+        const [],
+        1.3,
+        limite,
+      );
+      expect(g.left, 0);
+      expect(g.top, 0);
+    });
+    test('não cobre o balão vizinho: cresce menos ou nada', () {
+      const vizinho = Rect.fromLTWH(105, 100, 100, 50); // quase encostado
+      final g = balaoSaltando(
+        const Rect.fromLTWH(0, 100, 100, 50),
+        const [vizinho],
+        1.3,
+        limite,
+      );
+      expect(g.overlaps(vizinho.inflate(2)), isFalse);
+    });
   });
 }

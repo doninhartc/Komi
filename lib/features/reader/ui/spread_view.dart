@@ -1,39 +1,65 @@
 import 'package:flutter/material.dart';
 
 import '../../../domain/reader/reader_models.dart';
+import '../application/balloon_navigation.dart';
 import '../application/reader_controller.dart';
 import '../application/view_math.dart';
 import 'page_images.dart';
 
-/// Escurece a página e deixa os baloes claros, com contorno.
-class DestaquePainter extends CustomPainter {
-  const DestaquePainter(this.baloes);
-  final List<Rect> baloes;
+/// Balão "saltando" da página: recorte do próprio spread, ampliado em torno do
+/// centro do balão, com sombra e contorno. Reaproveita [row] (mesmas imagens,
+/// já em cache), só desenhado maior e recortado.
+class _BalaoSaltando extends StatelessWidget {
+  const _BalaoSaltando({
+    required this.original,
+    required this.grande,
+    required this.row,
+  });
+  final Rect original;
+  final Rect grande;
+  final Widget row;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    canvas.saveLayer(Offset.zero & size, Paint());
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()..color = const Color(0x66000000),
+  Widget build(BuildContext context) {
+    final escala = grande.width / original.width;
+    final tx = grande.width / 2 - original.center.dx * escala;
+    final ty = grande.height / 2 - original.center.dy * escala;
+    final raio = BorderRadius.circular(10);
+    return Positioned.fromRect(
+      rect: grande,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: raio,
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x99000000),
+              blurRadius: 12,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        foregroundDecoration: BoxDecoration(
+          borderRadius: raio,
+          border: Border.all(color: Colors.amber, width: 2.5),
+        ),
+        child: ClipRRect(
+          borderRadius: raio,
+          child: OverflowBox(
+            alignment: Alignment.topLeft,
+            minWidth: 0,
+            minHeight: 0,
+            maxWidth: double.infinity,
+            maxHeight: double.infinity,
+            child: Transform(
+              transform: Matrix4.translationValues(tx, ty, 0)
+                ..scale(escala, escala, 1),
+              child: row,
+            ),
+          ),
+        ),
+      ),
     );
-    final furo = Paint()..blendMode = BlendMode.clear;
-    final raio = Radius.circular(size.shortestSide * 0.02);
-    for (final b in baloes) {
-      canvas.drawRRect(RRect.fromRectAndRadius(b, raio), furo);
-    }
-    canvas.restore();
-    final borda = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5
-      ..color = Colors.amber;
-    for (final b in baloes) {
-      canvas.drawRRect(RRect.fromRectAndRadius(b, raio), borda);
-    }
   }
-
-  @override
-  bool shouldRepaint(DestaquePainter old) => old.baloes != baloes;
 }
 
 /// Um spread (uma ou duas páginas) com zoom e posição (RF-007, RF-008).
@@ -140,11 +166,7 @@ class SpreadView extends StatelessWidget {
                           listenable: controller,
                           builder: (context, _) => controller.destaques.isEmpty
                               ? const SizedBox.shrink()
-                              : CustomPaint(
-                                  painter: DestaquePainter(
-                                    controller.destaques,
-                                  ),
-                                ),
+                              : _saltos(controller, content, row),
                         ),
                       ),
                     ),
@@ -235,5 +257,32 @@ class _BrokenPage extends StatelessWidget {
         ],
       ),
     ),
+  );
+}
+
+/// Página levemente escurecida com cada balão saltando dela (Bubble Zoom).
+Widget _saltos(ReaderController controller, Size content, Widget row) {
+  final rects = controller.destaques;
+  final limite = Offset.zero & content;
+  return Stack(
+    key: const ValueKey('baloes-saltando'),
+    clipBehavior: Clip.none,
+    children: [
+      const Positioned.fill(child: ColoredBox(color: Color(0x44000000))),
+      for (final (i, r) in rects.indexed)
+        _BalaoSaltando(
+          original: r,
+          grande: balaoSaltando(
+            r,
+            [
+              for (final (j, o) in rects.indexed)
+                if (j != i) o,
+            ],
+            controller.fatorSalto,
+            limite,
+          ),
+          row: row,
+        ),
+    ],
   );
 }

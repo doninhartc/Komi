@@ -309,6 +309,9 @@ class ReaderController extends ChangeNotifier {
       ? _quadros
       : const [];
 
+  /// Quanto cada balão cresce ao saltar da página (1,3 = 30%).
+  double get fatorSalto => _t.fatorSalto;
+
   /// Procura os balões do spread atual sem esperar o primeiro toque.
   Future<void> precarregar() => _prefetch();
 

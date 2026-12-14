@@ -124,22 +124,39 @@ class ReadingPreferencesForm extends ConsumerWidget {
               onEnd: (v) => _saveTuning(ref, sensibilidade: v),
             ),
           ),
+          section(
+            'Tamanho do salto do balão (mais perto do original ↔ maior)',
+            _TuningSlider(
+              inicial: ref.watch(bubbleTuningProvider).value?.fatorSalto ?? 1.3,
+              min: 1.1,
+              max: 1.6,
+              onEnd: (v) => _saveTuning(ref, fatorSalto: v),
+            ),
+          ),
         ],
       ],
     );
   }
 }
 
-void _saveTuning(WidgetRef ref, {double? sensibilidade, double? margem}) {
+void _saveTuning(
+  WidgetRef ref, {
+  double? sensibilidade,
+  double? margem,
+  double? fatorSalto,
+}) {
   final atual = ref.read(bubbleTuningProvider).value ?? const BubbleTuning();
   ref
       .read(preferencesRepositoryProvider)
       .set(
         bubbleTuningPrefKey,
-        BubbleTuning(
-          sensibilidade: sensibilidade ?? atual.sensibilidade,
-          margem: margem ?? atual.margem,
-        ).encode(),
+        atual
+            .copyWith(
+              sensibilidade: sensibilidade,
+              margem: margem,
+              fatorSalto: fatorSalto,
+            )
+            .encode(),
       );
 }
 

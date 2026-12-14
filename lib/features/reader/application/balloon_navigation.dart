@@ -143,3 +143,34 @@ Duration tempoDePermanencia(double velocidade, Rect caixa, Size conteudo) {
   final extra = 0.6 * (fracao / 0.2).clamp(0.0, 1.0);
   return Duration(milliseconds: (base * (1 + extra) * 1000).round());
 }
+
+/// Retângulo do balão "saltando" da página: [r] crescido [fator] vezes em
+/// torno do centro, sem cobrir os outros balões ([outros]) e sem sair de
+/// [limite]. Se não houver espaço, cresce só até onde cabe (mínimo 1,05;
+/// abaixo disso devolve o próprio [r]).
+Rect balaoSaltando(Rect r, List<Rect> outros, double fator, Rect limite) {
+  Rect cresce(double f) {
+    final w = r.width * f, h = r.height * f;
+    var b = Rect.fromCenter(center: r.center, width: w, height: h);
+    // Encosta dentro do limite deslocando em vez de cortar.
+    final dx = b.left < limite.left
+        ? limite.left - b.left
+        : (b.right > limite.right ? limite.right - b.right : 0.0);
+    final dy = b.top < limite.top
+        ? limite.top - b.top
+        : (b.bottom > limite.bottom ? limite.bottom - b.bottom : 0.0);
+    return b.shift(Offset(dx, dy));
+  }
+
+  bool livre(Rect b) => outros.every((o) => !b.overlaps(o.inflate(2)));
+  for (var f = fator; f >= 1.05; f -= 0.05) {
+    final b = cresce(f);
+    final dentro =
+        b.left >= limite.left - 0.01 &&
+        b.top >= limite.top - 0.01 &&
+        b.right <= limite.right + 0.01 &&
+        b.bottom <= limite.bottom + 0.01;
+    if (dentro && livre(b)) return b;
+  }
+  return r;
+}

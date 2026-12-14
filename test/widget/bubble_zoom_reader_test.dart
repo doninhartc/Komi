@@ -156,6 +156,13 @@ void main() {
 
   // O Transform do zoom é o de maior escala entre os do SpreadView.
   Matrix4 matriz(WidgetTester t) {
+    final saltos = find
+        .descendant(
+          of: find.byKey(const ValueKey('baloes-saltando')),
+          matching: find.byType(Transform),
+        )
+        .evaluate()
+        .toSet();
     final todos = [
       for (final e
           in find
@@ -164,7 +171,7 @@ void main() {
                 matching: find.byType(Transform),
               )
               .evaluate())
-        (e.widget as Transform).transform,
+        if (!saltos.contains(e)) (e.widget as Transform).transform,
     ];
     todos.sort(
       (a, b) => b.getMaxScaleOnAxis().compareTo(a.getMaxScaleOnAxis()),
@@ -260,15 +267,19 @@ void main() {
     },
   );
 
-  testWidgets('padrão: balões destacados na página, sem zoom', (t) async {
+  testWidgets('padrão: cada balão salta da página, sem zoom na página', (
+    t,
+  ) async {
     await abrir(t, const [topo, meio], avancado: false);
     await assentar(t);
+    expect(find.byKey(const ValueKey('baloes-saltando')), findsOneWidget);
+    // Um recorte ampliado por balão (2 balões detectados).
     expect(
-      find
-          .byType(CustomPaint)
-          .evaluate()
-          .any((e) => (e.widget as CustomPaint).painter is DestaquePainter),
-      isTrue,
+      find.descendant(
+        of: find.byKey(const ValueKey('baloes-saltando')),
+        matching: find.byType(ClipRRect),
+      ),
+      findsNWidgets(2),
     );
     final antes = matriz(t).getMaxScaleOnAxis();
     await toque(t, const Offset(380, 780)); // borda: vira página, não amplia
