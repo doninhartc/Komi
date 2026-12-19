@@ -21,6 +21,12 @@ class SettingsScreen extends StatelessWidget {
             onTap: () => context.push(Routes.readingSettings),
           ),
           ListTile(
+            leading: const Icon(Icons.account_circle_outlined),
+            title: const Text('Conta Google'),
+            subtitle: const Text('Opcional: guarda seu progresso no Drive'),
+            onTap: () => context.push(Routes.account),
+          ),
+          ListTile(
             leading: const Icon(Icons.folder_outlined),
             title: const Text('Pastas da biblioteca'),
             subtitle: const Text('Onde estão seus quadrinhos'),

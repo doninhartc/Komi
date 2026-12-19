@@ -88,7 +88,8 @@ class Account extends Table {
   TextColumn get displayName => text().nullable()();
   TextColumn get scopes => text().withDefault(const Constant(''))();
   BoolColumn get syncEnabled => boolean().withDefault(const Constant(false))();
-  DateTimeColumn get connectedAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get connectedAt =>
+      dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get lastSyncAt => dateTime().nullable()();
 
   @override
@@ -98,11 +99,8 @@ class Account extends Table {
 /// Vínculo entre uma obra e o arquivo do Drive de onde veio.
 @DataClassName('DriveLinkRow')
 class DriveLinks extends Table {
-  IntColumn get comicId => integer().references(
-    Comics,
-    #id,
-    onDelete: KeyAction.cascade,
-  )();
+  IntColumn get comicId =>
+      integer().references(Comics, #id, onDelete: KeyAction.cascade)();
   TextColumn get driveFileId => text()();
   TextColumn get md5Checksum => text().nullable()();
   DateTimeColumn get modifiedTime => dateTime().nullable()();

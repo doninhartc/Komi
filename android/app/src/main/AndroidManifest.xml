@@ -11,6 +11,9 @@
         android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="ScopedStorage" />
 
+    <!-- Conta Google e sincronização opcional. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:label="${appLabel}"
         android:requestLegacyExternalStorage="true"
