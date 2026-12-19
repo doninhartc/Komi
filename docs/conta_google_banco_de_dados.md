@@ -149,7 +149,14 @@ Migração aditiva, sem apagar dados, seguindo o fluxo do `README.md` (`make-mig
 | Conflito com a especificação (RF-033 diz "sem sincronização de progresso na v1") | Incoerência | Atualizar `Requisitos.md` (RF-033 → opcional na Fase 6) |
 | Código de login "perdido" fora do GitHub | Retrabalho | Commitar o que existe localmente antes de começar |
 
-## 9. Decisões para o Leonardo
+## 9. Decisões do Leonardo (confirmadas em 19/12)
+
+1. **Drive:** ler os quadrinhos pelo **seletor de arquivos do Android** (opção B). Sem `drive.readonly`; o escopo da conta fica em `drive.appdata` + perfil. A navegação própria (opção A) fica fora por ora.
+2. **Sincronização:** **opcional (opt-in)**, só liga se o usuário ativar.
+3. **Escopo da sincronização:** tudo do §2, exceto recortes.
+4. **Especificação:** atualizar o RF-033 para "sincronização opcional" (Etapa 6 do plano).
+
+Perguntas originais, para referência:
 
 1. **Como ler os quadrinhos que já estão no Drive?** A (navegar no app, `drive.readonly`, modo Teste) ou B (seletor do Android, sem escopo). *Recomendo B para começar.*
 2. **Sincronizar por padrão ou só se a pessoa pedir?** *Recomendo opt-in* (privacidade e LGPD).
@@ -164,7 +171,7 @@ Cada etapa entrega algo testável sozinho e é pequena.
 2. **Esquema v3.** `sync_id`, tombstones, `account`, `drive_links`, `sync_state` + testes de migração. Aceite: banco v2 real migra sem perda.
 3. **Exportar/importar pacote JSON (backup local).** Serializador/mesclador puro em Dart, com testes unitários (casos de conflito, progresso, tombstone). Entrega o backup do §10 sem nuvem.
 4. **Sincronização via `appDataFolder`.** Arquivo por aparelho, gatilhos de abrir/fechar leitor/botão, assistente de primeira vez, "apagar da nuvem". Aceite: dois emuladores sincronizam progresso e favoritos.
-5. **Drive como origem.** Opção B (SAF) primeiro; depois, se decidido, navegação no app (A) com `drive_links`, download em cache e leitura sem modificar o Drive.
+5. **Drive como origem.** Seletor de arquivos do Android (decidido); `drive_links` guarda o ID do arquivo quando o provedor o expõe. Navegação no app (A) fica como evolução futura, só se for pedida.
 6. **Acabamento.** Estados de erro/token expirado, política de privacidade, textos, atualizar `Requisitos.md`/`README.md`.
 
 Etapas 2 e 3 podem andar em paralelo à 1 e não dependem da conta. Testes de todas as etapas rodam no PC (unitários e emulador), sem aparelho físico.
