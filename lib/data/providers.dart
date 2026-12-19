@@ -2,7 +2,11 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:http/http.dart' as http;
+
 import '../core/google/google_auth.dart';
+import 'sync/drive_app_data.dart';
+import 'sync/sync_service.dart';
 import 'repositories/drift_account_repository.dart';
 
 import 'package:path/path.dart' as p;
@@ -179,4 +183,12 @@ final accountRepositoryProvider = Provider<DriftAccountRepository>(
 
 final accountProvider = StreamProvider<AccountRow?>(
   (ref) => ref.watch(accountRepositoryProvider).watch(),
+);
+
+final syncServiceProvider = Provider<SyncService>(
+  (ref) => SyncService(
+    ref.watch(appDatabaseProvider),
+    DriveAppData(http.Client(), ref.watch(googleAuthProvider).driveToken),
+    ref.watch(preferencesRepositoryProvider),
+  ),
 );

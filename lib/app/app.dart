@@ -27,6 +27,16 @@ class _KomiAppState extends ConsumerState<KomiApp> {
     super.initState();
     _reopenReader();
     unawaited(_autoScan());
+    unawaited(_autoSync());
+  }
+
+  /// Sincroniza ao abrir, só se a pessoa ligou a sincronização. Falha de rede
+  /// ou de autorização nunca atrapalha a leitura.
+  Future<void> _autoSync() async {
+    try {
+      final acc = await ref.read(accountRepositoryProvider).watch().first;
+      if (acc?.syncEnabled == true) await ref.read(syncServiceProvider).run();
+    } catch (_) {}
   }
 
   /// Se o Android encerrou o app com o leitor aberto, volta direto para a

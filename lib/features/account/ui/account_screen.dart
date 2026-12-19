@@ -26,7 +26,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       // Cancelar o seletor de contas também cai aqui; não é um erro para mostrar.
       final cancelled = e.toString().toLowerCase().contains('cancel');
       if (mounted && !cancelled) {
-        setState(() => _error = 'Não foi possível entrar com o Google.');
+        setState(
+          () => _error = 'Não foi possível concluir. Verifique a conexão.',
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -73,6 +75,42 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               value: account.syncEnabled,
               onChanged: (v) => repo.setSyncEnabled(v),
             ),
+            if (account.syncEnabled) ...[
+              FilledButton.icon(
+                onPressed: _busy
+                    ? null
+                    : () => _run(() async {
+                        final n = await ref.read(syncServiceProvider).run();
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                n == 0
+                                    ? 'Sincronizado. Nenhum outro aparelho ainda.'
+                                    : 'Sincronizado com $n aparelho(s).',
+                              ),
+                            ),
+                          );
+                        }
+                      }),
+                icon: const Icon(Icons.sync),
+                label: const Text('Sincronizar agora'),
+              ),
+              if (account.lastSyncAt != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    'Última vez: ${account.lastSyncAt!.toLocal().toString().substring(0, 16)}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              TextButton(
+                onPressed: _busy
+                    ? null
+                    : () => _run(ref.read(syncServiceProvider).deleteCloudData),
+                child: const Text('Apagar meus dados da nuvem'),
+              ),
+            ],
             const SizedBox(height: 16),
             OutlinedButton(
               onPressed: _busy
