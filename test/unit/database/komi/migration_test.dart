@@ -8,6 +8,7 @@ import 'package:komi/data/database/app_database.dart';
 
 import 'generated/schema.dart';
 import 'generated/schema_v1.dart' as v1;
+import 'generated/schema_v2.dart' as v2;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -69,6 +70,24 @@ void main() {
         .into(db.appPreferences)
         .insert(AppPreferencesCompanion.insert(key: 'k', value: 'v'));
     expect(await db.select(db.appPreferences).get(), hasLength(1));
+    await db.close();
+  });
+
+  test('v2 → v3 dá sync_id único às obras e preserva os dados', () async {
+    final schema = await verifier.schemaAt(2);
+    final old = v2.DatabaseAtV2(schema.newConnection());
+    await old.customStatement(
+      'INSERT INTO comics (title, source_type, source_path, source_identifier) '
+      "VALUES ('A', 'localCbz', '/a.cbz', 'l:a'), ('B', 'localCbz', '/b.cbz', 'l:b')",
+    );
+    await old.close();
+
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 3);
+    final comics = await db.select(db.comics).get();
+    expect(comics.map((c) => c.title), ['A', 'B']);
+    expect(comics.map((c) => c.syncId?.length), [32, 32]);
+    expect({for (final c in comics) c.syncId}, hasLength(2));
     await db.close();
   });
 }

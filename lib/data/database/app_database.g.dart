@@ -383,6 +383,16 @@ class $SeriesTableTable extends SeriesTable
       'PRIMARY KEY AUTOINCREMENT',
     ),
   );
+  static const VerificationMeta _syncIdMeta = const VerificationMeta('syncId');
+  @override
+  late final GeneratedColumn<String> syncId = GeneratedColumn<String>(
+    'sync_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: newSyncId,
+  );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
@@ -405,7 +415,7 @@ class $SeriesTableTable extends SeriesTable
     requiredDuringInsert: false,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, name, description];
+  List<GeneratedColumn> get $columns => [id, syncId, name, description];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -420,6 +430,12 @@ class $SeriesTableTable extends SeriesTable
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('sync_id')) {
+      context.handle(
+        _syncIdMeta,
+        syncId.isAcceptableOrUnknown(data['sync_id']!, _syncIdMeta),
+      );
     }
     if (data.containsKey('name')) {
       context.handle(
@@ -451,6 +467,10 @@ class $SeriesTableTable extends SeriesTable
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       )!,
+      syncId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_id'],
+      ),
       name: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}name'],
@@ -470,13 +490,22 @@ class $SeriesTableTable extends SeriesTable
 
 class SeriesRow extends DataClass implements Insertable<SeriesRow> {
   final int id;
+  final String? syncId;
   final String name;
   final String? description;
-  const SeriesRow({required this.id, required this.name, this.description});
+  const SeriesRow({
+    required this.id,
+    this.syncId,
+    required this.name,
+    this.description,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
+    if (!nullToAbsent || syncId != null) {
+      map['sync_id'] = Variable<String>(syncId);
+    }
     map['name'] = Variable<String>(name);
     if (!nullToAbsent || description != null) {
       map['description'] = Variable<String>(description);
@@ -487,6 +516,9 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
   SeriesTableCompanion toCompanion(bool nullToAbsent) {
     return SeriesTableCompanion(
       id: Value(id),
+      syncId: syncId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncId),
       name: Value(name),
       description: description == null && nullToAbsent
           ? const Value.absent()
@@ -501,6 +533,7 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SeriesRow(
       id: serializer.fromJson<int>(json['id']),
+      syncId: serializer.fromJson<String?>(json['syncId']),
       name: serializer.fromJson<String>(json['name']),
       description: serializer.fromJson<String?>(json['description']),
     );
@@ -510,6 +543,7 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
+      'syncId': serializer.toJson<String?>(syncId),
       'name': serializer.toJson<String>(name),
       'description': serializer.toJson<String?>(description),
     };
@@ -517,16 +551,19 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
 
   SeriesRow copyWith({
     int? id,
+    Value<String?> syncId = const Value.absent(),
     String? name,
     Value<String?> description = const Value.absent(),
   }) => SeriesRow(
     id: id ?? this.id,
+    syncId: syncId.present ? syncId.value : this.syncId,
     name: name ?? this.name,
     description: description.present ? description.value : this.description,
   );
   SeriesRow copyWithCompanion(SeriesTableCompanion data) {
     return SeriesRow(
       id: data.id.present ? data.id.value : this.id,
+      syncId: data.syncId.present ? data.syncId.value : this.syncId,
       name: data.name.present ? data.name.value : this.name,
       description: data.description.present
           ? data.description.value
@@ -538,6 +575,7 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
   String toString() {
     return (StringBuffer('SeriesRow(')
           ..write('id: $id, ')
+          ..write('syncId: $syncId, ')
           ..write('name: $name, ')
           ..write('description: $description')
           ..write(')'))
@@ -545,37 +583,43 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
   }
 
   @override
-  int get hashCode => Object.hash(id, name, description);
+  int get hashCode => Object.hash(id, syncId, name, description);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SeriesRow &&
           other.id == this.id &&
+          other.syncId == this.syncId &&
           other.name == this.name &&
           other.description == this.description);
 }
 
 class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
   final Value<int> id;
+  final Value<String?> syncId;
   final Value<String> name;
   final Value<String?> description;
   const SeriesTableCompanion({
     this.id = const Value.absent(),
+    this.syncId = const Value.absent(),
     this.name = const Value.absent(),
     this.description = const Value.absent(),
   });
   SeriesTableCompanion.insert({
     this.id = const Value.absent(),
+    this.syncId = const Value.absent(),
     required String name,
     this.description = const Value.absent(),
   }) : name = Value(name);
   static Insertable<SeriesRow> custom({
     Expression<int>? id,
+    Expression<String>? syncId,
     Expression<String>? name,
     Expression<String>? description,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (syncId != null) 'sync_id': syncId,
       if (name != null) 'name': name,
       if (description != null) 'description': description,
     });
@@ -583,11 +627,13 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
 
   SeriesTableCompanion copyWith({
     Value<int>? id,
+    Value<String?>? syncId,
     Value<String>? name,
     Value<String?>? description,
   }) {
     return SeriesTableCompanion(
       id: id ?? this.id,
+      syncId: syncId ?? this.syncId,
       name: name ?? this.name,
       description: description ?? this.description,
     );
@@ -598,6 +644,9 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<int>(id.value);
+    }
+    if (syncId.present) {
+      map['sync_id'] = Variable<String>(syncId.value);
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
@@ -612,6 +661,7 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
   String toString() {
     return (StringBuffer('SeriesTableCompanion(')
           ..write('id: $id, ')
+          ..write('syncId: $syncId, ')
           ..write('name: $name, ')
           ..write('description: $description')
           ..write(')'))
@@ -636,6 +686,16 @@ class $ComicsTable extends Comics with TableInfo<$ComicsTable, ComicRow> {
     defaultConstraints: GeneratedColumn.constraintIsAlways(
       'PRIMARY KEY AUTOINCREMENT',
     ),
+  );
+  static const VerificationMeta _syncIdMeta = const VerificationMeta('syncId');
+  @override
+  late final GeneratedColumn<String> syncId = GeneratedColumn<String>(
+    'sync_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: newSyncId,
   );
   static const VerificationMeta _titleMeta = const VerificationMeta('title');
   @override
@@ -898,6 +958,7 @@ class $ComicsTable extends Comics with TableInfo<$ComicsTable, ComicRow> {
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    syncId,
     title,
     originalTitle,
     description,
@@ -935,6 +996,12 @@ class $ComicsTable extends Comics with TableInfo<$ComicsTable, ComicRow> {
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('sync_id')) {
+      context.handle(
+        _syncIdMeta,
+        syncId.isAcceptableOrUnknown(data['sync_id']!, _syncIdMeta),
+      );
     }
     if (data.containsKey('title')) {
       context.handle(
@@ -1108,6 +1175,10 @@ class $ComicsTable extends Comics with TableInfo<$ComicsTable, ComicRow> {
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       )!,
+      syncId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_id'],
+      ),
       title: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}title'],
@@ -1212,6 +1283,9 @@ class $ComicsTable extends Comics with TableInfo<$ComicsTable, ComicRow> {
 
 class ComicRow extends DataClass implements Insertable<ComicRow> {
   final int id;
+
+  /// Identificador estável entre aparelhos (sincronização opcional).
+  final String? syncId;
   final String title;
   final String? originalTitle;
   final String? description;
@@ -1244,6 +1318,7 @@ class ComicRow extends DataClass implements Insertable<ComicRow> {
   final DateTime updatedAt;
   const ComicRow({
     required this.id,
+    this.syncId,
     required this.title,
     this.originalTitle,
     this.description,
@@ -1271,6 +1346,9 @@ class ComicRow extends DataClass implements Insertable<ComicRow> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
+    if (!nullToAbsent || syncId != null) {
+      map['sync_id'] = Variable<String>(syncId);
+    }
     map['title'] = Variable<String>(title);
     if (!nullToAbsent || originalTitle != null) {
       map['original_title'] = Variable<String>(originalTitle);
@@ -1325,6 +1403,9 @@ class ComicRow extends DataClass implements Insertable<ComicRow> {
   ComicsCompanion toCompanion(bool nullToAbsent) {
     return ComicsCompanion(
       id: Value(id),
+      syncId: syncId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncId),
       title: Value(title),
       originalTitle: originalTitle == null && nullToAbsent
           ? const Value.absent()
@@ -1379,6 +1460,7 @@ class ComicRow extends DataClass implements Insertable<ComicRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return ComicRow(
       id: serializer.fromJson<int>(json['id']),
+      syncId: serializer.fromJson<String?>(json['syncId']),
       title: serializer.fromJson<String>(json['title']),
       originalTitle: serializer.fromJson<String?>(json['originalTitle']),
       description: serializer.fromJson<String?>(json['description']),
@@ -1410,6 +1492,7 @@ class ComicRow extends DataClass implements Insertable<ComicRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
+      'syncId': serializer.toJson<String?>(syncId),
       'title': serializer.toJson<String>(title),
       'originalTitle': serializer.toJson<String?>(originalTitle),
       'description': serializer.toJson<String?>(description),
@@ -1439,6 +1522,7 @@ class ComicRow extends DataClass implements Insertable<ComicRow> {
 
   ComicRow copyWith({
     int? id,
+    Value<String?> syncId = const Value.absent(),
     String? title,
     Value<String?> originalTitle = const Value.absent(),
     Value<String?> description = const Value.absent(),
@@ -1463,6 +1547,7 @@ class ComicRow extends DataClass implements Insertable<ComicRow> {
     DateTime? updatedAt,
   }) => ComicRow(
     id: id ?? this.id,
+    syncId: syncId.present ? syncId.value : this.syncId,
     title: title ?? this.title,
     originalTitle: originalTitle.present
         ? originalTitle.value
@@ -1493,6 +1578,7 @@ class ComicRow extends DataClass implements Insertable<ComicRow> {
   ComicRow copyWithCompanion(ComicsCompanion data) {
     return ComicRow(
       id: data.id.present ? data.id.value : this.id,
+      syncId: data.syncId.present ? data.syncId.value : this.syncId,
       title: data.title.present ? data.title.value : this.title,
       originalTitle: data.originalTitle.present
           ? data.originalTitle.value
@@ -1546,6 +1632,7 @@ class ComicRow extends DataClass implements Insertable<ComicRow> {
   String toString() {
     return (StringBuffer('ComicRow(')
           ..write('id: $id, ')
+          ..write('syncId: $syncId, ')
           ..write('title: $title, ')
           ..write('originalTitle: $originalTitle, ')
           ..write('description: $description, ')
@@ -1575,6 +1662,7 @@ class ComicRow extends DataClass implements Insertable<ComicRow> {
   @override
   int get hashCode => Object.hashAll([
     id,
+    syncId,
     title,
     originalTitle,
     description,
@@ -1603,6 +1691,7 @@ class ComicRow extends DataClass implements Insertable<ComicRow> {
       identical(this, other) ||
       (other is ComicRow &&
           other.id == this.id &&
+          other.syncId == this.syncId &&
           other.title == this.title &&
           other.originalTitle == this.originalTitle &&
           other.description == this.description &&
@@ -1629,6 +1718,7 @@ class ComicRow extends DataClass implements Insertable<ComicRow> {
 
 class ComicsCompanion extends UpdateCompanion<ComicRow> {
   final Value<int> id;
+  final Value<String?> syncId;
   final Value<String> title;
   final Value<String?> originalTitle;
   final Value<String?> description;
@@ -1653,6 +1743,7 @@ class ComicsCompanion extends UpdateCompanion<ComicRow> {
   final Value<DateTime> updatedAt;
   const ComicsCompanion({
     this.id = const Value.absent(),
+    this.syncId = const Value.absent(),
     this.title = const Value.absent(),
     this.originalTitle = const Value.absent(),
     this.description = const Value.absent(),
@@ -1678,6 +1769,7 @@ class ComicsCompanion extends UpdateCompanion<ComicRow> {
   });
   ComicsCompanion.insert({
     this.id = const Value.absent(),
+    this.syncId = const Value.absent(),
     required String title,
     this.originalTitle = const Value.absent(),
     this.description = const Value.absent(),
@@ -1706,6 +1798,7 @@ class ComicsCompanion extends UpdateCompanion<ComicRow> {
        sourceIdentifier = Value(sourceIdentifier);
   static Insertable<ComicRow> custom({
     Expression<int>? id,
+    Expression<String>? syncId,
     Expression<String>? title,
     Expression<String>? originalTitle,
     Expression<String>? description,
@@ -1731,6 +1824,7 @@ class ComicsCompanion extends UpdateCompanion<ComicRow> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (syncId != null) 'sync_id': syncId,
       if (title != null) 'title': title,
       if (originalTitle != null) 'original_title': originalTitle,
       if (description != null) 'description': description,
@@ -1758,6 +1852,7 @@ class ComicsCompanion extends UpdateCompanion<ComicRow> {
 
   ComicsCompanion copyWith({
     Value<int>? id,
+    Value<String?>? syncId,
     Value<String>? title,
     Value<String?>? originalTitle,
     Value<String?>? description,
@@ -1783,6 +1878,7 @@ class ComicsCompanion extends UpdateCompanion<ComicRow> {
   }) {
     return ComicsCompanion(
       id: id ?? this.id,
+      syncId: syncId ?? this.syncId,
       title: title ?? this.title,
       originalTitle: originalTitle ?? this.originalTitle,
       description: description ?? this.description,
@@ -1813,6 +1909,9 @@ class ComicsCompanion extends UpdateCompanion<ComicRow> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<int>(id.value);
+    }
+    if (syncId.present) {
+      map['sync_id'] = Variable<String>(syncId.value);
     }
     if (title.present) {
       map['title'] = Variable<String>(title.value);
@@ -1889,6 +1988,7 @@ class ComicsCompanion extends UpdateCompanion<ComicRow> {
   String toString() {
     return (StringBuffer('ComicsCompanion(')
           ..write('id: $id, ')
+          ..write('syncId: $syncId, ')
           ..write('title: $title, ')
           ..write('originalTitle: $originalTitle, ')
           ..write('description: $description, ')
@@ -1935,6 +2035,16 @@ class $CollectionsTable extends Collections
       'PRIMARY KEY AUTOINCREMENT',
     ),
   );
+  static const VerificationMeta _syncIdMeta = const VerificationMeta('syncId');
+  @override
+  late final GeneratedColumn<String> syncId = GeneratedColumn<String>(
+    'sync_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: newSyncId,
+  );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
@@ -1968,7 +2078,13 @@ class $CollectionsTable extends Collections
     defaultValue: currentDateAndTime,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, name, description, createdAt];
+  List<GeneratedColumn> get $columns => [
+    id,
+    syncId,
+    name,
+    description,
+    createdAt,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1983,6 +2099,12 @@ class $CollectionsTable extends Collections
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('sync_id')) {
+      context.handle(
+        _syncIdMeta,
+        syncId.isAcceptableOrUnknown(data['sync_id']!, _syncIdMeta),
+      );
     }
     if (data.containsKey('name')) {
       context.handle(
@@ -2020,6 +2142,10 @@ class $CollectionsTable extends Collections
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       )!,
+      syncId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_id'],
+      ),
       name: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}name'],
@@ -2043,11 +2169,13 @@ class $CollectionsTable extends Collections
 
 class CollectionRow extends DataClass implements Insertable<CollectionRow> {
   final int id;
+  final String? syncId;
   final String name;
   final String? description;
   final DateTime createdAt;
   const CollectionRow({
     required this.id,
+    this.syncId,
     required this.name,
     this.description,
     required this.createdAt,
@@ -2056,6 +2184,9 @@ class CollectionRow extends DataClass implements Insertable<CollectionRow> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
+    if (!nullToAbsent || syncId != null) {
+      map['sync_id'] = Variable<String>(syncId);
+    }
     map['name'] = Variable<String>(name);
     if (!nullToAbsent || description != null) {
       map['description'] = Variable<String>(description);
@@ -2067,6 +2198,9 @@ class CollectionRow extends DataClass implements Insertable<CollectionRow> {
   CollectionsCompanion toCompanion(bool nullToAbsent) {
     return CollectionsCompanion(
       id: Value(id),
+      syncId: syncId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncId),
       name: Value(name),
       description: description == null && nullToAbsent
           ? const Value.absent()
@@ -2082,6 +2216,7 @@ class CollectionRow extends DataClass implements Insertable<CollectionRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return CollectionRow(
       id: serializer.fromJson<int>(json['id']),
+      syncId: serializer.fromJson<String?>(json['syncId']),
       name: serializer.fromJson<String>(json['name']),
       description: serializer.fromJson<String?>(json['description']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -2092,6 +2227,7 @@ class CollectionRow extends DataClass implements Insertable<CollectionRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
+      'syncId': serializer.toJson<String?>(syncId),
       'name': serializer.toJson<String>(name),
       'description': serializer.toJson<String?>(description),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -2100,11 +2236,13 @@ class CollectionRow extends DataClass implements Insertable<CollectionRow> {
 
   CollectionRow copyWith({
     int? id,
+    Value<String?> syncId = const Value.absent(),
     String? name,
     Value<String?> description = const Value.absent(),
     DateTime? createdAt,
   }) => CollectionRow(
     id: id ?? this.id,
+    syncId: syncId.present ? syncId.value : this.syncId,
     name: name ?? this.name,
     description: description.present ? description.value : this.description,
     createdAt: createdAt ?? this.createdAt,
@@ -2112,6 +2250,7 @@ class CollectionRow extends DataClass implements Insertable<CollectionRow> {
   CollectionRow copyWithCompanion(CollectionsCompanion data) {
     return CollectionRow(
       id: data.id.present ? data.id.value : this.id,
+      syncId: data.syncId.present ? data.syncId.value : this.syncId,
       name: data.name.present ? data.name.value : this.name,
       description: data.description.present
           ? data.description.value
@@ -2124,6 +2263,7 @@ class CollectionRow extends DataClass implements Insertable<CollectionRow> {
   String toString() {
     return (StringBuffer('CollectionRow(')
           ..write('id: $id, ')
+          ..write('syncId: $syncId, ')
           ..write('name: $name, ')
           ..write('description: $description, ')
           ..write('createdAt: $createdAt')
@@ -2132,12 +2272,13 @@ class CollectionRow extends DataClass implements Insertable<CollectionRow> {
   }
 
   @override
-  int get hashCode => Object.hash(id, name, description, createdAt);
+  int get hashCode => Object.hash(id, syncId, name, description, createdAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is CollectionRow &&
           other.id == this.id &&
+          other.syncId == this.syncId &&
           other.name == this.name &&
           other.description == this.description &&
           other.createdAt == this.createdAt);
@@ -2145,29 +2286,34 @@ class CollectionRow extends DataClass implements Insertable<CollectionRow> {
 
 class CollectionsCompanion extends UpdateCompanion<CollectionRow> {
   final Value<int> id;
+  final Value<String?> syncId;
   final Value<String> name;
   final Value<String?> description;
   final Value<DateTime> createdAt;
   const CollectionsCompanion({
     this.id = const Value.absent(),
+    this.syncId = const Value.absent(),
     this.name = const Value.absent(),
     this.description = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   CollectionsCompanion.insert({
     this.id = const Value.absent(),
+    this.syncId = const Value.absent(),
     required String name,
     this.description = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : name = Value(name);
   static Insertable<CollectionRow> custom({
     Expression<int>? id,
+    Expression<String>? syncId,
     Expression<String>? name,
     Expression<String>? description,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (syncId != null) 'sync_id': syncId,
       if (name != null) 'name': name,
       if (description != null) 'description': description,
       if (createdAt != null) 'created_at': createdAt,
@@ -2176,12 +2322,14 @@ class CollectionsCompanion extends UpdateCompanion<CollectionRow> {
 
   CollectionsCompanion copyWith({
     Value<int>? id,
+    Value<String?>? syncId,
     Value<String>? name,
     Value<String?>? description,
     Value<DateTime>? createdAt,
   }) {
     return CollectionsCompanion(
       id: id ?? this.id,
+      syncId: syncId ?? this.syncId,
       name: name ?? this.name,
       description: description ?? this.description,
       createdAt: createdAt ?? this.createdAt,
@@ -2193,6 +2341,9 @@ class CollectionsCompanion extends UpdateCompanion<CollectionRow> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<int>(id.value);
+    }
+    if (syncId.present) {
+      map['sync_id'] = Variable<String>(syncId.value);
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
@@ -2210,6 +2361,7 @@ class CollectionsCompanion extends UpdateCompanion<CollectionRow> {
   String toString() {
     return (StringBuffer('CollectionsCompanion(')
           ..write('id: $id, ')
+          ..write('syncId: $syncId, ')
           ..write('name: $name, ')
           ..write('description: $description, ')
           ..write('createdAt: $createdAt')
@@ -4266,6 +4418,16 @@ class $BookmarksTable extends Bookmarks
       'PRIMARY KEY AUTOINCREMENT',
     ),
   );
+  static const VerificationMeta _syncIdMeta = const VerificationMeta('syncId');
+  @override
+  late final GeneratedColumn<String> syncId = GeneratedColumn<String>(
+    'sync_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: newSyncId,
+  );
   static const VerificationMeta _comicIdMeta = const VerificationMeta(
     'comicId',
   );
@@ -4336,6 +4498,7 @@ class $BookmarksTable extends Bookmarks
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    syncId,
     comicId,
     pageNumber,
     title,
@@ -4357,6 +4520,12 @@ class $BookmarksTable extends Bookmarks
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('sync_id')) {
+      context.handle(
+        _syncIdMeta,
+        syncId.isAcceptableOrUnknown(data['sync_id']!, _syncIdMeta),
+      );
     }
     if (data.containsKey('comic_id')) {
       context.handle(
@@ -4411,6 +4580,10 @@ class $BookmarksTable extends Bookmarks
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       )!,
+      syncId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_id'],
+      ),
       comicId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}comic_id'],
@@ -4446,6 +4619,7 @@ class $BookmarksTable extends Bookmarks
 
 class BookmarkRow extends DataClass implements Insertable<BookmarkRow> {
   final int id;
+  final String? syncId;
   final int comicId;
   final int pageNumber;
   final String? title;
@@ -4454,6 +4628,7 @@ class BookmarkRow extends DataClass implements Insertable<BookmarkRow> {
   final DateTime updatedAt;
   const BookmarkRow({
     required this.id,
+    this.syncId,
     required this.comicId,
     required this.pageNumber,
     this.title,
@@ -4465,6 +4640,9 @@ class BookmarkRow extends DataClass implements Insertable<BookmarkRow> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
+    if (!nullToAbsent || syncId != null) {
+      map['sync_id'] = Variable<String>(syncId);
+    }
     map['comic_id'] = Variable<int>(comicId);
     map['page_number'] = Variable<int>(pageNumber);
     if (!nullToAbsent || title != null) {
@@ -4481,6 +4659,9 @@ class BookmarkRow extends DataClass implements Insertable<BookmarkRow> {
   BookmarksCompanion toCompanion(bool nullToAbsent) {
     return BookmarksCompanion(
       id: Value(id),
+      syncId: syncId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncId),
       comicId: Value(comicId),
       pageNumber: Value(pageNumber),
       title: title == null && nullToAbsent
@@ -4499,6 +4680,7 @@ class BookmarkRow extends DataClass implements Insertable<BookmarkRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return BookmarkRow(
       id: serializer.fromJson<int>(json['id']),
+      syncId: serializer.fromJson<String?>(json['syncId']),
       comicId: serializer.fromJson<int>(json['comicId']),
       pageNumber: serializer.fromJson<int>(json['pageNumber']),
       title: serializer.fromJson<String?>(json['title']),
@@ -4512,6 +4694,7 @@ class BookmarkRow extends DataClass implements Insertable<BookmarkRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
+      'syncId': serializer.toJson<String?>(syncId),
       'comicId': serializer.toJson<int>(comicId),
       'pageNumber': serializer.toJson<int>(pageNumber),
       'title': serializer.toJson<String?>(title),
@@ -4523,6 +4706,7 @@ class BookmarkRow extends DataClass implements Insertable<BookmarkRow> {
 
   BookmarkRow copyWith({
     int? id,
+    Value<String?> syncId = const Value.absent(),
     int? comicId,
     int? pageNumber,
     Value<String?> title = const Value.absent(),
@@ -4531,6 +4715,7 @@ class BookmarkRow extends DataClass implements Insertable<BookmarkRow> {
     DateTime? updatedAt,
   }) => BookmarkRow(
     id: id ?? this.id,
+    syncId: syncId.present ? syncId.value : this.syncId,
     comicId: comicId ?? this.comicId,
     pageNumber: pageNumber ?? this.pageNumber,
     title: title.present ? title.value : this.title,
@@ -4541,6 +4726,7 @@ class BookmarkRow extends DataClass implements Insertable<BookmarkRow> {
   BookmarkRow copyWithCompanion(BookmarksCompanion data) {
     return BookmarkRow(
       id: data.id.present ? data.id.value : this.id,
+      syncId: data.syncId.present ? data.syncId.value : this.syncId,
       comicId: data.comicId.present ? data.comicId.value : this.comicId,
       pageNumber: data.pageNumber.present
           ? data.pageNumber.value
@@ -4556,6 +4742,7 @@ class BookmarkRow extends DataClass implements Insertable<BookmarkRow> {
   String toString() {
     return (StringBuffer('BookmarkRow(')
           ..write('id: $id, ')
+          ..write('syncId: $syncId, ')
           ..write('comicId: $comicId, ')
           ..write('pageNumber: $pageNumber, ')
           ..write('title: $title, ')
@@ -4567,13 +4754,22 @@ class BookmarkRow extends DataClass implements Insertable<BookmarkRow> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, comicId, pageNumber, title, note, createdAt, updatedAt);
+  int get hashCode => Object.hash(
+    id,
+    syncId,
+    comicId,
+    pageNumber,
+    title,
+    note,
+    createdAt,
+    updatedAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is BookmarkRow &&
           other.id == this.id &&
+          other.syncId == this.syncId &&
           other.comicId == this.comicId &&
           other.pageNumber == this.pageNumber &&
           other.title == this.title &&
@@ -4584,6 +4780,7 @@ class BookmarkRow extends DataClass implements Insertable<BookmarkRow> {
 
 class BookmarksCompanion extends UpdateCompanion<BookmarkRow> {
   final Value<int> id;
+  final Value<String?> syncId;
   final Value<int> comicId;
   final Value<int> pageNumber;
   final Value<String?> title;
@@ -4592,6 +4789,7 @@ class BookmarksCompanion extends UpdateCompanion<BookmarkRow> {
   final Value<DateTime> updatedAt;
   const BookmarksCompanion({
     this.id = const Value.absent(),
+    this.syncId = const Value.absent(),
     this.comicId = const Value.absent(),
     this.pageNumber = const Value.absent(),
     this.title = const Value.absent(),
@@ -4601,6 +4799,7 @@ class BookmarksCompanion extends UpdateCompanion<BookmarkRow> {
   });
   BookmarksCompanion.insert({
     this.id = const Value.absent(),
+    this.syncId = const Value.absent(),
     required int comicId,
     required int pageNumber,
     this.title = const Value.absent(),
@@ -4611,6 +4810,7 @@ class BookmarksCompanion extends UpdateCompanion<BookmarkRow> {
        pageNumber = Value(pageNumber);
   static Insertable<BookmarkRow> custom({
     Expression<int>? id,
+    Expression<String>? syncId,
     Expression<int>? comicId,
     Expression<int>? pageNumber,
     Expression<String>? title,
@@ -4620,6 +4820,7 @@ class BookmarksCompanion extends UpdateCompanion<BookmarkRow> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (syncId != null) 'sync_id': syncId,
       if (comicId != null) 'comic_id': comicId,
       if (pageNumber != null) 'page_number': pageNumber,
       if (title != null) 'title': title,
@@ -4631,6 +4832,7 @@ class BookmarksCompanion extends UpdateCompanion<BookmarkRow> {
 
   BookmarksCompanion copyWith({
     Value<int>? id,
+    Value<String?>? syncId,
     Value<int>? comicId,
     Value<int>? pageNumber,
     Value<String?>? title,
@@ -4640,6 +4842,7 @@ class BookmarksCompanion extends UpdateCompanion<BookmarkRow> {
   }) {
     return BookmarksCompanion(
       id: id ?? this.id,
+      syncId: syncId ?? this.syncId,
       comicId: comicId ?? this.comicId,
       pageNumber: pageNumber ?? this.pageNumber,
       title: title ?? this.title,
@@ -4654,6 +4857,9 @@ class BookmarksCompanion extends UpdateCompanion<BookmarkRow> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<int>(id.value);
+    }
+    if (syncId.present) {
+      map['sync_id'] = Variable<String>(syncId.value);
     }
     if (comicId.present) {
       map['comic_id'] = Variable<int>(comicId.value);
@@ -4680,6 +4886,7 @@ class BookmarksCompanion extends UpdateCompanion<BookmarkRow> {
   String toString() {
     return (StringBuffer('BookmarksCompanion(')
           ..write('id: $id, ')
+          ..write('syncId: $syncId, ')
           ..write('comicId: $comicId, ')
           ..write('pageNumber: $pageNumber, ')
           ..write('title: $title, ')
@@ -7107,6 +7314,845 @@ class AppPreferencesCompanion extends UpdateCompanion<AppPreferenceRow> {
   }
 }
 
+class $AccountTable extends Account with TableInfo<$AccountTable, AccountRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AccountTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _googleSubMeta = const VerificationMeta(
+    'googleSub',
+  );
+  @override
+  late final GeneratedColumn<String> googleSub = GeneratedColumn<String>(
+    'google_sub',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _emailMeta = const VerificationMeta('email');
+  @override
+  late final GeneratedColumn<String> email = GeneratedColumn<String>(
+    'email',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _displayNameMeta = const VerificationMeta(
+    'displayName',
+  );
+  @override
+  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
+    'display_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _scopesMeta = const VerificationMeta('scopes');
+  @override
+  late final GeneratedColumn<String> scopes = GeneratedColumn<String>(
+    'scopes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _syncEnabledMeta = const VerificationMeta(
+    'syncEnabled',
+  );
+  @override
+  late final GeneratedColumn<bool> syncEnabled = GeneratedColumn<bool>(
+    'sync_enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("sync_enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _connectedAtMeta = const VerificationMeta(
+    'connectedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> connectedAt = GeneratedColumn<DateTime>(
+    'connected_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _lastSyncAtMeta = const VerificationMeta(
+    'lastSyncAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastSyncAt = GeneratedColumn<DateTime>(
+    'last_sync_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    googleSub,
+    email,
+    displayName,
+    scopes,
+    syncEnabled,
+    connectedAt,
+    lastSyncAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'account';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AccountRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('google_sub')) {
+      context.handle(
+        _googleSubMeta,
+        googleSub.isAcceptableOrUnknown(data['google_sub']!, _googleSubMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_googleSubMeta);
+    }
+    if (data.containsKey('email')) {
+      context.handle(
+        _emailMeta,
+        email.isAcceptableOrUnknown(data['email']!, _emailMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_emailMeta);
+    }
+    if (data.containsKey('display_name')) {
+      context.handle(
+        _displayNameMeta,
+        displayName.isAcceptableOrUnknown(
+          data['display_name']!,
+          _displayNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('scopes')) {
+      context.handle(
+        _scopesMeta,
+        scopes.isAcceptableOrUnknown(data['scopes']!, _scopesMeta),
+      );
+    }
+    if (data.containsKey('sync_enabled')) {
+      context.handle(
+        _syncEnabledMeta,
+        syncEnabled.isAcceptableOrUnknown(
+          data['sync_enabled']!,
+          _syncEnabledMeta,
+        ),
+      );
+    }
+    if (data.containsKey('connected_at')) {
+      context.handle(
+        _connectedAtMeta,
+        connectedAt.isAcceptableOrUnknown(
+          data['connected_at']!,
+          _connectedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_sync_at')) {
+      context.handle(
+        _lastSyncAtMeta,
+        lastSyncAt.isAcceptableOrUnknown(
+          data['last_sync_at']!,
+          _lastSyncAtMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AccountRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AccountRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      googleSub: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}google_sub'],
+      )!,
+      email: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}email'],
+      )!,
+      displayName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}display_name'],
+      ),
+      scopes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scopes'],
+      )!,
+      syncEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}sync_enabled'],
+      )!,
+      connectedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}connected_at'],
+      )!,
+      lastSyncAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_sync_at'],
+      ),
+    );
+  }
+
+  @override
+  $AccountTable createAlias(String alias) {
+    return $AccountTable(attachedDatabase, alias);
+  }
+}
+
+class AccountRow extends DataClass implements Insertable<AccountRow> {
+  final int id;
+  final String googleSub;
+  final String email;
+  final String? displayName;
+  final String scopes;
+  final bool syncEnabled;
+  final DateTime connectedAt;
+  final DateTime? lastSyncAt;
+  const AccountRow({
+    required this.id,
+    required this.googleSub,
+    required this.email,
+    this.displayName,
+    required this.scopes,
+    required this.syncEnabled,
+    required this.connectedAt,
+    this.lastSyncAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['google_sub'] = Variable<String>(googleSub);
+    map['email'] = Variable<String>(email);
+    if (!nullToAbsent || displayName != null) {
+      map['display_name'] = Variable<String>(displayName);
+    }
+    map['scopes'] = Variable<String>(scopes);
+    map['sync_enabled'] = Variable<bool>(syncEnabled);
+    map['connected_at'] = Variable<DateTime>(connectedAt);
+    if (!nullToAbsent || lastSyncAt != null) {
+      map['last_sync_at'] = Variable<DateTime>(lastSyncAt);
+    }
+    return map;
+  }
+
+  AccountCompanion toCompanion(bool nullToAbsent) {
+    return AccountCompanion(
+      id: Value(id),
+      googleSub: Value(googleSub),
+      email: Value(email),
+      displayName: displayName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(displayName),
+      scopes: Value(scopes),
+      syncEnabled: Value(syncEnabled),
+      connectedAt: Value(connectedAt),
+      lastSyncAt: lastSyncAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncAt),
+    );
+  }
+
+  factory AccountRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AccountRow(
+      id: serializer.fromJson<int>(json['id']),
+      googleSub: serializer.fromJson<String>(json['googleSub']),
+      email: serializer.fromJson<String>(json['email']),
+      displayName: serializer.fromJson<String?>(json['displayName']),
+      scopes: serializer.fromJson<String>(json['scopes']),
+      syncEnabled: serializer.fromJson<bool>(json['syncEnabled']),
+      connectedAt: serializer.fromJson<DateTime>(json['connectedAt']),
+      lastSyncAt: serializer.fromJson<DateTime?>(json['lastSyncAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'googleSub': serializer.toJson<String>(googleSub),
+      'email': serializer.toJson<String>(email),
+      'displayName': serializer.toJson<String?>(displayName),
+      'scopes': serializer.toJson<String>(scopes),
+      'syncEnabled': serializer.toJson<bool>(syncEnabled),
+      'connectedAt': serializer.toJson<DateTime>(connectedAt),
+      'lastSyncAt': serializer.toJson<DateTime?>(lastSyncAt),
+    };
+  }
+
+  AccountRow copyWith({
+    int? id,
+    String? googleSub,
+    String? email,
+    Value<String?> displayName = const Value.absent(),
+    String? scopes,
+    bool? syncEnabled,
+    DateTime? connectedAt,
+    Value<DateTime?> lastSyncAt = const Value.absent(),
+  }) => AccountRow(
+    id: id ?? this.id,
+    googleSub: googleSub ?? this.googleSub,
+    email: email ?? this.email,
+    displayName: displayName.present ? displayName.value : this.displayName,
+    scopes: scopes ?? this.scopes,
+    syncEnabled: syncEnabled ?? this.syncEnabled,
+    connectedAt: connectedAt ?? this.connectedAt,
+    lastSyncAt: lastSyncAt.present ? lastSyncAt.value : this.lastSyncAt,
+  );
+  AccountRow copyWithCompanion(AccountCompanion data) {
+    return AccountRow(
+      id: data.id.present ? data.id.value : this.id,
+      googleSub: data.googleSub.present ? data.googleSub.value : this.googleSub,
+      email: data.email.present ? data.email.value : this.email,
+      displayName: data.displayName.present
+          ? data.displayName.value
+          : this.displayName,
+      scopes: data.scopes.present ? data.scopes.value : this.scopes,
+      syncEnabled: data.syncEnabled.present
+          ? data.syncEnabled.value
+          : this.syncEnabled,
+      connectedAt: data.connectedAt.present
+          ? data.connectedAt.value
+          : this.connectedAt,
+      lastSyncAt: data.lastSyncAt.present
+          ? data.lastSyncAt.value
+          : this.lastSyncAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AccountRow(')
+          ..write('id: $id, ')
+          ..write('googleSub: $googleSub, ')
+          ..write('email: $email, ')
+          ..write('displayName: $displayName, ')
+          ..write('scopes: $scopes, ')
+          ..write('syncEnabled: $syncEnabled, ')
+          ..write('connectedAt: $connectedAt, ')
+          ..write('lastSyncAt: $lastSyncAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    googleSub,
+    email,
+    displayName,
+    scopes,
+    syncEnabled,
+    connectedAt,
+    lastSyncAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AccountRow &&
+          other.id == this.id &&
+          other.googleSub == this.googleSub &&
+          other.email == this.email &&
+          other.displayName == this.displayName &&
+          other.scopes == this.scopes &&
+          other.syncEnabled == this.syncEnabled &&
+          other.connectedAt == this.connectedAt &&
+          other.lastSyncAt == this.lastSyncAt);
+}
+
+class AccountCompanion extends UpdateCompanion<AccountRow> {
+  final Value<int> id;
+  final Value<String> googleSub;
+  final Value<String> email;
+  final Value<String?> displayName;
+  final Value<String> scopes;
+  final Value<bool> syncEnabled;
+  final Value<DateTime> connectedAt;
+  final Value<DateTime?> lastSyncAt;
+  const AccountCompanion({
+    this.id = const Value.absent(),
+    this.googleSub = const Value.absent(),
+    this.email = const Value.absent(),
+    this.displayName = const Value.absent(),
+    this.scopes = const Value.absent(),
+    this.syncEnabled = const Value.absent(),
+    this.connectedAt = const Value.absent(),
+    this.lastSyncAt = const Value.absent(),
+  });
+  AccountCompanion.insert({
+    this.id = const Value.absent(),
+    required String googleSub,
+    required String email,
+    this.displayName = const Value.absent(),
+    this.scopes = const Value.absent(),
+    this.syncEnabled = const Value.absent(),
+    this.connectedAt = const Value.absent(),
+    this.lastSyncAt = const Value.absent(),
+  }) : googleSub = Value(googleSub),
+       email = Value(email);
+  static Insertable<AccountRow> custom({
+    Expression<int>? id,
+    Expression<String>? googleSub,
+    Expression<String>? email,
+    Expression<String>? displayName,
+    Expression<String>? scopes,
+    Expression<bool>? syncEnabled,
+    Expression<DateTime>? connectedAt,
+    Expression<DateTime>? lastSyncAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (googleSub != null) 'google_sub': googleSub,
+      if (email != null) 'email': email,
+      if (displayName != null) 'display_name': displayName,
+      if (scopes != null) 'scopes': scopes,
+      if (syncEnabled != null) 'sync_enabled': syncEnabled,
+      if (connectedAt != null) 'connected_at': connectedAt,
+      if (lastSyncAt != null) 'last_sync_at': lastSyncAt,
+    });
+  }
+
+  AccountCompanion copyWith({
+    Value<int>? id,
+    Value<String>? googleSub,
+    Value<String>? email,
+    Value<String?>? displayName,
+    Value<String>? scopes,
+    Value<bool>? syncEnabled,
+    Value<DateTime>? connectedAt,
+    Value<DateTime?>? lastSyncAt,
+  }) {
+    return AccountCompanion(
+      id: id ?? this.id,
+      googleSub: googleSub ?? this.googleSub,
+      email: email ?? this.email,
+      displayName: displayName ?? this.displayName,
+      scopes: scopes ?? this.scopes,
+      syncEnabled: syncEnabled ?? this.syncEnabled,
+      connectedAt: connectedAt ?? this.connectedAt,
+      lastSyncAt: lastSyncAt ?? this.lastSyncAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (googleSub.present) {
+      map['google_sub'] = Variable<String>(googleSub.value);
+    }
+    if (email.present) {
+      map['email'] = Variable<String>(email.value);
+    }
+    if (displayName.present) {
+      map['display_name'] = Variable<String>(displayName.value);
+    }
+    if (scopes.present) {
+      map['scopes'] = Variable<String>(scopes.value);
+    }
+    if (syncEnabled.present) {
+      map['sync_enabled'] = Variable<bool>(syncEnabled.value);
+    }
+    if (connectedAt.present) {
+      map['connected_at'] = Variable<DateTime>(connectedAt.value);
+    }
+    if (lastSyncAt.present) {
+      map['last_sync_at'] = Variable<DateTime>(lastSyncAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AccountCompanion(')
+          ..write('id: $id, ')
+          ..write('googleSub: $googleSub, ')
+          ..write('email: $email, ')
+          ..write('displayName: $displayName, ')
+          ..write('scopes: $scopes, ')
+          ..write('syncEnabled: $syncEnabled, ')
+          ..write('connectedAt: $connectedAt, ')
+          ..write('lastSyncAt: $lastSyncAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DriveLinksTable extends DriveLinks
+    with TableInfo<$DriveLinksTable, DriveLinkRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DriveLinksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _comicIdMeta = const VerificationMeta(
+    'comicId',
+  );
+  @override
+  late final GeneratedColumn<int> comicId = GeneratedColumn<int>(
+    'comic_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES comics (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _driveFileIdMeta = const VerificationMeta(
+    'driveFileId',
+  );
+  @override
+  late final GeneratedColumn<String> driveFileId = GeneratedColumn<String>(
+    'drive_file_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _md5ChecksumMeta = const VerificationMeta(
+    'md5Checksum',
+  );
+  @override
+  late final GeneratedColumn<String> md5Checksum = GeneratedColumn<String>(
+    'md5_checksum',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _modifiedTimeMeta = const VerificationMeta(
+    'modifiedTime',
+  );
+  @override
+  late final GeneratedColumn<DateTime> modifiedTime = GeneratedColumn<DateTime>(
+    'modified_time',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    comicId,
+    driveFileId,
+    md5Checksum,
+    modifiedTime,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'drive_links';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DriveLinkRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('comic_id')) {
+      context.handle(
+        _comicIdMeta,
+        comicId.isAcceptableOrUnknown(data['comic_id']!, _comicIdMeta),
+      );
+    }
+    if (data.containsKey('drive_file_id')) {
+      context.handle(
+        _driveFileIdMeta,
+        driveFileId.isAcceptableOrUnknown(
+          data['drive_file_id']!,
+          _driveFileIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_driveFileIdMeta);
+    }
+    if (data.containsKey('md5_checksum')) {
+      context.handle(
+        _md5ChecksumMeta,
+        md5Checksum.isAcceptableOrUnknown(
+          data['md5_checksum']!,
+          _md5ChecksumMeta,
+        ),
+      );
+    }
+    if (data.containsKey('modified_time')) {
+      context.handle(
+        _modifiedTimeMeta,
+        modifiedTime.isAcceptableOrUnknown(
+          data['modified_time']!,
+          _modifiedTimeMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {comicId};
+  @override
+  DriveLinkRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DriveLinkRow(
+      comicId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}comic_id'],
+      )!,
+      driveFileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}drive_file_id'],
+      )!,
+      md5Checksum: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}md5_checksum'],
+      ),
+      modifiedTime: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}modified_time'],
+      ),
+    );
+  }
+
+  @override
+  $DriveLinksTable createAlias(String alias) {
+    return $DriveLinksTable(attachedDatabase, alias);
+  }
+}
+
+class DriveLinkRow extends DataClass implements Insertable<DriveLinkRow> {
+  final int comicId;
+  final String driveFileId;
+  final String? md5Checksum;
+  final DateTime? modifiedTime;
+  const DriveLinkRow({
+    required this.comicId,
+    required this.driveFileId,
+    this.md5Checksum,
+    this.modifiedTime,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['comic_id'] = Variable<int>(comicId);
+    map['drive_file_id'] = Variable<String>(driveFileId);
+    if (!nullToAbsent || md5Checksum != null) {
+      map['md5_checksum'] = Variable<String>(md5Checksum);
+    }
+    if (!nullToAbsent || modifiedTime != null) {
+      map['modified_time'] = Variable<DateTime>(modifiedTime);
+    }
+    return map;
+  }
+
+  DriveLinksCompanion toCompanion(bool nullToAbsent) {
+    return DriveLinksCompanion(
+      comicId: Value(comicId),
+      driveFileId: Value(driveFileId),
+      md5Checksum: md5Checksum == null && nullToAbsent
+          ? const Value.absent()
+          : Value(md5Checksum),
+      modifiedTime: modifiedTime == null && nullToAbsent
+          ? const Value.absent()
+          : Value(modifiedTime),
+    );
+  }
+
+  factory DriveLinkRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DriveLinkRow(
+      comicId: serializer.fromJson<int>(json['comicId']),
+      driveFileId: serializer.fromJson<String>(json['driveFileId']),
+      md5Checksum: serializer.fromJson<String?>(json['md5Checksum']),
+      modifiedTime: serializer.fromJson<DateTime?>(json['modifiedTime']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'comicId': serializer.toJson<int>(comicId),
+      'driveFileId': serializer.toJson<String>(driveFileId),
+      'md5Checksum': serializer.toJson<String?>(md5Checksum),
+      'modifiedTime': serializer.toJson<DateTime?>(modifiedTime),
+    };
+  }
+
+  DriveLinkRow copyWith({
+    int? comicId,
+    String? driveFileId,
+    Value<String?> md5Checksum = const Value.absent(),
+    Value<DateTime?> modifiedTime = const Value.absent(),
+  }) => DriveLinkRow(
+    comicId: comicId ?? this.comicId,
+    driveFileId: driveFileId ?? this.driveFileId,
+    md5Checksum: md5Checksum.present ? md5Checksum.value : this.md5Checksum,
+    modifiedTime: modifiedTime.present ? modifiedTime.value : this.modifiedTime,
+  );
+  DriveLinkRow copyWithCompanion(DriveLinksCompanion data) {
+    return DriveLinkRow(
+      comicId: data.comicId.present ? data.comicId.value : this.comicId,
+      driveFileId: data.driveFileId.present
+          ? data.driveFileId.value
+          : this.driveFileId,
+      md5Checksum: data.md5Checksum.present
+          ? data.md5Checksum.value
+          : this.md5Checksum,
+      modifiedTime: data.modifiedTime.present
+          ? data.modifiedTime.value
+          : this.modifiedTime,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DriveLinkRow(')
+          ..write('comicId: $comicId, ')
+          ..write('driveFileId: $driveFileId, ')
+          ..write('md5Checksum: $md5Checksum, ')
+          ..write('modifiedTime: $modifiedTime')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(comicId, driveFileId, md5Checksum, modifiedTime);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DriveLinkRow &&
+          other.comicId == this.comicId &&
+          other.driveFileId == this.driveFileId &&
+          other.md5Checksum == this.md5Checksum &&
+          other.modifiedTime == this.modifiedTime);
+}
+
+class DriveLinksCompanion extends UpdateCompanion<DriveLinkRow> {
+  final Value<int> comicId;
+  final Value<String> driveFileId;
+  final Value<String?> md5Checksum;
+  final Value<DateTime?> modifiedTime;
+  const DriveLinksCompanion({
+    this.comicId = const Value.absent(),
+    this.driveFileId = const Value.absent(),
+    this.md5Checksum = const Value.absent(),
+    this.modifiedTime = const Value.absent(),
+  });
+  DriveLinksCompanion.insert({
+    this.comicId = const Value.absent(),
+    required String driveFileId,
+    this.md5Checksum = const Value.absent(),
+    this.modifiedTime = const Value.absent(),
+  }) : driveFileId = Value(driveFileId);
+  static Insertable<DriveLinkRow> custom({
+    Expression<int>? comicId,
+    Expression<String>? driveFileId,
+    Expression<String>? md5Checksum,
+    Expression<DateTime>? modifiedTime,
+  }) {
+    return RawValuesInsertable({
+      if (comicId != null) 'comic_id': comicId,
+      if (driveFileId != null) 'drive_file_id': driveFileId,
+      if (md5Checksum != null) 'md5_checksum': md5Checksum,
+      if (modifiedTime != null) 'modified_time': modifiedTime,
+    });
+  }
+
+  DriveLinksCompanion copyWith({
+    Value<int>? comicId,
+    Value<String>? driveFileId,
+    Value<String?>? md5Checksum,
+    Value<DateTime?>? modifiedTime,
+  }) {
+    return DriveLinksCompanion(
+      comicId: comicId ?? this.comicId,
+      driveFileId: driveFileId ?? this.driveFileId,
+      md5Checksum: md5Checksum ?? this.md5Checksum,
+      modifiedTime: modifiedTime ?? this.modifiedTime,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (comicId.present) {
+      map['comic_id'] = Variable<int>(comicId.value);
+    }
+    if (driveFileId.present) {
+      map['drive_file_id'] = Variable<String>(driveFileId.value);
+    }
+    if (md5Checksum.present) {
+      map['md5_checksum'] = Variable<String>(md5Checksum.value);
+    }
+    if (modifiedTime.present) {
+      map['modified_time'] = Variable<DateTime>(modifiedTime.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DriveLinksCompanion(')
+          ..write('comicId: $comicId, ')
+          ..write('driveFileId: $driveFileId, ')
+          ..write('md5Checksum: $md5Checksum, ')
+          ..write('modifiedTime: $modifiedTime')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -7132,6 +8178,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ScanHistoryTable scanHistory = $ScanHistoryTable(this);
   late final $BackupHistoryTable backupHistory = $BackupHistoryTable(this);
   late final $AppPreferencesTable appPreferences = $AppPreferencesTable(this);
+  late final $AccountTable account = $AccountTable(this);
+  late final $DriveLinksTable driveLinks = $DriveLinksTable(this);
   late final Index comicsTitleIdx = Index(
     'comics_title_idx',
     'CREATE INDEX comics_title_idx ON comics (title)',
@@ -7173,6 +8221,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     scanHistory,
     backupHistory,
     appPreferences,
+    account,
+    driveLinks,
     comicsTitleIdx,
     comicsFingerprintIdx,
     comicsCreatedAtIdx,
@@ -7257,6 +8307,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('bubble_zoom_categories', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'comics',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('drive_links', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -7570,12 +8627,14 @@ typedef $$LibraryFoldersTableProcessedTableManager =
 typedef $$SeriesTableTableCreateCompanionBuilder =
     SeriesTableCompanion Function({
       Value<int> id,
+      Value<String?> syncId,
       required String name,
       Value<String?> description,
     });
 typedef $$SeriesTableTableUpdateCompanionBuilder =
     SeriesTableCompanion Function({
       Value<int> id,
+      Value<String?> syncId,
       Value<String> name,
       Value<String?> description,
     });
@@ -7615,6 +8674,11 @@ class $$SeriesTableTableFilterComposer
   });
   ColumnFilters<int> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncId => $composableBuilder(
+    column: $table.syncId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7668,6 +8732,11 @@ class $$SeriesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get syncId => $composableBuilder(
+    column: $table.syncId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get name => $composableBuilder(
     column: $table.name,
     builder: (column) => ColumnOrderings(column),
@@ -7690,6 +8759,9 @@ class $$SeriesTableTableAnnotationComposer
   });
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get syncId =>
+      $composableBuilder(column: $table.syncId, builder: (column) => column);
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
@@ -7754,20 +8826,24 @@ class $$SeriesTableTableTableManager
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<String?> syncId = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String?> description = const Value.absent(),
               }) => SeriesTableCompanion(
                 id: id,
+                syncId: syncId,
                 name: name,
                 description: description,
               ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<String?> syncId = const Value.absent(),
                 required String name,
                 Value<String?> description = const Value.absent(),
               }) => SeriesTableCompanion.insert(
                 id: id,
+                syncId: syncId,
                 name: name,
                 description: description,
               ),
@@ -7830,6 +8906,7 @@ typedef $$SeriesTableTableProcessedTableManager =
     >;
 typedef $$ComicsTableCreateCompanionBuilder = ComicsCompanion Function({
   Value<int> id,
+  Value<String?> syncId,
   required String title,
   Value<String?> originalTitle,
   Value<String?> description,
@@ -7855,6 +8932,7 @@ typedef $$ComicsTableCreateCompanionBuilder = ComicsCompanion Function({
 });
 typedef $$ComicsTableUpdateCompanionBuilder = ComicsCompanion Function({
   Value<int> id,
+  Value<String?> syncId,
   Value<String> title,
   Value<String?> originalTitle,
   Value<String?> description,
@@ -8059,6 +9137,24 @@ final class $$ComicsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$DriveLinksTable, List<DriveLinkRow>>
+  _driveLinksRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.driveLinks,
+    aliasName: 'comics__id__drive_links__comic_id',
+  );
+
+  $$DriveLinksTableProcessedTableManager get driveLinksRefs {
+    final manager = $$DriveLinksTableTableManager(
+      $_db,
+      $_db.driveLinks,
+    ).filter((f) => f.comicId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_driveLinksRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$ComicsTableFilterComposer
@@ -8072,6 +9168,11 @@ class $$ComicsTableFilterComposer
   });
   ColumnFilters<int> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncId => $composableBuilder(
+    column: $table.syncId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8396,6 +9497,31 @@ class $$ComicsTableFilterComposer
     );
     return f(composer);
   }
+
+  Expression<bool> driveLinksRefs(
+    Expression<bool> Function($$DriveLinksTableFilterComposer f) f,
+  ) {
+    final $$DriveLinksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.driveLinks,
+      getReferencedColumn: (t) => t.comicId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DriveLinksTableFilterComposer(
+            $db: $db,
+            $table: $db.driveLinks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ComicsTableOrderingComposer
@@ -8409,6 +9535,11 @@ class $$ComicsTableOrderingComposer
   });
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncId => $composableBuilder(
+    column: $table.syncId,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -8570,6 +9701,9 @@ class $$ComicsTableAnnotationComposer
   });
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get syncId =>
+      $composableBuilder(column: $table.syncId, builder: (column) => column);
 
   GeneratedColumn<String> get title =>
       $composableBuilder(column: $table.title, builder: (column) => column);
@@ -8876,6 +10010,31 @@ class $$ComicsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> driveLinksRefs<T extends Object>(
+    Expression<T> Function($$DriveLinksTableAnnotationComposer a) f,
+  ) {
+    final $$DriveLinksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.driveLinks,
+      getReferencedColumn: (t) => t.comicId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DriveLinksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.driveLinks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ComicsTableTableManager
@@ -8901,6 +10060,7 @@ class $$ComicsTableTableManager
             bool readingHistoryRefs,
             bool bookmarksRefs,
             bool cropsRefs,
+            bool driveLinksRefs,
           })
         > {
   $$ComicsTableTableManager(_$AppDatabase db, $ComicsTable table)
@@ -8917,6 +10077,7 @@ class $$ComicsTableTableManager
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<String?> syncId = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<String?> originalTitle = const Value.absent(),
                 Value<String?> description = const Value.absent(),
@@ -8941,6 +10102,7 @@ class $$ComicsTableTableManager
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => ComicsCompanion(
                 id: id,
+                syncId: syncId,
                 title: title,
                 originalTitle: originalTitle,
                 description: description,
@@ -8967,6 +10129,7 @@ class $$ComicsTableTableManager
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<String?> syncId = const Value.absent(),
                 required String title,
                 Value<String?> originalTitle = const Value.absent(),
                 Value<String?> description = const Value.absent(),
@@ -8991,6 +10154,7 @@ class $$ComicsTableTableManager
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => ComicsCompanion.insert(
                 id: id,
+                syncId: syncId,
                 title: title,
                 originalTitle: originalTitle,
                 description: description,
@@ -9033,6 +10197,7 @@ class $$ComicsTableTableManager
                 readingHistoryRefs = false,
                 bookmarksRefs = false,
                 cropsRefs = false,
+                driveLinksRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -9044,6 +10209,7 @@ class $$ComicsTableTableManager
                     if (readingHistoryRefs) db.readingHistory,
                     if (bookmarksRefs) db.bookmarks,
                     if (cropsRefs) db.crops,
+                    if (driveLinksRefs) db.driveLinks,
                   ],
                   addJoins:
                       <
@@ -9224,6 +10390,26 @@ class $$ComicsTableTableManager
                           referencedColumn: 'comic_id',
                           typedResults: items,
                         ),
+                      if (driveLinksRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ComicRow,
+                          $ComicsTable,
+                          DriveLinkRow,
+                          $DriveLinksTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ComicsTableReferences
+                              ._driveLinksRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ComicsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).driveLinksRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'comic_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -9254,11 +10440,13 @@ typedef $$ComicsTableProcessedTableManager =
         bool readingHistoryRefs,
         bool bookmarksRefs,
         bool cropsRefs,
+        bool driveLinksRefs,
       })
     >;
 typedef $$CollectionsTableCreateCompanionBuilder =
     CollectionsCompanion Function({
       Value<int> id,
+      Value<String?> syncId,
       required String name,
       Value<String?> description,
       Value<DateTime> createdAt,
@@ -9266,6 +10454,7 @@ typedef $$CollectionsTableCreateCompanionBuilder =
 typedef $$CollectionsTableUpdateCompanionBuilder =
     CollectionsCompanion Function({
       Value<int> id,
+      Value<String?> syncId,
       Value<String> name,
       Value<String?> description,
       Value<DateTime> createdAt,
@@ -9307,6 +10496,11 @@ class $$CollectionsTableFilterComposer
   });
   ColumnFilters<int> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncId => $composableBuilder(
+    column: $table.syncId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9365,6 +10559,11 @@ class $$CollectionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get syncId => $composableBuilder(
+    column: $table.syncId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get name => $composableBuilder(
     column: $table.name,
     builder: (column) => ColumnOrderings(column),
@@ -9392,6 +10591,9 @@ class $$CollectionsTableAnnotationComposer
   });
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get syncId =>
+      $composableBuilder(column: $table.syncId, builder: (column) => column);
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
@@ -9459,11 +10661,13 @@ class $$CollectionsTableTableManager
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<String?> syncId = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String?> description = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => CollectionsCompanion(
                 id: id,
+                syncId: syncId,
                 name: name,
                 description: description,
                 createdAt: createdAt,
@@ -9471,11 +10675,13 @@ class $$CollectionsTableTableManager
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<String?> syncId = const Value.absent(),
                 required String name,
                 Value<String?> description = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => CollectionsCompanion.insert(
                 id: id,
+                syncId: syncId,
                 name: name,
                 description: description,
                 createdAt: createdAt,
@@ -11352,6 +12558,7 @@ typedef $$ReadingHistoryTableProcessedTableManager =
     >;
 typedef $$BookmarksTableCreateCompanionBuilder = BookmarksCompanion Function({
   Value<int> id,
+  Value<String?> syncId,
   required int comicId,
   required int pageNumber,
   Value<String?> title,
@@ -11361,6 +12568,7 @@ typedef $$BookmarksTableCreateCompanionBuilder = BookmarksCompanion Function({
 });
 typedef $$BookmarksTableUpdateCompanionBuilder = BookmarksCompanion Function({
   Value<int> id,
+  Value<String?> syncId,
   Value<int> comicId,
   Value<int> pageNumber,
   Value<String?> title,
@@ -11402,6 +12610,11 @@ class $$BookmarksTableFilterComposer
   });
   ColumnFilters<int> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncId => $composableBuilder(
+    column: $table.syncId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -11468,6 +12681,11 @@ class $$BookmarksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get syncId => $composableBuilder(
+    column: $table.syncId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get pageNumber => $composableBuilder(
     column: $table.pageNumber,
     builder: (column) => ColumnOrderings(column),
@@ -11528,6 +12746,9 @@ class $$BookmarksTableAnnotationComposer
   });
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get syncId =>
+      $composableBuilder(column: $table.syncId, builder: (column) => column);
 
   GeneratedColumn<int> get pageNumber => $composableBuilder(
     column: $table.pageNumber,
@@ -11599,6 +12820,7 @@ class $$BookmarksTableTableManager
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<String?> syncId = const Value.absent(),
                 Value<int> comicId = const Value.absent(),
                 Value<int> pageNumber = const Value.absent(),
                 Value<String?> title = const Value.absent(),
@@ -11607,6 +12829,7 @@ class $$BookmarksTableTableManager
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => BookmarksCompanion(
                 id: id,
+                syncId: syncId,
                 comicId: comicId,
                 pageNumber: pageNumber,
                 title: title,
@@ -11617,6 +12840,7 @@ class $$BookmarksTableTableManager
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<String?> syncId = const Value.absent(),
                 required int comicId,
                 required int pageNumber,
                 Value<String?> title = const Value.absent(),
@@ -11625,6 +12849,7 @@ class $$BookmarksTableTableManager
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => BookmarksCompanion.insert(
                 id: id,
+                syncId: syncId,
                 comicId: comicId,
                 pageNumber: pageNumber,
                 title: title,
@@ -13389,6 +14614,563 @@ typedef $$AppPreferencesTableProcessedTableManager =
       AppPreferenceRow,
       PrefetchHooks Function()
     >;
+typedef $$AccountTableCreateCompanionBuilder = AccountCompanion Function({
+  Value<int> id,
+  required String googleSub,
+  required String email,
+  Value<String?> displayName,
+  Value<String> scopes,
+  Value<bool> syncEnabled,
+  Value<DateTime> connectedAt,
+  Value<DateTime?> lastSyncAt,
+});
+typedef $$AccountTableUpdateCompanionBuilder = AccountCompanion Function({
+  Value<int> id,
+  Value<String> googleSub,
+  Value<String> email,
+  Value<String?> displayName,
+  Value<String> scopes,
+  Value<bool> syncEnabled,
+  Value<DateTime> connectedAt,
+  Value<DateTime?> lastSyncAt,
+});
+
+class $$AccountTableFilterComposer
+    extends Composer<_$AppDatabase, $AccountTable> {
+  $$AccountTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get googleSub => $composableBuilder(
+    column: $table.googleSub,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get email => $composableBuilder(
+    column: $table.email,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get scopes => $composableBuilder(
+    column: $table.scopes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get syncEnabled => $composableBuilder(
+    column: $table.syncEnabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get connectedAt => $composableBuilder(
+    column: $table.connectedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastSyncAt => $composableBuilder(
+    column: $table.lastSyncAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AccountTableOrderingComposer
+    extends Composer<_$AppDatabase, $AccountTable> {
+  $$AccountTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get googleSub => $composableBuilder(
+    column: $table.googleSub,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get email => $composableBuilder(
+    column: $table.email,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get scopes => $composableBuilder(
+    column: $table.scopes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get syncEnabled => $composableBuilder(
+    column: $table.syncEnabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get connectedAt => $composableBuilder(
+    column: $table.connectedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastSyncAt => $composableBuilder(
+    column: $table.lastSyncAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AccountTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AccountTable> {
+  $$AccountTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get googleSub =>
+      $composableBuilder(column: $table.googleSub, builder: (column) => column);
+
+  GeneratedColumn<String> get email =>
+      $composableBuilder(column: $table.email, builder: (column) => column);
+
+  GeneratedColumn<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get scopes =>
+      $composableBuilder(column: $table.scopes, builder: (column) => column);
+
+  GeneratedColumn<bool> get syncEnabled => $composableBuilder(
+    column: $table.syncEnabled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get connectedAt => $composableBuilder(
+    column: $table.connectedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastSyncAt => $composableBuilder(
+    column: $table.lastSyncAt,
+    builder: (column) => column,
+  );
+}
+
+class $$AccountTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AccountTable,
+          AccountRow,
+          $$AccountTableFilterComposer,
+          $$AccountTableOrderingComposer,
+          $$AccountTableAnnotationComposer,
+          $$AccountTableCreateCompanionBuilder,
+          $$AccountTableUpdateCompanionBuilder,
+          (
+            AccountRow,
+            BaseReferences<_$AppDatabase, $AccountTable, AccountRow>,
+          ),
+          AccountRow,
+          PrefetchHooks Function()
+        > {
+  $$AccountTableTableManager(_$AppDatabase db, $AccountTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AccountTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AccountTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AccountTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> googleSub = const Value.absent(),
+                Value<String> email = const Value.absent(),
+                Value<String?> displayName = const Value.absent(),
+                Value<String> scopes = const Value.absent(),
+                Value<bool> syncEnabled = const Value.absent(),
+                Value<DateTime> connectedAt = const Value.absent(),
+                Value<DateTime?> lastSyncAt = const Value.absent(),
+              }) => AccountCompanion(
+                id: id,
+                googleSub: googleSub,
+                email: email,
+                displayName: displayName,
+                scopes: scopes,
+                syncEnabled: syncEnabled,
+                connectedAt: connectedAt,
+                lastSyncAt: lastSyncAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String googleSub,
+                required String email,
+                Value<String?> displayName = const Value.absent(),
+                Value<String> scopes = const Value.absent(),
+                Value<bool> syncEnabled = const Value.absent(),
+                Value<DateTime> connectedAt = const Value.absent(),
+                Value<DateTime?> lastSyncAt = const Value.absent(),
+              }) => AccountCompanion.insert(
+                id: id,
+                googleSub: googleSub,
+                email: email,
+                displayName: displayName,
+                scopes: scopes,
+                syncEnabled: syncEnabled,
+                connectedAt: connectedAt,
+                lastSyncAt: lastSyncAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AccountTable, AccountRow>(table),
+                  BaseReferences<_$AppDatabase, $AccountTable, AccountRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AccountTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AccountTable,
+      AccountRow,
+      $$AccountTableFilterComposer,
+      $$AccountTableOrderingComposer,
+      $$AccountTableAnnotationComposer,
+      $$AccountTableCreateCompanionBuilder,
+      $$AccountTableUpdateCompanionBuilder,
+      (AccountRow, BaseReferences<_$AppDatabase, $AccountTable, AccountRow>),
+      AccountRow,
+      PrefetchHooks Function()
+    >;
+typedef $$DriveLinksTableCreateCompanionBuilder = DriveLinksCompanion Function({
+  Value<int> comicId,
+  required String driveFileId,
+  Value<String?> md5Checksum,
+  Value<DateTime?> modifiedTime,
+});
+typedef $$DriveLinksTableUpdateCompanionBuilder = DriveLinksCompanion Function({
+  Value<int> comicId,
+  Value<String> driveFileId,
+  Value<String?> md5Checksum,
+  Value<DateTime?> modifiedTime,
+});
+
+final class $$DriveLinksTableReferences
+    extends BaseReferences<_$AppDatabase, $DriveLinksTable, DriveLinkRow> {
+  $$DriveLinksTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ComicsTable _comicIdTable(_$AppDatabase db) =>
+      db.comics.createAlias('drive_links__comic_id__comics__id');
+
+  $$ComicsTableProcessedTableManager get comicId {
+    final $_column = $_itemColumn<int>('comic_id')!;
+
+    final manager = $$ComicsTableTableManager(
+      $_db,
+      $_db.comics,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_comicIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$DriveLinksTableFilterComposer
+    extends Composer<_$AppDatabase, $DriveLinksTable> {
+  $$DriveLinksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get driveFileId => $composableBuilder(
+    column: $table.driveFileId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get md5Checksum => $composableBuilder(
+    column: $table.md5Checksum,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get modifiedTime => $composableBuilder(
+    column: $table.modifiedTime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ComicsTableFilterComposer get comicId {
+    final $$ComicsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.comicId,
+      referencedTable: $db.comics,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ComicsTableFilterComposer(
+            $db: $db,
+            $table: $db.comics,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DriveLinksTableOrderingComposer
+    extends Composer<_$AppDatabase, $DriveLinksTable> {
+  $$DriveLinksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get driveFileId => $composableBuilder(
+    column: $table.driveFileId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get md5Checksum => $composableBuilder(
+    column: $table.md5Checksum,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get modifiedTime => $composableBuilder(
+    column: $table.modifiedTime,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ComicsTableOrderingComposer get comicId {
+    final $$ComicsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.comicId,
+      referencedTable: $db.comics,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ComicsTableOrderingComposer(
+            $db: $db,
+            $table: $db.comics,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DriveLinksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DriveLinksTable> {
+  $$DriveLinksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get driveFileId => $composableBuilder(
+    column: $table.driveFileId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get md5Checksum => $composableBuilder(
+    column: $table.md5Checksum,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get modifiedTime => $composableBuilder(
+    column: $table.modifiedTime,
+    builder: (column) => column,
+  );
+
+  $$ComicsTableAnnotationComposer get comicId {
+    final $$ComicsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.comicId,
+      referencedTable: $db.comics,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ComicsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.comics,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DriveLinksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DriveLinksTable,
+          DriveLinkRow,
+          $$DriveLinksTableFilterComposer,
+          $$DriveLinksTableOrderingComposer,
+          $$DriveLinksTableAnnotationComposer,
+          $$DriveLinksTableCreateCompanionBuilder,
+          $$DriveLinksTableUpdateCompanionBuilder,
+          (DriveLinkRow, $$DriveLinksTableReferences),
+          DriveLinkRow,
+          PrefetchHooks Function({bool comicId})
+        > {
+  $$DriveLinksTableTableManager(_$AppDatabase db, $DriveLinksTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DriveLinksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DriveLinksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DriveLinksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> comicId = const Value.absent(),
+                Value<String> driveFileId = const Value.absent(),
+                Value<String?> md5Checksum = const Value.absent(),
+                Value<DateTime?> modifiedTime = const Value.absent(),
+              }) => DriveLinksCompanion(
+                comicId: comicId,
+                driveFileId: driveFileId,
+                md5Checksum: md5Checksum,
+                modifiedTime: modifiedTime,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> comicId = const Value.absent(),
+                required String driveFileId,
+                Value<String?> md5Checksum = const Value.absent(),
+                Value<DateTime?> modifiedTime = const Value.absent(),
+              }) => DriveLinksCompanion.insert(
+                comicId: comicId,
+                driveFileId: driveFileId,
+                md5Checksum: md5Checksum,
+                modifiedTime: modifiedTime,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DriveLinksTable, DriveLinkRow>(table),
+                  $$DriveLinksTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({comicId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (comicId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.comicId,
+                        referencedTable: $$DriveLinksTableReferences
+                            ._comicIdTable(db),
+                        referencedColumn: $$DriveLinksTableReferences
+                            ._comicIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$DriveLinksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DriveLinksTable,
+      DriveLinkRow,
+      $$DriveLinksTableFilterComposer,
+      $$DriveLinksTableOrderingComposer,
+      $$DriveLinksTableAnnotationComposer,
+      $$DriveLinksTableCreateCompanionBuilder,
+      $$DriveLinksTableUpdateCompanionBuilder,
+      (DriveLinkRow, $$DriveLinksTableReferences),
+      DriveLinkRow,
+      PrefetchHooks Function({bool comicId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -13425,4 +15207,8 @@ class $AppDatabaseManager {
       $$BackupHistoryTableTableManager(_db, _db.backupHistory);
   $$AppPreferencesTableTableManager get appPreferences =>
       $$AppPreferencesTableTableManager(_db, _db.appPreferences);
+  $$AccountTableTableManager get account =>
+      $$AccountTableTableManager(_db, _db.account);
+  $$DriveLinksTableTableManager get driveLinks =>
+      $$DriveLinksTableTableManager(_db, _db.driveLinks);
 }

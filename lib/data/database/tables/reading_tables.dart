@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../sync_id.dart';
 import 'library_tables.dart';
 
 /// Progresso de leitura — único por obra (seções 14.2 e 15).
@@ -65,6 +66,7 @@ class ReadingHistory extends Table {
 @DataClassName('BookmarkRow')
 class Bookmarks extends Table {
   IntColumn get id => integer().autoIncrement()();
+  TextColumn get syncId => text().nullable().clientDefault(newSyncId)();
   IntColumn get comicId =>
       integer().references(Comics, #id, onDelete: KeyAction.cascade)();
   IntColumn get pageNumber => integer()();

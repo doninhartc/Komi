@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../domain/enums/enums.dart';
+import '../sync_id.dart';
 
 /// Diretórios autorizados para escaneamento (acréscimo à seção 14 — RF-003).
 @DataClassName('LibraryFolderRow')
@@ -19,6 +20,7 @@ class SeriesTable extends Table {
   String get tableName => 'series';
 
   IntColumn get id => integer().autoIncrement()();
+  TextColumn get syncId => text().nullable().clientDefault(newSyncId)();
   TextColumn get name => text().unique()();
   TextColumn get description => text().nullable()();
 }
@@ -30,6 +32,9 @@ class SeriesTable extends Table {
 @TableIndex(name: 'comics_created_at_idx', columns: {#createdAt})
 class Comics extends Table {
   IntColumn get id => integer().autoIncrement()();
+
+  /// Identificador estável entre aparelhos (sincronização opcional).
+  TextColumn get syncId => text().nullable().clientDefault(newSyncId)();
   TextColumn get title => text()();
   TextColumn get originalTitle => text().nullable()();
   TextColumn get description => text().nullable()();
@@ -76,6 +81,7 @@ class Comics extends Table {
 @DataClassName('CollectionRow')
 class Collections extends Table {
   IntColumn get id => integer().autoIncrement()();
+  TextColumn get syncId => text().nullable().clientDefault(newSyncId)();
   TextColumn get name => text()();
   TextColumn get description => text().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();

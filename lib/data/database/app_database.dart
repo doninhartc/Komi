@@ -4,6 +4,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 import '../../core/constants/app_constants.dart';
 import '../../domain/enums/enums.dart';
 import 'migrations/migration_strategy.dart';
+import 'sync_id.dart';
 import 'tables/library_tables.dart';
 import 'tables/reading_tables.dart';
 import 'tables/system_tables.dart';
@@ -32,6 +33,8 @@ part 'app_database.g.dart';
     ScanHistory,
     BackupHistory,
     AppPreferences,
+    Account,
+    DriveLinks,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -44,7 +47,7 @@ class AppDatabase extends _$AppDatabase {
   /// Incrementar a cada alteração de modelo, adicionando o passo
   /// correspondente em `migrations/migration_strategy.dart` (diretriz 9).
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => buildMigrationStrategy(this);

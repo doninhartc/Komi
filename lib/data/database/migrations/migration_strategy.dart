@@ -30,8 +30,22 @@ MigrationStrategy buildMigrationStrategy(AppDatabase db) {
 
 Future<void> _upgrade(AppDatabase db, Migrator m, int from, int to) async {
   // v1 → v2: preferências gerais chave-valor.
-  if (from < 2) {
+  if (from < 2 && to >= 2) {
     await m.createTable(db.appPreferences);
+  }
+  // v2 → v3: ids estáveis para sincronização opcional e conta Google.
+  if (from < 3 && to >= 3) {
+    await m.addColumn(db.seriesTable, db.seriesTable.syncId);
+    await m.addColumn(db.comics, db.comics.syncId);
+    await m.addColumn(db.collections, db.collections.syncId);
+    await m.addColumn(db.bookmarks, db.bookmarks.syncId);
+    for (final t in ['series', 'comics', 'collections', 'bookmarks']) {
+      await db.customStatement(
+        'UPDATE $t SET sync_id = lower(hex(randomblob(16))) WHERE sync_id IS NULL',
+      );
+    }
+    await m.createTable(db.account);
+    await m.createTable(db.driveLinks);
   }
 }
 
