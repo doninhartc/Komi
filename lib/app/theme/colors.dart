@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 /// (seção 21); estes valores são provisórios e centralizados aqui.
 abstract final class KomiColors {
   /// Cor-semente do esquema Material 3.
-  static const seed = Color(0xFFE50914);
+  static const seed = Color(0xFF7C4DFF);
 
   /// Fundo escuro estilo streaming.
   static const darkBackground = Color(0xFF0F0F0F);
