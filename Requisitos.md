@@ -899,7 +899,9 @@ A integração com Drive será independente do backup.
 
 ## RF-033 — Limitações da primeira versão
 
-Não haverá sincronização de progresso de leitura entre dispositivos na primeira versão.
+A sincronização de progresso, favoritos, marcadores e ajustes entre dispositivos é **opcional** (desligada por padrão) e usa a pasta oculta do app no Drive (`drive.appdata`), sem servidor próprio. Recortes não sincronizam. Ver `docs/conta_google_banco_de_dados.md`.
+
+**(2.1)** Os quadrinhos do Drive são lidos pelo seletor de arquivos do Android (menu *Adicionar → Do Drive ou de arquivos*); o Drive nunca é alterado.
 
 A integração deverá respeitar permissões concedidas pelo usuário.
 

@@ -12,7 +12,7 @@ A especificação completa está em [`Requisitos.md`](Requisitos.md).
 | 3 — Leitor compartilhado | Navegação Local/Online, leitor, LTR/RTL, página dupla, zoom, progresso, teclas de volume | ✅ Concluída |
 | 4 — Organização | Favoritos, ler depois, histórico, coleções, séries, marcadores, recortes | ✅ Concluída (validação do usuário pendente) |
 | 5 — Bubble Zoom | Detector de balões (ONNX Runtime) e Bubble Zoom no leitor; modelo baixado no primeiro uso (D-BZ-2) | 🚧 Em ajuste fino (branch `poc/fase5-onnx`): Bubble Zoom funcionando no aparelho; falta acertar a ordem em páginas difíceis (ver `docs/fase5_viabilidade_bubble_zoom.md`, seção 12) |
-| 6 — Drive e armazenamento | Google Drive, cache, backup, restauração, exportação | — |
+| 6 — Drive e armazenamento | Conta Google, sincronização opcional pela pasta do app no Drive e seletor de arquivos do Android (ver `docs/conta_google_banco_de_dados.md`); backup/exportação pendentes | 🚧 Código pronto; login e sincronização ainda sem teste em aparelho |
 | 7 — ONLINE: fontes e catálogo | Sistema de fontes, OPDS, pesquisa com prioridade pt-BR | — |
 | 8 — ONLINE: leitura e integração | Leitor online, progresso online, adicionar à biblioteca | — |
 | 9 — ONLINE: downloads | Downloads autorizados, leitura offline | — |

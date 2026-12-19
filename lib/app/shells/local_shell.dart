@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/scanner/ui/add_comic_sheet.dart';
+import '../../features/scanner/ui/add_from_files.dart';
 
 import '../router.dart';
 
@@ -63,10 +64,19 @@ class _LocalShellState extends State<LocalShell>
             onPressed: () => context.push(Routes.folders),
           ),
           Consumer(
-            builder: (context, ref, _) => IconButton(
+            builder: (context, ref, _) => PopupMenuButton<String>(
               tooltip: 'Adicionar obra',
               icon: const Icon(Icons.add),
-              onPressed: () => addComicManually(context, ref),
+              onSelected: (v) => v == 'folder'
+                  ? addComicManually(context, ref)
+                  : addComicFromFiles(context, ref),
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'folder', child: Text('De uma pasta')),
+                PopupMenuItem(
+                  value: 'files',
+                  child: Text('Do Drive ou de arquivos'),
+                ),
+              ],
             ),
           ),
         ],
