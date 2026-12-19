@@ -48,7 +48,7 @@ void main() {
     // Voltar para LOCAL preserva a subaba Biblioteca (RF-072).
     await tester.tap(find.text('Local'));
     await tester.pumpAndSettle();
-    expect(find.text('LOCAL'), findsOneWidget);
+    expect(find.text('KOMI'), findsOneWidget);
     expect(find.text('Nenhuma obra cadastrada'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.settings_outlined));

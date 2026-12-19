@@ -7,7 +7,7 @@ abstract final class KomiColors {
   static const seed = Color(0xFF7C4DFF);
 
   /// Fundo escuro estilo streaming.
-  static const darkBackground = Color(0xFF0F0F0F);
+  static const darkBackground = Color(0xFF080808);
 
   /// Fundo do leitor: preto puro para não competir com as páginas.
   static const readerBackground = Color(0xFF000000);

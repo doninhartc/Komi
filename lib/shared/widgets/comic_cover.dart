@@ -69,6 +69,11 @@ class ComicCover extends StatelessWidget {
                 icon: Icons.favorite,
                 tooltip: 'Favorito',
               ),
+            if (showBadges &&
+                comic.isAvailable &&
+                (progress ?? 0) == 0 &&
+                DateTime.now().difference(comic.createdAt).inDays < 7)
+              const _NewLabel(),
             if (progress != null && progress! > 0)
               Align(
                 alignment: Alignment.bottomCenter,
@@ -83,6 +88,32 @@ class ComicCover extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Selo "Novidade" para obras adicionadas há menos de 7 dias e ainda não lidas.
+class _NewLabel extends StatelessWidget {
+  const _NewLabel();
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.bottomLeft,
+    child: Container(
+      margin: const EdgeInsets.all(6),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.primary,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        'Novidade',
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          color: Theme.of(context).colorScheme.onPrimary,
+        ),
+      ),
+    ),
+  );
 }
 
 class _Badge extends StatelessWidget {
