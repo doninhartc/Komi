@@ -65,7 +65,7 @@ class _KomiAppState extends ConsumerState<KomiApp> {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      themeMode: ThemeMode.system,
+      themeMode: ThemeMode.dark, // visual estilo Netflix: escuro por padrão
       routerConfig: _router,
       locale: const Locale('pt', 'BR'),
       supportedLocales: const [Locale('pt', 'BR')],

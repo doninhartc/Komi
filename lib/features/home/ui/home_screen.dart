@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -57,6 +59,16 @@ class HomeScreen extends ConsumerWidget {
           padding: const EdgeInsets.only(bottom: 24),
           children: [
             const ScanStatusBanner(),
+            // Destaque no topo, como nas telas de streaming: a obra que o
+            // usuário mais provavelmente quer abrir agora (Hick: 1 escolha).
+            _Hero(
+              comic: continueReading.isNotEmpty
+                  ? continueReading.first.comic
+                  : list.first,
+              percent: continueReading.isNotEmpty
+                  ? continueReading.first.percent
+                  : null,
+            ),
             if (continueReading.isNotEmpty)
               _Section(
                 title: 'Continuar lendo',
@@ -147,7 +159,11 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
-    child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+    child: Text(
+      title,
+      style: Theme.of(context).textTheme.titleLarge
+          ?.copyWith(fontWeight: FontWeight.w700),
+    ),
   );
 }
 
@@ -172,14 +188,14 @@ class _Section extends StatelessWidget {
       children: [
         _SectionHeader(title),
         SizedBox(
-          height: 210,
+          height: 230,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             itemCount: comics.length,
             separatorBuilder: (_, _) => const SizedBox(width: 12),
             itemBuilder: (context, i) => ComicGridTile(
-              width: 110,
+              width: 120,
               comic: comics[i],
               progress: progress[comics[i].id],
               onTap: () => context.push(
@@ -191,6 +207,90 @@ class _Section extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Destaque grande no topo da tela inicial.
+class _Hero extends StatelessWidget {
+  const _Hero({required this.comic, this.percent});
+  final Comic comic;
+  final double? percent;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = Theme.of(context).scaffoldBackgroundColor;
+    final text = Theme.of(context).textTheme;
+    final started = percent != null;
+    return SizedBox(
+      height: 380,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (comic.coverPath != null)
+            Image.file(
+              File(comic.coverPath!),
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.transparent, bg.withValues(alpha: 0.6), bg],
+                stops: const [0.35, 0.7, 1],
+              ),
+            ),
+          ),
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 12,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  comic.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                if (started)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      '${percent!.round()}% lido',
+                      style: text.bodyMedium,
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () => context.push(Routes.reader(comic.id)),
+                        icon: const Icon(Icons.play_arrow),
+                        label: Text(started ? 'Continuar' : 'Ler'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    FilledButton.tonalIcon(
+                      onPressed: () => context.push(Routes.comic(comic.id)),
+                      icon: const Icon(Icons.info_outline),
+                      label: const Text('Detalhes'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

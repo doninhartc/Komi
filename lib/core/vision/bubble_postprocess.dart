@@ -2,7 +2,14 @@ import 'dart:math' as math;
 
 /// Saída bruta do detector ONNX para uma caixa (pixels da página original).
 class RawDetection {
-  const RawDetection({required this.label, required this.score, required this.x0, required this.y0, required this.x1, required this.y1});
+  const RawDetection({
+    required this.label,
+    required this.score,
+    required this.x0,
+    required this.y0,
+    required this.x1,
+    required this.y1,
+  });
 
   final int label;
   final double score;
@@ -25,10 +32,17 @@ List<RawDetection> filtrarBaloes(
   double limiarScore = 0.5,
   double limiarNms = 0.3,
 }) {
-  final candidatas = brutas
-      .where((d) => _classesDeBalao.contains(d.label) && d.score >= limiarScore && d.x1 > d.x0 && d.y1 > d.y0)
-      .toList()
-    ..sort((a, b) => b.score.compareTo(a.score));
+  final candidatas =
+      brutas
+          .where(
+            (d) =>
+                _classesDeBalao.contains(d.label) &&
+                d.score >= limiarScore &&
+                d.x1 > d.x0 &&
+                d.y1 > d.y0,
+          )
+          .toList()
+        ..sort((a, b) => b.score.compareTo(a.score));
   final mantidas = <RawDetection>[];
   for (final d in candidatas) {
     if (mantidas.every((m) => _iou(d, m) < limiarNms)) mantidas.add(d);
@@ -40,6 +54,7 @@ double _iou(RawDetection a, RawDetection b) {
   final ix = math.max(0.0, math.min(a.x1, b.x1) - math.max(a.x0, b.x0));
   final iy = math.max(0.0, math.min(a.y1, b.y1) - math.max(a.y0, b.y0));
   final inter = ix * iy;
-  final uniao = (a.x1 - a.x0) * (a.y1 - a.y0) + (b.x1 - b.x0) * (b.y1 - b.y0) - inter;
+  final uniao =
+      (a.x1 - a.x0) * (a.y1 - a.y0) + (b.x1 - b.x0) * (b.y1 - b.y0) - inter;
   return uniao <= 0 ? 0 : inter / uniao;
 }
