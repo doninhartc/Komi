@@ -42,6 +42,31 @@ class ReadingPreferencesForm extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        SwitchListTile(
+          title: const Text('Bubble Zoom'),
+          subtitle: const Text('Cada balão salta da página, um por vez'),
+          value: settings.bubbleZoomEnabled,
+          onChanged: (v) => save(settings.copyWith(bubbleZoomEnabled: v)),
+        ),
+        if (settings.bubbleZoomEnabled) ...[
+          section(
+            'Sensibilidade da detecção (menos balões ↔ mais balões)',
+            _TuningSlider(
+              inicial:
+                  ref.watch(bubbleTuningProvider).value?.sensibilidade ?? 0.5,
+              onEnd: (v) => _saveTuning(ref, sensibilidade: v),
+            ),
+          ),
+          section(
+            'Tamanho do balão que salta (mais perto do original ↔ maior)',
+            _TuningSlider(
+              inicial: ref.watch(bubbleTuningProvider).value?.fatorSalto ?? 2.0,
+              min: 1.1,
+              max: 2.5,
+              onEnd: (v) => _saveTuning(ref, fatorSalto: v),
+            ),
+          ),
+        ],
         section(
           'Direção de leitura',
           SegmentedButton<ReadingDirection>(
@@ -100,40 +125,10 @@ class ReadingPreferencesForm extends ConsumerWidget {
         const SizedBox(height: 8),
         SwitchListTile(
           title: const Text('Teclas de volume'),
-          subtitle: const Text(
-            'Volume + avança, volume − volta (só no leitor)',
-          ),
+          subtitle: const Text('Volume + avança, − volta'),
           value: settings.volumeKeysEnabled,
           onChanged: (v) => save(settings.copyWith(volumeKeysEnabled: v)),
         ),
-        SwitchListTile(
-          title: const Text('Bubble Zoom'),
-          subtitle: const Text(
-            'Toque na borda e cada balão salta da página, um por vez. '
-            'Na 1ª vez, pergunta se pode baixar o modelo (44 MB).',
-          ),
-          value: settings.bubbleZoomEnabled,
-          onChanged: (v) => save(settings.copyWith(bubbleZoomEnabled: v)),
-        ),
-        if (settings.bubbleZoomEnabled) ...[
-          section(
-            'Sensibilidade da detecção (menos balões ↔ mais balões)',
-            _TuningSlider(
-              inicial:
-                  ref.watch(bubbleTuningProvider).value?.sensibilidade ?? 0.5,
-              onEnd: (v) => _saveTuning(ref, sensibilidade: v),
-            ),
-          ),
-          section(
-            'Tamanho do balão que salta (mais perto do original ↔ maior)',
-            _TuningSlider(
-              inicial: ref.watch(bubbleTuningProvider).value?.fatorSalto ?? 2.0,
-              min: 1.1,
-              max: 2.5,
-              onEnd: (v) => _saveTuning(ref, fatorSalto: v),
-            ),
-          ),
-        ],
       ],
     );
   }
