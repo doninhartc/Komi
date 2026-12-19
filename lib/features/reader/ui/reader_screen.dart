@@ -493,6 +493,15 @@ class _ReaderState extends ConsumerState<_Reader>
 
   // ------------------------------------------------------------------- ações
 
+  /// Atalho do leitor: liga/desliga o Bubble Zoom sem passar pelos Ajustes.
+  /// O ref.listen de settings aplica a mudança e oferece o modelo se faltar.
+  void _toggleBubbleZoom() {
+    final s = _c.settings;
+    ref
+        .read(settingsRepositoryProvider)
+        .save(s.copyWith(bubbleZoomEnabled: !s.bubbleZoomEnabled));
+  }
+
   Future<void> _openSettings() => _modal(
     () => showModalBottomSheet<void>(
       context: context,
@@ -764,6 +773,8 @@ class _ReaderState extends ConsumerState<_Reader>
                   onBack: () => context.pop(),
                   onThumbnails: _openThumbnails,
                   onSettings: _openSettings,
+                  bubbleZoomOn: _c.settings.bubbleZoomEnabled,
+                  onToggleBubbleZoom: _toggleBubbleZoom,
                   onToggleCompleted: () => _toggleCompleted(comic.isCompleted),
                   onUseAsCover: _useAsCover,
                   isBookmarked: bookmarked,

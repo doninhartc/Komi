@@ -28,6 +28,8 @@ class ReaderControls extends StatelessWidget {
     required this.onToggleBookmark,
     required this.onBookmarks,
     required this.onCrop,
+    required this.bubbleZoomOn,
+    required this.onToggleBubbleZoom,
   });
 
   final ReaderController controller;
@@ -42,6 +44,8 @@ class ReaderControls extends StatelessWidget {
   final VoidCallback onToggleBookmark;
   final VoidCallback onBookmarks;
   final VoidCallback? onCrop;
+  final bool bubbleZoomOn;
+  final VoidCallback onToggleBubbleZoom;
 
   @override
   Widget build(BuildContext context) {
@@ -90,6 +94,16 @@ class ReaderControls extends StatelessWidget {
                       ],
                     ),
                   ),
+                  // Ação principal da leitura: Bubble Zoom a um toque (Fitts).
+                  IconButton.filledTonal(
+                    tooltip: bubbleZoomOn
+                        ? 'Desligar Bubble Zoom'
+                        : 'Ligar Bubble Zoom',
+                    isSelected: bubbleZoomOn,
+                    icon: const Icon(Icons.chat_bubble_outline),
+                    selectedIcon: const Icon(Icons.chat_bubble),
+                    onPressed: onToggleBubbleZoom,
+                  ),
                   IconButton(
                     style: iconTheme,
                     tooltip: isBookmarked
@@ -100,21 +114,11 @@ class ReaderControls extends StatelessWidget {
                     ),
                     onPressed: onToggleBookmark,
                   ),
-                  IconButton(
-                    style: iconTheme,
-                    tooltip: 'Miniaturas',
-                    icon: const Icon(Icons.grid_view),
-                    onPressed: onThumbnails,
-                  ),
-                  IconButton(
-                    style: iconTheme,
-                    tooltip: 'Preferências de leitura',
-                    icon: const Icon(Icons.tune),
-                    onPressed: onSettings,
-                  ),
                   PopupMenuButton<String>(
                     iconColor: fg,
                     onSelected: (v) => switch (v) {
+                      'thumbs' => onThumbnails(),
+                      'settings' => onSettings(),
                       'cover' => onUseAsCover?.call(),
                       'completed' => onToggleCompleted(),
                       'bookmarks' => onBookmarks(),
@@ -122,6 +126,14 @@ class ReaderControls extends StatelessWidget {
                       _ => null,
                     },
                     itemBuilder: (_) => [
+                      const PopupMenuItem(
+                        value: 'thumbs',
+                        child: Text('Miniaturas'),
+                      ),
+                      const PopupMenuItem(
+                        value: 'settings',
+                        child: Text('Preferências de leitura'),
+                      ),
                       const PopupMenuItem(
                         value: 'bookmarks',
                         child: Text('Marcadores'),
