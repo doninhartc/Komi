@@ -12,7 +12,6 @@ class MainShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      extendBody: true,
       body: shell,
       // Barra flutuante arredondada, como nas referências (Fitts: ao alcance do polegar).
       bottomNavigationBar: Padding(
