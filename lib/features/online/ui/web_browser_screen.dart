@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../../../data/providers.dart';
 import '../../../domain/web/web_models.dart';
 import 'web_providers.dart';
+import 'web_shield.dart';
+
+import 'package:url_launcher/url_launcher.dart';
+
 import '../../../shared/icons/komi_icon.dart';
 
 class WebOpenArgs {
@@ -48,16 +53,43 @@ class _WebBrowserScreenState extends ConsumerState<WebBrowserScreen> {
         NavigationDelegate(
           onProgress: (p) => mounted ? setState(() => _progress = p) : null,
           onNavigationRequest: _guard,
+          onPageStarted: (_) => _web.runJavaScript(shieldScript()),
           onPageFinished: _onFinished,
         ),
       )
       ..loadRequest(Uri.parse(widget.args.url));
+    _hardenAndroid();
+  }
+
+  /// Travas de sandbox: sem acesso a arquivos locais nem a conteúdo de outros
+  /// apps, sem localização, câmera ou microfone, sem conteúdo misto e sem
+  /// pagamentos dentro da página.
+  void _hardenAndroid() {
+    final p = _web.platform;
+    if (p is AndroidWebViewController) {
+      p
+        ..setAllowFileAccess(false)
+        ..setAllowContentAccess(false)
+        ..setGeolocationEnabled(false)
+        ..setMixedContentMode(MixedContentMode.neverAllow)
+        ..setMediaPlaybackRequiresUserGesture(true)
+        ..setPaymentRequestEnabled(false)
+        ..setOnPlatformPermissionRequest((r) => r.deny())
+        ..setGeolocationPermissionsPromptCallbacks(
+          onShowPrompt: (_) async =>
+              const GeolocationPermissionsResponse(allow: false, retain: false),
+        );
+    }
   }
 
   /// Só deixa passar navegação para o mesmo site da fonte; outro domínio e
   /// esquemas estranhos (intent://, market://) são barrados. Quadros
   /// internos (anúncios) só são limitados quanto ao esquema.
   NavigationDecision _guard(NavigationRequest r) {
+    final host = Uri.tryParse(r.url)?.host ?? '';
+    // Rastreadores e propaganda conhecidos: nunca carregam (nem em quadros).
+    if (host.isNotEmpty && isBlockedTracker(host))
+      return NavigationDecision.prevent;
     final d = _liberados
         .map((h) => decideNavigation(r.url, siteHost: h))
         .firstWhere(
@@ -70,7 +102,6 @@ class _WebBrowserScreenState extends ConsumerState<WebBrowserScreen> {
           : NavigationDecision.navigate;
     }
     if (d == NavDecision.allow) return NavigationDecision.navigate;
-    final host = Uri.tryParse(r.url)?.host ?? '';
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(
@@ -82,16 +113,48 @@ class _WebBrowserScreenState extends ConsumerState<WebBrowserScreen> {
           ),
           action: d == NavDecision.blockExternal
               ? SnackBarAction(
-                  label: 'Abrir mesmo assim',
-                  onPressed: () {
-                    _liberados.add(host);
-                    _web.loadRequest(Uri.parse(r.url));
-                  },
+                  label: 'Abrir…',
+                  onPressed: () => _askExternal(r.url, host),
                 )
               : null,
         ),
       );
     return NavigationDecision.prevent;
+  }
+
+  /// Confirmação para um link de outro site: abrir no navegador, aqui, ou nada.
+  Future<void> _askExternal(String url, String host) async {
+    final escolha = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Abrir outro site?'),
+        content: Text(
+          'Este link leva para $host, que não é o site que você abriu.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, 'fora'),
+            child: const Text('Abrir no navegador'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, 'aqui'),
+            child: const Text('Abrir aqui'),
+          ),
+        ],
+      ),
+    );
+    final uri = Uri.tryParse(url);
+    if (uri == null) return;
+    if (escolha == 'fora') {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } else if (escolha == 'aqui') {
+      _liberados.add(host);
+      await _web.loadRequest(uri);
+    }
   }
 
   Future<void> _onFinished(String url) async {

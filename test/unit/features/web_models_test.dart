@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:komi/data/repositories/drift_misc_repositories.dart';
 import 'package:komi/data/web/source_suggestions.dart';
+import 'package:komi/features/online/ui/web_shield.dart';
 import 'package:komi/data/web/web_repository.dart';
 import 'package:komi/domain/web/web_models.dart';
 
@@ -176,5 +177,29 @@ void main() {
   test('voltar na WebView: histórico da página primeiro, depois fecha', () {
     expect(decideBack(canGoBack: true), BackAction.pageHistory);
     expect(decideBack(canGoBack: false), BackAction.close);
+  });
+
+  test('proteção: domínios de rastreio/propaganda e esquemas perigosos são barrados', () {
+    expect(isBlockedTracker('ad.doubleclick.net'), isTrue);
+    expect(isBlockedTracker('www.google-analytics.com'), isTrue);
+    expect(isBlockedTracker('exemplo.com'), isFalse);
+    expect(
+      isBlockedTracker('notdoubleclick.net'),
+      isFalse,
+    ); // só o domínio e subdomínios
+    expect(shieldScript(), contains('window.open'));
+    expect(shieldScript(), contains("'doubleclick.net'"));
+    for (final u in [
+      'file:///sdcard/x.html',
+      'content://x/y',
+      'intent://a#Intent;end',
+      'javascript:alert(1)',
+    ]) {
+      expect(
+        decideNavigation(u, siteHost: 'exemplo.com'),
+        NavDecision.blockScheme,
+        reason: u,
+      );
+    }
   });
 }
