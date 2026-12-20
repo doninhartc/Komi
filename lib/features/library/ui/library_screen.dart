@@ -14,6 +14,7 @@ import '../../collections/ui/collections_tab.dart';
 import '../../crops/ui/crops_tab.dart';
 import '../../scanner/ui/add_comic_sheet.dart';
 import '../../scanner/ui/add_drive_folder.dart';
+import '../../scanner/ui/add_web_shortcut.dart';
 import '../../scanner/ui/add_from_files.dart';
 import '../../series/ui/series_grid_tile.dart';
 import 'comic_actions_sheet.dart';
@@ -399,6 +400,15 @@ Future<void> showAddSheet(BuildContext context, WidgetRef ref) {
               onTap: () {
                 Navigator.pop(sheet);
                 context.push(Routes.folders);
+              },
+            ),
+            ListTile(
+              leading: const KomiIcon(Icons.public),
+              title: const Text('Atalho de um site'),
+              subtitle: const Text('Guarda título e capa; lê no próprio site'),
+              onTap: () {
+                Navigator.pop(sheet);
+                showAddWebShortcut(context, ref);
               },
             ),
             ListTile(

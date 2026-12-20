@@ -33,6 +33,8 @@ class LocalDocumentLoader implements ComicDocumentLoader {
         throw const UnsupportedFormatFailure(
           'Leitura do Google Drive chega na Fase 6',
         );
+      case SourceType.web:
+        throw const UnsupportedFormatFailure('Esta obra é um atalho de site.');
     }
     return ReaderDocument(
       title: comic.title,

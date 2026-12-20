@@ -1,4 +1,12 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+import '../../../shared/icons/komi_icon.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
@@ -10,13 +18,19 @@ import 'web_shield.dart';
 
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../shared/icons/komi_icon.dart';
-
 class WebOpenArgs {
-  const WebOpenArgs(this.url, {this.language = WebLanguage.ptBr, this.title});
+  const WebOpenArgs(
+    this.url, {
+    this.language = WebLanguage.ptBr,
+    this.title,
+    this.comicId,
+  });
   final String url;
   final WebLanguage language;
   final String? title;
+
+  /// Atalho da biblioteca que está sendo lido: a última página é atualizada.
+  final int? comicId;
 }
 
 /// WebView integrada do Komi: abre as páginas das fontes do usuário, guarda
@@ -54,6 +68,7 @@ class _WebBrowserScreenState extends ConsumerState<WebBrowserScreen> {
           onProgress: (p) => mounted ? setState(() => _progress = p) : null,
           onNavigationRequest: _guard,
           onPageStarted: (_) => _web.runJavaScript(shieldScript()),
+          onUrlChange: _onUrlChange,
           onPageFinished: _onFinished,
         ),
       )
@@ -157,6 +172,15 @@ class _WebBrowserScreenState extends ConsumerState<WebBrowserScreen> {
     }
   }
 
+  /// Guarda a última página do atalho a cada mudança de endereço (no mesmo site).
+  void _onUrlChange(UrlChange c) {
+    final id = widget.args.comicId;
+    final u = c.url;
+    if (id == null || u == null) return;
+    if (decideNavigation(u, siteHost: _siteHost) != NavDecision.allow) return;
+    ref.read(webShortcutsProvider).setLastRead(id, u);
+  }
+
   Future<void> _onFinished(String url) async {
     final title = (await _web.getTitle())?.trim();
     final atual = (await _web.currentUrl()) ?? url;
@@ -180,6 +204,62 @@ class _WebBrowserScreenState extends ConsumerState<WebBrowserScreen> {
       ),
     );
     ref.invalidate(webHistoryProvider);
+  }
+
+  /// "Salvar na biblioteca": lê título, sinopse e capa da própria página que a
+  /// pessoa está vendo (tags Open Graph) e guarda só isso, mais a capa.
+  Future<void> _saveShortcut() async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final raw = await _web.runJavaScriptReturningResult(r'''
+(function(){function m(k){var e=document.querySelector('meta[property="'+k+'"],meta[name="'+k+'"]');return e?e.content:'';}
+return JSON.stringify({t:m('og:title')||document.title,d:m('og:description')||m('description'),i:m('og:image')||m('twitter:image')});})()
+''');
+      var text = raw.toString();
+      if (text.startsWith('"'))
+        text = jsonDecode(text) as String; // Android devolve a string escapada
+      final j = jsonDecode(text) as Map<String, dynamic>;
+      final base = Uri.parse(_url);
+      final img = (j['i'] as String).isEmpty
+          ? null
+          : base.resolve(j['i'] as String).toString();
+      final cover = img == null
+          ? null
+          : await ref
+                .read(linkPreviewProvider)
+                .saveCover(
+                  img,
+                  Directory(
+                    p.join(
+                      (await getApplicationDocumentsDirectory()).path,
+                      'web_covers',
+                    ),
+                  ),
+                );
+      final r = await ref
+          .read(webShortcutsProvider)
+          .save(
+            url: base,
+            title: (j['t'] as String).trim().isEmpty
+                ? _title
+                : (j['t'] as String),
+            description: (j['d'] as String).isEmpty ? null : j['d'] as String,
+            coverPath: cover,
+          );
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            r.created
+                ? 'Salvo na biblioteca como atalho do site.'
+                : 'Esse atalho já estava na biblioteca.',
+          ),
+        ),
+      );
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Não consegui salvar este atalho.')),
+      );
+    }
   }
 
   Future<void> _toggleSaved() async {
@@ -243,6 +323,12 @@ class _WebBrowserScreenState extends ConsumerState<WebBrowserScreen> {
               icon: const KomiIcon(Icons.refresh),
               onPressed: _web.reload,
             ),
+            if (widget.args.comicId == null)
+              IconButton(
+                tooltip: 'Salvar na biblioteca',
+                icon: const KomiIcon(Icons.library_add_outlined),
+                onPressed: _saveShortcut,
+              ),
             IconButton(
               tooltip: 'Fechar',
               icon: const KomiIcon(Icons.close),

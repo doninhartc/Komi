@@ -6,10 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
+import '../../online/ui/web_browser_screen.dart';
 import '../../../app/theme/colors.dart';
 import '../../../domain/usecases/comic_file_rules.dart' show cleanTitle;
 import '../../../data/providers.dart';
 import '../../../domain/entities/comic.dart';
+import '../../../domain/enums/source_type.dart';
 import '../../../shared/widgets/comic_cover.dart';
 import '../../../shared/widgets/comic_tiles.dart';
 import '../../bookmarks/ui/bookmarks_sheet.dart';
@@ -85,7 +87,10 @@ class ComicDetailsScreen extends ConsumerWidget {
             comic.isAvailable &&
             !iniciada &&
             DateTime.now().difference(comic.createdAt).inDays < 7;
-        final ctaTexto = iniciada
+        final isWeb = comic.sourceType == SourceType.web;
+        final ctaTexto = isWeb
+            ? 'Continuar no site'
+            : iniciada
             ? 'Continuar · pág. $pagina de ${comic.pageCount}'
             : 'Ler';
 
@@ -225,7 +230,9 @@ class ComicDetailsScreen extends ConsumerWidget {
                                 crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
                                   Text(
-                                    '${formatLabel(comic.sourceType)} · ${comic.pageCount} páginas',
+                                    isWeb
+                                        ? 'Site · ${Uri.tryParse(comic.sourcePath)?.host ?? ''}'
+                                        : '${formatLabel(comic.sourceType)} · ${comic.pageCount} páginas',
                                     style: text.bodySmall?.copyWith(
                                       color: scheme.onSurfaceVariant,
                                     ),
@@ -288,7 +295,25 @@ class ComicDetailsScreen extends ConsumerWidget {
                       width: double.infinity,
                       child: FilledButton.icon(
                         onPressed: comic.isAvailable
-                            ? () => context.push(Routes.reader(comic.id))
+                            ? () async {
+                                if (!isWeb) {
+                                  context.push(Routes.reader(comic.id));
+                                  return;
+                                }
+                                final u = await ref
+                                    .read(webShortcutsProvider)
+                                    .lastRead(comic);
+                                if (context.mounted) {
+                                  context.push(
+                                    Routes.web,
+                                    extra: WebOpenArgs(
+                                      u ?? comic.sourcePath,
+                                      title: comic.title,
+                                      comicId: comic.id,
+                                    ),
+                                  );
+                                }
+                              }
                             : null,
                         icon: const KomiIcon(Icons.chrome_reader_mode_outlined),
                         label: Text(ctaTexto),

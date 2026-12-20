@@ -10,6 +10,7 @@ String formatLabel(SourceType t) => switch (t) {
   SourceType.localCbr => 'CBR',
   SourceType.localFolder => 'Pasta',
   SourceType.drive => 'Drive',
+  SourceType.web => 'Site',
 };
 
 /// Item da grade: capa + título.
@@ -111,7 +112,7 @@ class ComicListTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final details = [
       formatLabel(comic.sourceType),
-      '${comic.pageCount} pág.',
+      if (comic.sourceType != SourceType.web) '${comic.pageCount} pág.',
       if (progress != null && progress! > 0) '${progress!.round()}%',
       if (comic.isCompleted) 'Concluída',
       if (!comic.isAvailable) 'Indisponível',

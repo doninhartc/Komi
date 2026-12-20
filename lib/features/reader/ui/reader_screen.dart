@@ -24,6 +24,9 @@ import '../../library/application/library_providers.dart';
 import '../../settings/ui/reading_preferences_form.dart';
 import '../../../core/vision/bubble_model_store.dart';
 import '../application/balloon_service.dart';
+import '../../../domain/enums/source_type.dart';
+import '../../online/ui/web_browser_screen.dart';
+import '../../../app/router.dart';
 import '../application/reader_controller.dart';
 import '../application/reader_providers.dart';
 import 'page_images.dart';
@@ -50,11 +53,47 @@ class ReaderScreen extends ConsumerWidget {
       body: opened.when(
         loading: () =>
             const _ReaderMessage(icon: null, title: 'Preparando páginas…'),
-        error: (e, _) => _OpenError(comicId: comicId, error: e),
+        error: (e, _) =>
+            ref.watch(comicByIdProvider(comicId)).value?.sourceType ==
+                SourceType.web
+            ? _WebRedirect(comicId: comicId)
+            : _OpenError(comicId: comicId, error: e),
         data: (o) => _Reader(opened: o, initialPage: initialPage),
       ),
     );
   }
+}
+
+/// Atalho de site aberto pelo "Ler"/"Continuar" de outras telas: segue para a
+/// WebView integrada, na última página lida.
+class _WebRedirect extends ConsumerStatefulWidget {
+  const _WebRedirect({required this.comicId});
+  final int comicId;
+
+  @override
+  ConsumerState<_WebRedirect> createState() => _WebRedirectState();
+}
+
+class _WebRedirectState extends ConsumerState<_WebRedirect> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final c = await ref.read(comicRepositoryProvider).getById(widget.comicId);
+      if (c == null || !mounted) return;
+      final u = await ref.read(webShortcutsProvider).lastRead(c);
+      if (mounted) {
+        context.pushReplacement(
+          Routes.web,
+          extra: WebOpenArgs(u ?? c.sourcePath, title: c.title, comicId: c.id),
+        );
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      const _ReaderMessage(icon: null, title: 'Abrindo o site…');
 }
 
 class _Reader extends ConsumerStatefulWidget {

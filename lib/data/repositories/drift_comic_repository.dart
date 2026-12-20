@@ -72,8 +72,11 @@ class DriftComicRepository implements ComicRepository {
 
   @override
   Future<List<Comic>> getLocal() =>
-      (_db.select(_t)
-            ..where((c) => c.sourceType.equals(SourceType.drive.name).not()))
+      (_db.select(_t)..where(
+            (c) =>
+                c.sourceType.equals(SourceType.drive.name).not() &
+                c.sourceType.equals(SourceType.web.name).not(),
+          ))
           .map((r) => r.toEntity())
           .get();
 

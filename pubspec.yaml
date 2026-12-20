@@ -45,6 +45,7 @@ dependencies:
   flutter_svg: ^2.6.0
   go_router: ^18.1.4
   google_sign_in: ^7.2.0
+  html: ^0.15.8
   http: ^1.7.0
   image: ^4.13.1
   ota_update: ^7.1.0

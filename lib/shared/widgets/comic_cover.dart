@@ -6,6 +6,7 @@ import 'komi_brand.dart';
 
 import '../../app/theme/colors.dart';
 import '../../domain/entities/comic.dart';
+import '../../domain/enums/source_type.dart';
 import '../icons/komi_icon.dart';
 
 /// Capa de uma obra, com indicadores de favorito, indisponibilidade e
@@ -85,7 +86,19 @@ class ComicCover extends StatelessWidget {
                   icon: Icons.favorite,
                   tooltip: 'Favorito',
                 ),
-              if (showBadges && badge != null)
+              if (showBadges && comic.sourceType == SourceType.web)
+                const Align(
+                  alignment: Alignment.topLeft,
+                  child: Padding(
+                    padding: EdgeInsets.all(6),
+                    child: KomiBadge(
+                      asset: 'assets/icons/badge_online_bg.svg',
+                      text: 'SITE',
+                      width: 40,
+                    ),
+                  ),
+                )
+              else if (showBadges && badge != null)
                 _NewLabel(badge!)
               else if (showBadges &&
                   comic.isAvailable &&

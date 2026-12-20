@@ -10,7 +10,11 @@ enum SourceType {
   localCbr,
 
   /// Arquivo armazenado no Google Drive.
-  drive;
+  drive,
 
-  bool get isLocal => this != drive;
+  /// Atalho para uma página de site: só título, sinopse e capa ficam no
+  /// aparelho; a leitura abre na WebView integrada.
+  web;
+
+  bool get isLocal => this != drive && this != web;
 }
