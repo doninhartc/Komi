@@ -54,6 +54,31 @@ void main() {
     expect(grupos.single.destino, '/HQs/Flash Absoluto');
   });
 
+  test(
+    'organização automática: só dentro da pasta do app, até série única',
+    () {
+      Comic c(int id, String t, String path) => Comic(
+        id: id,
+        title: t,
+        sourceType: SourceType.localCbz,
+        sourcePath: path,
+        sourceIdentifier: 'local:$path',
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+      );
+      final plano = planImportedOrganization([
+        c(1, 'Akira 01', '/app/imported/Akira 01.cbz'),
+        c(2, 'Akira 02', '/app/imported/Akira/Akira 02.cbz'),
+        c(3, 'Watchmen', '/app/imported/Watchmen.cbz'),
+        c(4, 'Berserk 3', '/HQs/Berserk 3.cbz'),
+      ], '/app/imported');
+      expect(plano.map((m) => m.to), [
+        '/app/imported/Akira/Akira 01.cbz',
+        '/app/imported/Watchmen/Watchmen.cbz',
+      ]);
+    },
+  );
+
   test('move, atualiza o caminho, mantém o id e desfaz', () async {
     final db = createTestDatabase();
     final repo = DriftComicRepository(db);

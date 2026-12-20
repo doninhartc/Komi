@@ -190,3 +190,27 @@ class OrganizeLibrary {
     sourceIdentifier: localSourceIdentifier(novoCaminho),
   );
 }
+
+/// Organização automática das obras que o próprio Komi copiou para
+/// [importedDir]: cada uma vai para `importedDir/<Série>/`, mesmo que seja a
+/// única da série (o próximo capítulo cai na mesma pasta). Só mexe em arquivos
+/// dentro de [importedDir], nunca nas pastas do usuário.
+List<PlannedMove> planImportedOrganization(
+  List<Comic> comics,
+  String importedDir,
+) {
+  final plano = <PlannedMove>[];
+  for (final c in comics) {
+    final arquivo =
+        c.sourceType == SourceType.localCbz ||
+        c.sourceType == SourceType.localCbr;
+    if (!arquivo || !c.isAvailable || !p.isWithin(importedDir, c.sourcePath)) {
+      continue;
+    }
+    final pasta = folderSafeName(seriesNameFromTitle(c.title));
+    final destino = p.join(importedDir, pasta);
+    if (p.equals(p.dirname(c.sourcePath), destino)) continue;
+    plano.add(PlannedMove(c, p.join(destino, p.basename(c.sourcePath))));
+  }
+  return plano;
+}

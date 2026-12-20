@@ -15,6 +15,7 @@ import '../../../domain/usecases/comic_importer.dart';
 import '../../../domain/usecases/scan_planner.dart';
 import '../../../data/providers.dart';
 import '../../../shared/widgets/error_view.dart';
+import '../../organize/application/auto_organize.dart';
 import 'online_widgets.dart';
 import 'online_reader_screen.dart';
 import '../../../shared/icons/komi_icon.dart';
@@ -84,7 +85,11 @@ class _OnlineMangaScreenState extends ConsumerState<OnlineMangaScreen> {
       final r = await importer.import(
         ScanCandidate(type: archiveTypeOf(path)!, path: path),
       );
-      if (r.outcome == ImportOutcome.existing) File(path).deleteSync();
+      if (r.outcome == ImportOutcome.existing) {
+        File(path).deleteSync();
+      } else {
+        await autoOrganizeImported(ref);
+      }
       messenger.showSnackBar(
         SnackBar(
           content: Text(

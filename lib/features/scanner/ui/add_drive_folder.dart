@@ -11,6 +11,7 @@ import '../../../core/services/saf_service.dart';
 import '../../../data/providers.dart';
 import '../../../domain/usecases/comic_file_rules.dart';
 import '../../../domain/usecases/scan_planner.dart';
+import '../../organize/application/auto_organize.dart';
 import '../application/drive_folder_import.dart';
 
 String _mb(int? b) =>
@@ -123,6 +124,7 @@ Future<void> addFolderFromDrive(BuildContext context, WidgetRef ref) async {
         onProgress: (d, t, n) => progresso.value = (d, t, n),
         isCancelled: () => cancelar,
       );
+  await autoOrganizeImported(ref);
   if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
   messenger.showSnackBar(
     SnackBar(

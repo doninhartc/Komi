@@ -13,6 +13,7 @@ import '../../../core/errors/user_message.dart';
 import '../../../data/providers.dart';
 import '../../../domain/usecases/comic_file_rules.dart';
 import '../../../domain/usecases/comic_importer.dart';
+import '../../organize/application/auto_organize.dart';
 import '../../../domain/usecases/scan_planner.dart';
 
 /// Adiciona um CBZ/CBR pelo seletor de arquivos do Android, que mostra o Google
@@ -70,6 +71,7 @@ Future<void> addComicFromFiles(BuildContext context, WidgetRef ref) async {
       problems.add('${f.name}: não foi possível copiar');
     }
   }
+  await autoOrganizeImported(ref);
   messenger
     ..clearSnackBars()
     ..showSnackBar(
