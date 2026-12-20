@@ -12,6 +12,7 @@ import 'package:komi/data/repositories/drift_misc_repositories.dart';
 import 'package:komi/data/web/search_discovery.dart';
 import 'package:komi/data/web/web_repository.dart';
 import 'package:komi/features/online/ui/explore_screen.dart';
+import 'package:komi/features/online/ui/genre_screen.dart';
 
 import '../unit/database/test_database.dart';
 
@@ -211,6 +212,65 @@ void main() {
         ).sources()).map((e) => e.name),
         ['MangaDex'],
       );
+      await t.pumpWidget(const SizedBox.shrink());
+      await t.pump(Duration.zero);
+      await db.close();
+    },
+  );
+
+  testWidgets(
+    'Gêneros: chips no Explorar e tela do gênero lista as obras do AniList',
+    (t) async {
+      // Tela alta: todas as fileiras aparecem sem precisar rolar.
+      t.view.physicalSize = const Size(400, 4000);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final db = createTestDatabase();
+      final corpos = <String>[];
+      final client = MockClient((r) async {
+        corpos.add(r.body);
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'Page': {
+                'media': [
+                  {
+                    'id': 1,
+                    'title': {'romaji': 'X', 'english': 'Obra de Ação'},
+                    'coverImage': null,
+                    'description': null,
+                    'siteUrl': null,
+                  },
+                ],
+              },
+            },
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      });
+      await t.pumpWidget(_app(client, db: db));
+      await t.pumpAndSettle();
+      expect(find.widgetWithText(ActionChip, 'Romance'), findsOneWidget);
+
+      // Tela do gênero, numa árvore nova (outros overrides).
+      await t.pumpWidget(const SizedBox.shrink());
+      await t.pump(Duration.zero);
+      await t.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            showcaseProvider.overrideWithValue(AniListShowcase(client)),
+          ],
+          child: const MaterialApp(
+            home: GenreScreen(label: 'Ação', genre: 'Action'),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.text('Obra de Ação'), findsOneWidget);
+      expect(corpos.last, contains('"genre":"Action"'));
+      expect(corpos.last, contains('"n":40'));
       await t.pumpWidget(const SizedBox.shrink());
       await t.pump(Duration.zero);
       await db.close();

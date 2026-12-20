@@ -13,6 +13,7 @@ import 'online_widgets.dart';
 import '../../../data/online/showcase.dart';
 import '../../../shared/icons/komi_icon.dart';
 import 'web_browser_screen.dart';
+import 'genre_screen.dart';
 import 'web_providers.dart';
 import 'web_source_editor.dart';
 import 'showcase_detail.dart';
@@ -371,30 +372,37 @@ class _Inicio extends ConsumerWidget {
           ShowcaseQuery(ShowcaseKind.melhores),
         ),
         const _Fileira('Lançamentos', ShowcaseQuery(ShowcaseKind.lancamentos)),
-        const _Fileira(
-          'Ação',
-          ShowcaseQuery(ShowcaseKind.genero, genre: 'Action'),
+        titulo('Gêneros'),
+        SizedBox(
+          height: 64,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            children: [
+              for (final (label, genre) in genres)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ActionChip(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 14,
+                      horizontal: 4,
+                    ),
+                    label: Text(label),
+                    onPressed: () => context.push(
+                      Routes.genre,
+                      extra: (label: label, genre: genre),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
-        const _Fileira(
-          'Romance',
-          ShowcaseQuery(ShowcaseKind.genero, genre: 'Romance'),
-        ),
-        const _Fileira(
-          'Fantasia',
-          ShowcaseQuery(ShowcaseKind.genero, genre: 'Fantasy'),
-        ),
-        const _Fileira(
-          'Comédia',
-          ShowcaseQuery(ShowcaseKind.genero, genre: 'Comedy'),
-        ),
-        const _Fileira(
-          'Terror',
-          ShowcaseQuery(ShowcaseKind.genero, genre: 'Horror'),
-        ),
-        const _Fileira(
-          'Cotidiano',
-          ShowcaseQuery(ShowcaseKind.genero, genre: 'Slice of Life'),
-        ),
+        // Destaques das fontes com API oficial (hoje, o MangaDex): abrem direto
+        // na obra, dentro do app. As demais fontes abrem o site na WebView.
+        if (sources.any(
+          (s) => siteOf(Uri.tryParse(s.baseUrl)?.host ?? '') == 'mangadex.org',
+        ))
+          const _DestaquesMangaDex(),
         const Padding(
           padding: EdgeInsets.fromLTRB(16, 8, 16, 100),
           child: Text(
@@ -476,6 +484,73 @@ class _Fileira extends ConsumerWidget {
                           ),
                         ),
                       ),
+                      const SizedBox(height: 6),
+                      Text(
+                        value[i].title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        },
+      ],
+    );
+  }
+}
+
+/// Destaques do MangaDex (fonte salva com API oficial): tocar abre a obra no app.
+class _DestaquesMangaDex extends ConsumerWidget {
+  const _DestaquesMangaDex();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final dados = ref.watch(mangaDexFeaturedProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 8, 4),
+          child: Text(
+            'Destaques do MangaDex',
+            style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ),
+        switch (dados) {
+          AsyncLoading() => const SizedBox(
+            height: 120,
+            child: Center(child: CircularProgressIndicator()),
+          ),
+          AsyncError(:final error) => SizedBox(
+            height: 150,
+            child: ErrorView(
+              error: error,
+              onRetry: () => ref.invalidate(mangaDexFeaturedProvider),
+            ),
+          ),
+          AsyncData(:final value) => SizedBox(
+            height: 230,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: value.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              itemBuilder: (context, i) => InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => context.push(Routes.onlineManga, extra: value[i]),
+                child: SizedBox(
+                  width: 120,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      OnlineCover(manga: value[i]),
                       const SizedBox(height: 6),
                       Text(
                         value[i].title,

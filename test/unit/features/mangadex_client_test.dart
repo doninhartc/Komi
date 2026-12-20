@@ -29,6 +29,21 @@ String _manga() => jsonEncode({
 });
 
 void main() {
+  test('destaques: mais seguidas, com capítulos em pt-BR ou inglês', () async {
+    late http.Request visto;
+    final c = MangaDexClient(
+      MockClient((r) async {
+        visto = r;
+        return http.Response(_manga(), 200);
+      }),
+      minInterval: Duration.zero,
+    );
+    final r = await c.featured();
+    expect(visto.url.query, contains('order%5BfollowedCount%5D=desc'));
+    expect(visto.url.query, contains('hasAvailableChapters=true'));
+    expect(r.single.title, 'One Piece');
+  });
+
   test(
     'busca: monta o pedido, usa User-Agent próprio e lê capa e título',
     () async {

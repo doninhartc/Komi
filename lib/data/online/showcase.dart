@@ -32,18 +32,24 @@ enum ShowcaseKind { emCartaz, populares, melhores, lancamentos, genero }
 
 /// Pedido de uma fileira. `==` por valor, para servir de chave do provider.
 class ShowcaseQuery {
-  const ShowcaseQuery(this.kind, {this.genre});
+  const ShowcaseQuery(this.kind, {this.genre, this.limit = 20});
   final ShowcaseKind kind;
+
+  /// Quantas obras pedir.
+  final int limit;
 
   /// Gênero em inglês, como o AniList usa ("Action", "Romance"…).
   final String? genre;
 
   @override
   bool operator ==(Object o) =>
-      o is ShowcaseQuery && o.kind == kind && o.genre == genre;
+      o is ShowcaseQuery &&
+      o.kind == kind &&
+      o.genre == genre &&
+      o.limit == limit;
 
   @override
-  int get hashCode => Object.hash(kind, genre);
+  int get hashCode => Object.hash(kind, genre, limit);
 }
 
 /// Fonte de metadados da vitrine. Hoje: AniList (mangás, manhwas). Para HQs

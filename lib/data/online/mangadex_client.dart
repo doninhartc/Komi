@@ -198,6 +198,21 @@ class MangaDexClient {
     ];
   }
 
+  /// Destaques do catálogo: as obras mais seguidas, com capítulos em pt-BR ou inglês.
+  Future<List<OnlineManga>> featured({int limit = 20}) async {
+    final d = await _get('/manga', {
+      'limit': limit,
+      'includes[]': ['cover_art'],
+      'availableTranslatedLanguage[]': languages,
+      'contentRating[]': ['safe', 'suggestive'],
+      'hasAvailableChapters': 'true',
+      'order[followedCount]': 'desc',
+    });
+    return [
+      for (final m in (d['data'] as List)) _manga(m as Map<String, dynamic>),
+    ];
+  }
+
   /// Capítulos em ordem crescente, nos idiomas pedidos, sem os externos.
   Future<List<OnlineChapter>> chapters(
     String mangaId, {
