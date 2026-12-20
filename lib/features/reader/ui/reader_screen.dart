@@ -695,7 +695,8 @@ class _ReaderState extends ConsumerState<_Reader>
                 onScaleUpdate: _onScaleUpdate,
                 onScaleEnd: _onScaleEnd,
                 child: Semantics(
-                  label: 'Página ${pageLabel(_c)}',
+                  label: 'Página',
+                  value: pageLabel(_c),
                   onIncrease: _c.next,
                   onDecrease: _c.previous,
                   increasedValue: 'Próxima página',
