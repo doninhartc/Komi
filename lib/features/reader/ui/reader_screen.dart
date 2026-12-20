@@ -665,6 +665,12 @@ class _ReaderState extends ConsumerState<_Reader>
         ref.watch(bookmarksProvider(comic.id)).value ?? const <Bookmark>[];
     final bookmarked = bookmarks.any((b) => b.page == _c.visiblePages.first);
 
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    _c.reduceMotion = reduce;
+    _zoomAnim.duration = reduce
+        ? Duration.zero
+        : const Duration(milliseconds: 220);
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final viewport = constraints.biggest;
@@ -688,19 +694,26 @@ class _ReaderState extends ConsumerState<_Reader>
                 onScaleStart: _onScaleStart,
                 onScaleUpdate: _onScaleUpdate,
                 onScaleEnd: _onScaleEnd,
-                child: PageView.builder(
-                  controller: _c.pageController,
-                  reverse: _c.isRtl,
-                  allowImplicitScrolling: true,
-                  physics: const _ProgrammaticPagePhysics(),
-                  onPageChanged: _c.onPageChanged,
-                  itemCount: _c.spreads.length,
-                  itemBuilder: (context, i) => SpreadView(
-                    key: ValueKey('${_c.settings.pageMode.name}-$i'),
-                    index: i,
-                    controller: _c,
-                    images: _images,
-                    viewport: viewport,
+                child: Semantics(
+                  label: 'Página ${pageLabel(_c)}',
+                  onIncrease: _c.next,
+                  onDecrease: _c.previous,
+                  increasedValue: 'Próxima página',
+                  decreasedValue: 'Página anterior',
+                  child: PageView.builder(
+                    controller: _c.pageController,
+                    reverse: _c.isRtl,
+                    allowImplicitScrolling: true,
+                    physics: const _ProgrammaticPagePhysics(),
+                    onPageChanged: _c.onPageChanged,
+                    itemCount: _c.spreads.length,
+                    itemBuilder: (context, i) => SpreadView(
+                      key: ValueKey('${_c.settings.pageMode.name}-$i'),
+                      index: i,
+                      controller: _c,
+                      images: _images,
+                      viewport: viewport,
+                    ),
                   ),
                 ),
               ),

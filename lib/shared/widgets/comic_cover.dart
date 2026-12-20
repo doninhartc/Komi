@@ -53,43 +53,48 @@ class ComicCover extends StatelessWidget {
       );
     }
 
-    return AspectRatio(
-      aspectRatio: 2 / 3,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(borderRadius),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ColoredBox(color: scheme.surfaceContainerHighest, child: image),
-            if (showBadges && !comic.isAvailable)
-              const _Badge(
-                alignment: Alignment.topLeft,
-                icon: Icons.link_off,
-                tooltip: 'Arquivo indisponível',
-              ),
-            if (showBadges && comic.isFavorite)
-              const _Badge(
-                alignment: Alignment.topRight,
-                icon: Icons.favorite,
-                tooltip: 'Favorito',
-              ),
-            if (showBadges && badge != null)
-              _NewLabel(badge!)
-            else if (showBadges &&
-                comic.isAvailable &&
-                (progress ?? 0) == 0 &&
-                DateTime.now().difference(comic.createdAt).inDays < 7)
-              const _NewLabel('Novidade'),
-            if (progress != null && progress! > 0)
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: LinearProgressIndicator(
-                  value: (progress! / 100).clamp(0, 1),
-                  minHeight: 3,
-                  backgroundColor: Colors.black38,
+    return Semantics(
+      image: true,
+      label:
+          'Capa de ${comic.title}${comic.isFavorite ? ', favorita' : ''}${comic.isAvailable ? '' : ', indisponível'}',
+      child: AspectRatio(
+        aspectRatio: 2 / 3,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(borderRadius),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ColoredBox(color: scheme.surfaceContainerHighest, child: image),
+              if (showBadges && !comic.isAvailable)
+                const _Badge(
+                  alignment: Alignment.topLeft,
+                  icon: Icons.link_off,
+                  tooltip: 'Arquivo indisponível',
                 ),
-              ),
-          ],
+              if (showBadges && comic.isFavorite)
+                const _Badge(
+                  alignment: Alignment.topRight,
+                  icon: Icons.favorite,
+                  tooltip: 'Favorito',
+                ),
+              if (showBadges && badge != null)
+                _NewLabel(badge!)
+              else if (showBadges &&
+                  comic.isAvailable &&
+                  (progress ?? 0) == 0 &&
+                  DateTime.now().difference(comic.createdAt).inDays < 7)
+                const _NewLabel('Novidade'),
+              if (progress != null && progress! > 0)
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: LinearProgressIndicator(
+                    value: (progress! / 100).clamp(0, 1),
+                    minHeight: 3,
+                    backgroundColor: Colors.black38,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

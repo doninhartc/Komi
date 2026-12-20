@@ -54,8 +54,14 @@ void main() {
   Future<void> check(WidgetTester t, String screen) async {
     final handle = t.ensureSemantics();
     final result = await androidTapTargetGuideline.evaluate(t);
+    final labels = await labeledTapTargetGuideline.evaluate(t);
     handle.dispose();
     expect(result.passed, isTrue, reason: '[$screen] ${result.reason}');
+    expect(
+      labels.passed,
+      isTrue,
+      reason: '[$screen] sem rótulo: ${labels.reason}',
+    );
   }
 
   Future<void> nav(WidgetTester t, String name) async {
@@ -156,6 +162,37 @@ void main() {
     );
     await t.pumpAndSettle();
     await check(t, 'Boas-vindas');
+    await teardown(t);
+  });
+
+  testWidgets(
+    'texto grande (200%) não estoura o layout do Início e da Biblioteca',
+    (t) async {
+      t.platformDispatcher.textScaleFactorTestValue = 2.0;
+      addTearDown(t.platformDispatcher.clearAllTestValues);
+      await boot(t);
+      await nav(t, 'Biblioteca');
+      await nav(t, 'Início');
+      await nav(t, 'Ajustes');
+      // Qualquer overflow vira exceção no teste; chegar aqui já é a verificação.
+      expect(t.takeException(), isNull);
+      await teardown(t);
+    },
+  );
+
+  testWidgets('contraste de texto nas telas principais', (t) async {
+    await boot(t);
+    final handle = t.ensureSemantics();
+    for (final (nome, destino) in [
+      ('Início', null),
+      ('Biblioteca', 'Biblioteca'),
+      ('Ajustes', 'Ajustes'),
+    ]) {
+      if (destino != null) await nav(t, destino);
+      final r = await textContrastGuideline.evaluate(t);
+      expect(r.passed, isTrue, reason: '[$nome] ${r.reason}');
+    }
+    handle.dispose();
     await teardown(t);
   });
 }

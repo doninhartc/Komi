@@ -24,7 +24,7 @@ class ComicGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return GridView.builder(
       padding: padding,
-      gridDelegate: comicGridDelegate,
+      gridDelegate: comicGridDelegateFor(context),
       itemCount: comics.length,
       itemBuilder: (context, i) => GestureDetector(
         onLongPress: onLongPress == null ? null : () => onLongPress!(comics[i]),
@@ -38,12 +38,20 @@ class ComicGrid extends StatelessWidget {
   }
 }
 
-const comicGridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
-  maxCrossAxisExtent: 140,
-  mainAxisSpacing: 16,
-  crossAxisSpacing: 12,
-  childAspectRatio: 0.52,
-);
+/// Fator do texto grande do sistema (1.0 = normal).
+double textScaleOf(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(14) / 14;
+
+/// Grade de capas. A proporção acompanha o tamanho do texto, para o título
+/// não ser cortado quando a pessoa usa fonte grande.
+SliverGridDelegate comicGridDelegateFor(BuildContext context) =>
+    SliverGridDelegateWithMaxCrossAxisExtent(
+      maxCrossAxisExtent: 140,
+      mainAxisSpacing: 16,
+      crossAxisSpacing: 12,
+      childAspectRatio:
+          0.52 / (1 + (textScaleOf(context) - 1).clamp(0, 1.5) * 0.35),
+    );
 
 /// Lista de obras reutilizada pelas telas da área LOCAL.
 class ComicList extends StatelessWidget {

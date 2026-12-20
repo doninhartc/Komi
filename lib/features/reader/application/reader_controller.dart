@@ -115,10 +115,13 @@ class ReaderController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Sistema pediu para remover animações: viradas de página sem transição.
+  bool reduceMotion = false;
+
   Future<void> goToSpread(int index, {bool animate = true}) async {
     final target = index.clamp(0, _spreads.length - 1);
     if (!pageController.hasClients) return;
-    if (animate) {
+    if (animate && !reduceMotion) {
       await pageController.animateToPage(
         target,
         duration: _pageAnimation,

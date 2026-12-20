@@ -245,7 +245,7 @@ class _Grid extends StatelessWidget {
   Widget build(BuildContext context) {
     return GridView.builder(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-      gridDelegate: comicGridDelegate,
+      gridDelegate: comicGridDelegateFor(context),
       itemCount: entries.length,
       itemBuilder: (context, i) => switch (entries[i]) {
         ComicEntry(:final item) => GestureDetector(

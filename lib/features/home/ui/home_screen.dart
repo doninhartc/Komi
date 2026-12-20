@@ -9,6 +9,7 @@ import '../../../app/router.dart';
 import '../../../domain/entities/comic.dart';
 import '../../../shared/widgets/comic_cover.dart';
 import '../../../shared/widgets/comic_tiles.dart';
+import '../../../shared/widgets/comic_views.dart' show textScaleOf;
 import '../../../shared/widgets/empty_state.dart';
 import '../../history/ui/history_tab.dart';
 import '../../library/application/library_providers.dart';
@@ -140,7 +141,7 @@ class HomeScreen extends ConsumerWidget {
               if (folders.isNotEmpty) ...[
                 const _SectionHeader('Minhas pastas'),
                 SizedBox(
-                  height: 96,
+                  height: 96 * textScaleOf(context).clamp(1.0, 1.6),
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -246,7 +247,7 @@ class _Section extends StatelessWidget {
       children: [
         _SectionHeader(title, onSeeAll: onSeeAll),
         SizedBox(
-          height: 230,
+          height: 230 + (textScaleOf(context) - 1).clamp(0.0, 1.0) * 70,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
