@@ -19,12 +19,14 @@ class ComicGridTile extends StatelessWidget {
     this.progress,
     this.onTap,
     this.width,
+    this.badge,
   });
 
   final Comic comic;
   final double? progress;
   final VoidCallback? onTap;
   final double? width;
+  final String? badge;
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +39,7 @@ class ComicGridTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ComicCover(comic: comic, progress: progress),
+            ComicCover(comic: comic, progress: progress, badge: badge),
             const SizedBox(height: 6),
             Text(
               comic.title,

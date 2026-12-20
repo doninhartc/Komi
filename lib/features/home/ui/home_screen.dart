@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 
 import '../../../app/router.dart';
 import '../../../domain/entities/comic.dart';
+import '../../../shared/widgets/comic_cover.dart';
 import '../../../shared/widgets/comic_tiles.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../library/application/library_providers.dart';
@@ -26,6 +27,8 @@ class HomeScreen extends ConsumerWidget {
     final folders = ref.watch(libraryFoldersProvider).value ?? const [];
     final counts = ref.watch(comicsPerFolderProvider);
     final progress = ref.watch(progressMapProvider).value ?? const {};
+    final top = ref.watch(topReadProvider).value ?? const [];
+    final newVolumes = ref.watch(newVolumeIdsProvider);
 
     // A AppBar vem da área LOCAL (LocalShell).
     return all.when(
@@ -78,10 +81,12 @@ class HomeScreen extends ConsumerWidget {
                 },
                 openReader: true,
               ),
+            if (top.length >= 3) _TopRow(comics: top),
             if (recent.isNotEmpty)
               _Section(
                 title: 'Adicionados recentemente',
                 comics: recent,
+                badges: {for (final id in newVolumes) id: 'Novo volume'},
                 progress: {
                   for (final e in progress.entries)
                     e.key: e.value.progressPercent,
@@ -173,7 +178,9 @@ class _Section extends StatelessWidget {
     required this.comics,
     required this.progress,
     this.openReader = false,
+    this.badges = const {},
   });
+  final Map<int, String> badges;
   final String title;
   final List<Comic> comics;
   final Map<int, double> progress;
@@ -198,6 +205,7 @@ class _Section extends StatelessWidget {
               width: 120,
               comic: comics[i],
               progress: progress[comics[i].id],
+              badge: badges[comics[i].id],
               onTap: () => context.push(
                 openReader
                     ? Routes.reader(comics[i].id)
@@ -291,6 +299,52 @@ class _Hero extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Fileira "Top 10" com o número grande ao lado da capa, como nas referências.
+class _TopRow extends StatelessWidget {
+  const _TopRow({required this.comics});
+  final List<Comic> comics;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _SectionHeader('Top 10 mais lidos do mês'),
+        SizedBox(
+          height: 190,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            itemCount: comics.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, i) => InkWell(
+              onTap: () => context.push(Routes.comic(comics[i].id)),
+              child: Row(
+                children: [
+                  Text(
+                    '${i + 1}',
+                    style: TextStyle(
+                      fontSize: 96,
+                      fontWeight: FontWeight.w900,
+                      height: 1,
+                      color: primary,
+                    ),
+                  ),
+                  SizedBox(
+                    width: 100,
+                    child: ComicCover(comic: comics[i], showBadges: false),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -13,6 +13,7 @@ class ComicCover extends StatelessWidget {
     this.progress,
     this.showBadges = true,
     this.borderRadius = 8,
+    this.badge,
   });
 
   final Comic comic;
@@ -21,6 +22,9 @@ class ComicCover extends StatelessWidget {
   final double? progress;
   final bool showBadges;
   final double borderRadius;
+
+  /// Selo de destaque (ex.: "Novo volume"); sem ele vale o "Novidade" automático.
+  final String? badge;
 
   @override
   Widget build(BuildContext context) {
@@ -69,11 +73,13 @@ class ComicCover extends StatelessWidget {
                 icon: Icons.favorite,
                 tooltip: 'Favorito',
               ),
-            if (showBadges &&
+            if (showBadges && badge != null)
+              _NewLabel(badge!)
+            else if (showBadges &&
                 comic.isAvailable &&
                 (progress ?? 0) == 0 &&
                 DateTime.now().difference(comic.createdAt).inDays < 7)
-              const _NewLabel(),
+              const _NewLabel('Novidade'),
             if (progress != null && progress! > 0)
               Align(
                 alignment: Alignment.bottomCenter,
@@ -92,7 +98,8 @@ class ComicCover extends StatelessWidget {
 
 /// Selo "Novidade" para obras adicionadas há menos de 7 dias e ainda não lidas.
 class _NewLabel extends StatelessWidget {
-  const _NewLabel();
+  const _NewLabel(this.text);
+  final String text;
 
   @override
   Widget build(BuildContext context) => Align(
@@ -105,7 +112,7 @@ class _NewLabel extends StatelessWidget {
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
-        'Novidade',
+        text,
         style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w700,

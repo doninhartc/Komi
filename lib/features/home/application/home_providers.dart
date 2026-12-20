@@ -37,3 +37,44 @@ final comicsPerFolderProvider = Provider<Map<int, int>>((ref) {
   }
   return counts;
 });
+
+/// "Top 10": as obras mais abertas nos últimos 30 dias (aberturas do histórico).
+final topReadProvider = StreamProvider<List<Comic>>((ref) {
+  final db = ref.watch(appDatabaseProvider);
+  final since = DateTime.now().subtract(const Duration(days: 30));
+  return db.select(db.readingHistory).watch().map((rows) {
+    final counts = <int, int>{};
+    for (final r in rows) {
+      if (r.openedAt.isAfter(since)) {
+        counts[r.comicId] = (counts[r.comicId] ?? 0) + 1;
+      }
+    }
+    final byId = {
+      for (final c in ref.read(allComicsProvider).value ?? const <Comic>[])
+        c.id: c,
+    };
+    final ids = counts.keys.where(byId.containsKey).toList()
+      ..sort((a, b) => counts[b]!.compareTo(counts[a]!));
+    return [for (final id in ids.take(10)) byId[id]!];
+  });
+});
+
+/// Obras com "Novo volume": entraram há menos de 7 dias numa série em que o
+/// leitor já tem outro volume começado.
+final newVolumeIdsProvider = Provider<Set<int>>((ref) {
+  final comics = ref.watch(allComicsProvider).value ?? const <Comic>[];
+  final progress = ref.watch(progressMapProvider).value ?? const {};
+  final started = {
+    for (final c in comics)
+      if (c.seriesId != null && progress[c.id]?.lastReadAt != null) c.seriesId!,
+  };
+  final limit = DateTime.now().subtract(const Duration(days: 7));
+  return {
+    for (final c in comics)
+      if (c.seriesId != null &&
+          started.contains(c.seriesId) &&
+          c.createdAt.isAfter(limit) &&
+          progress[c.id]?.lastReadAt == null)
+        c.id,
+  };
+});
