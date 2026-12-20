@@ -29,6 +29,7 @@ String _manga() => jsonEncode({
 });
 
 void main() {
+  emCartaz();
   test(
     'busca: monta o pedido, usa User-Agent próprio e lê capa e título',
     () async {
@@ -168,4 +169,23 @@ void main() {
       expect(posts, 1);
     },
   );
+}
+
+void emCartaz() {
+  test('em cartaz: pede obras em publicação, mais recentes primeiro', () async {
+    late http.Request visto;
+    final c = MangaDexClient(
+      MockClient((r) async {
+        visto = r;
+        return http.Response(_manga(), 200);
+      }),
+      minInterval: Duration.zero,
+    );
+    final r = await c.nowPublishing();
+    final q = visto.url.query;
+    expect(q, contains('status%5B%5D=ongoing'));
+    expect(q, contains('order%5BlatestUploadedChapter%5D=desc'));
+    expect(q, contains('hasAvailableChapters=true'));
+    expect(r.single.title, 'One Piece');
+  });
 }

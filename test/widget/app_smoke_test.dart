@@ -78,7 +78,7 @@ void main() {
     // Explorar (online) é um destino à parte (RF-054).
     await tester.tap(find.text('Explorar'));
     await tester.pumpAndSettle();
-    expect(find.text('Catálogo online'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget); // busca do catálogo
 
     // Voltar para Biblioteca preserva o estado do destino (RF-072).
     await tester.tap(find.text('Biblioteca').last);

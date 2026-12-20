@@ -25,6 +25,21 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   Timer? _debounce;
   AsyncValue<List<OnlineManga>>? _result;
   int _seq = 0;
+  AsyncValue<List<OnlineManga>> _cartaz = const AsyncLoading();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCartaz();
+  }
+
+  Future<void> _loadCartaz() async {
+    setState(() => _cartaz = const AsyncLoading());
+    final r = await AsyncValue.guard(
+      () => ref.read(mangaDexClientProvider).nowPublishing(),
+    );
+    if (mounted) setState(() => _cartaz = r);
+  }
 
   @override
   void dispose() {
@@ -53,6 +68,64 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     if (mounted && mine == _seq) setState(() => _result = r);
   }
 
+  Widget _grid(
+    BuildContext context,
+    List<OnlineManga> value, {
+    String? titulo,
+  }) {
+    final text = Theme.of(context).textTheme;
+    return CustomScrollView(
+      slivers: [
+        if (titulo != null)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            sliver: SliverToBoxAdapter(
+              child: Text(
+                titulo,
+                style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          sliver: SliverGrid.builder(
+            gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 140,
+              mainAxisSpacing: 16,
+              crossAxisSpacing: 12,
+              childAspectRatio:
+                  0.52 /
+                  (1 +
+                      (MediaQuery.textScalerOf(context).scale(14) / 14 - 1)
+                              .clamp(0.0, 1.5) *
+                          0.35),
+            ),
+            itemCount: value.length,
+            itemBuilder: (context, i) => InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: () => context.push(Routes.onlineManga, extra: value[i]),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  OnlineCover(manga: value[i]),
+                  const SizedBox(height: 6),
+                  Text(
+                    value[i].title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -77,13 +150,27 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
           ),
           Expanded(
             child: switch (_result) {
-              null => const EmptyState(
-                icon: Icons.travel_explore,
-                title: 'Catálogo online',
-                message:
-                    'Busque mangás, manhwas e quadrinhos em português e inglês. '
-                    'Catálogo do MangaDex.',
-              ),
+              // Sem busca: mostra o que está "em cartaz" (obras em publicação
+              // com capítulo novo), uma única consulta ao abrir.
+              null => switch (_cartaz) {
+                AsyncLoading() => const Center(
+                  child: CircularProgressIndicator(),
+                ),
+                AsyncError(:final error) => ErrorView(
+                  error: error,
+                  onRetry: _loadCartaz,
+                ),
+                AsyncData(:final value) when value.isEmpty => const EmptyState(
+                  icon: Icons.travel_explore,
+                  title: 'Catálogo online',
+                  message: 'Busque mangás, manhwas e quadrinhos em português e inglês.',
+                ),
+                AsyncData(:final value) => _grid(
+                  context,
+                  value,
+                  titulo: 'Em cartaz',
+                ),
+              },
               AsyncLoading() => const Center(
                 child: CircularProgressIndicator(),
               ),
@@ -96,40 +183,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 title: 'Nada encontrado',
                 message: 'Tente outro nome ou outra grafia.',
               ),
-              AsyncData(:final value) => GridView.builder(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 140,
-                  mainAxisSpacing: 16,
-                  crossAxisSpacing: 12,
-                  childAspectRatio:
-                      0.52 /
-                      (1 +
-                          (MediaQuery.textScalerOf(context).scale(14) / 14 - 1)
-                                  .clamp(0.0, 1.5) *
-                              0.35),
-                ),
-                itemCount: value.length,
-                itemBuilder: (context, i) => InkWell(
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: () =>
-                      context.push(Routes.onlineManga, extra: value[i]),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      OnlineCover(manga: value[i]),
-                      const SizedBox(height: 6),
-                      Text(
-                        value[i].title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(fontWeight: FontWeight.w600),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              AsyncData(:final value) => _grid(context, value),
             },
           ),
           const Padding(
