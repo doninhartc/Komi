@@ -314,6 +314,18 @@ class DriftHistoryRepository implements HistoryRepository {
   }
 
   @override
+  Future<void> restore(int comicId, DateTime openedAt) async {
+    await _db
+        .into(_db.readingHistory)
+        .insert(
+          ReadingHistoryCompanion.insert(
+            comicId: comicId,
+            openedAt: Value(openedAt),
+          ),
+        );
+  }
+
+  @override
   Future<void> clear() async {
     await _db.delete(_db.readingHistory).go();
   }

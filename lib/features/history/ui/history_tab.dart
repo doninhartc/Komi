@@ -96,8 +96,21 @@ class HistoryTab extends ConsumerWidget {
             padding: const EdgeInsets.only(right: 24),
             child: const Icon(Icons.delete_outline),
           ),
-          onDismissed: (_) =>
-              ref.read(historyRepositoryProvider).removeComic(e.comic.id),
+          onDismissed: (_) {
+            final repo = ref.read(historyRepositoryProvider);
+            repo.removeComic(e.comic.id);
+            ScaffoldMessenger.of(context)
+              ..clearSnackBars()
+              ..showSnackBar(
+                SnackBar(
+                  content: const Text('Removido do histórico'),
+                  action: SnackBarAction(
+                    label: 'Desfazer',
+                    onPressed: () => repo.restore(e.comic.id, e.openedAt),
+                  ),
+                ),
+              );
+          },
           child: ListTile(
             leading: SizedBox(
               width: 40,

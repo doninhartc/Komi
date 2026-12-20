@@ -88,6 +88,8 @@ class _ReaderState extends ConsumerState<_Reader>
 
   // Indicador discreto de página (RF-012).
   bool _indicator = false;
+  bool _tapHint = false;
+  Timer? _hintTimer;
   Timer? _indicatorTimer;
 
   @override
@@ -135,6 +137,18 @@ class _ReaderState extends ConsumerState<_Reader>
     // Primeiro salvamento: registra a obra em "Continuar lendo".
     _c.touch();
     WidgetsBinding.instance.addPostFrameCallback((_) => _oferecerModelo());
+    _showTapHintOnce();
+  }
+
+  /// Na primeira leitura, mostra por alguns segundos o que cada zona de toque faz.
+  Future<void> _showTapHintOnce() async {
+    if (await _prefs.get('reader.tapHintShown') != null || !mounted) return;
+    await _prefs.set('reader.tapHintShown', '1');
+    if (!mounted) return;
+    setState(() => _tapHint = true);
+    _hintTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted) setState(() => _tapHint = false);
+    });
   }
 
   @override
@@ -148,6 +162,7 @@ class _ReaderState extends ConsumerState<_Reader>
     // Avisos com ação (ex.: "Anotar") não podem sobreviver ao leitor.
     _messenger?.hideCurrentSnackBar();
     _indicatorTimer?.cancel();
+    _hintTimer?.cancel();
     _lifecycle.dispose();
     _zoomAnim.dispose();
     _setVolume(false);
@@ -784,6 +799,35 @@ class _ReaderState extends ConsumerState<_Reader>
                   onCrop: _images.filePath(_c.visiblePages.first) == null
                       ? null
                       : _crop,
+                ),
+              ),
+            if (_tapHint)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Row(
+                    children: [
+                      for (final (flex, label) in [
+                        (3, _c.isRtl ? 'Avançar' : 'Voltar'),
+                        (4, 'Menu'),
+                        (3, _c.isRtl ? 'Voltar' : 'Avançar'),
+                      ])
+                        Expanded(
+                          flex: flex,
+                          child: ColoredBox(
+                            color: Colors.black54,
+                            child: Center(
+                              child: Text(
+                                label,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             if (!_c.controlsVisible)

@@ -228,20 +228,37 @@ class ComicDetailsScreen extends ConsumerWidget {
                 Text(comic.description!, style: text.bodyMedium),
               ],
               const SizedBox(height: 16),
-              _Info('Autor', comic.author),
-              _Info('Artista', comic.artist),
-              _Info('Editora', comic.publisher),
-              _Info('Gênero', comic.genre),
-              _Info(
-                'Volume / número',
-                comic.seriesNumber?.toString().replaceAll(RegExp(r'\.0$'), ''),
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: const Text('Informações'),
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _Info('Autor', comic.author),
+                        _Info('Artista', comic.artist),
+                        _Info('Editora', comic.publisher),
+                        _Info('Gênero', comic.genre),
+                        _Info(
+                          'Volume / número',
+                          comic.seriesNumber?.toString().replaceAll(
+                            RegExp(r'\.0$'),
+                            '',
+                          ),
+                        ),
+                        _Info(
+                          'Adicionada em',
+                          MaterialLocalizations.of(context)
+                              .formatMediumDate(comic.createdAt),
+                        ),
+                        _Info('Local', comic.sourcePath, selectable: true),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              _Info(
-                'Adicionada em',
-                MaterialLocalizations.of(context)
-                    .formatMediumDate(comic.createdAt),
-              ),
-              _Info('Local', comic.sourcePath, selectable: true),
               _SeriesAndCollections(comic: comic),
               const SizedBox(height: 8),
               _SectionTitle('Marcadores'),

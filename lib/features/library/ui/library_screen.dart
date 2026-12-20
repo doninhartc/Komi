@@ -242,6 +242,7 @@ class _Grid extends StatelessWidget {
             comic: item.comic,
             progress: item.progress?.progressPercent,
             onTap: () => _openComic(context, item),
+            onMore: () => showComicActions(context, item.comic),
           ),
         ),
         final SeriesEntry s => SeriesGridTile(
@@ -269,6 +270,7 @@ class _List extends StatelessWidget {
             comic: item.comic,
             progress: item.progress?.progressPercent,
             onTap: () => _openComic(context, item),
+            onMore: () => showComicActions(context, item.comic),
           ),
         ),
         final SeriesEntry s => ListTile(

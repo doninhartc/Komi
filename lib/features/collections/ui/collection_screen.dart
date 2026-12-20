@@ -36,8 +36,25 @@ class CollectionScreen extends ConsumerWidget {
       ),
     );
     if (ok != true) return;
-    await ref.read(collectionRepositoryProvider).delete(collectionId);
+    final repo = ref.read(collectionRepositoryProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final comics = await repo.watchComics(collectionId).first;
+    await repo.delete(collectionId);
     if (context.mounted) context.pop();
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Coleção "$name" excluída'),
+          action: SnackBarAction(
+            label: 'Desfazer',
+            onPressed: () async {
+              final id = await repo.create(name);
+              await repo.addComics(id, [for (final c in comics) c.id]);
+            },
+          ),
+        ),
+      );
   }
 
   @override

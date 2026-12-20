@@ -134,9 +134,30 @@ class BookmarkList extends ConsumerWidget {
                 : Text(b.note!, maxLines: 3, overflow: TextOverflow.ellipsis),
             onTap: () => onOpen(b.page),
             trailing: PopupMenuButton<String>(
-              onSelected: (v) => v == 'edit'
-                  ? showBookmarkEditor(context, ref, b)
-                  : ref.read(bookmarkRepositoryProvider).delete(b.id),
+              onSelected: (v) {
+                if (v == 'edit') {
+                  showBookmarkEditor(context, ref, b);
+                  return;
+                }
+                final repo = ref.read(bookmarkRepositoryProvider);
+                repo.delete(b.id);
+                ScaffoldMessenger.of(context)
+                  ..clearSnackBars()
+                  ..showSnackBar(
+                    SnackBar(
+                      content: const Text('Marcador excluído'),
+                      action: SnackBarAction(
+                        label: 'Desfazer',
+                        onPressed: () => repo.add(
+                          b.comicId,
+                          b.page,
+                          title: b.title,
+                          note: b.note,
+                        ),
+                      ),
+                    ),
+                  );
+              },
               itemBuilder: (_) => const [
                 PopupMenuItem(value: 'edit', child: Text('Editar anotação')),
                 PopupMenuItem(value: 'delete', child: Text('Excluir')),

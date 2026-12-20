@@ -20,6 +20,7 @@ class ComicGridTile extends StatelessWidget {
     this.onTap,
     this.width,
     this.badge,
+    this.onMore,
   });
 
   final Comic comic;
@@ -27,6 +28,9 @@ class ComicGridTile extends StatelessWidget {
   final VoidCallback? onTap;
   final double? width;
   final String? badge;
+
+  /// Abre as ações da obra (⋮ sempre visível; o toque longo continua valendo).
+  final VoidCallback? onMore;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +43,25 @@ class ComicGridTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ComicCover(comic: comic, progress: progress, badge: badge),
+            Stack(
+              children: [
+                ComicCover(comic: comic, progress: progress, badge: badge),
+                if (onMore != null)
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: IconButton(
+                      tooltip: 'Mais ações',
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.black54,
+                        foregroundColor: Colors.white,
+                      ),
+                      icon: const Icon(Icons.more_vert),
+                      onPressed: onMore,
+                    ),
+                  ),
+              ],
+            ),
             const SizedBox(height: 6),
             Text(
               comic.title,
@@ -61,11 +83,13 @@ class ComicListTile extends StatelessWidget {
     required this.comic,
     this.progress,
     this.onTap,
+    this.onMore,
   });
 
   final Comic comic;
   final double? progress;
   final VoidCallback? onTap;
+  final VoidCallback? onMore;
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +113,13 @@ class ComicListTile extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
       ),
       isThreeLine: comic.author != null,
-      trailing: comic.isFavorite ? const Icon(Icons.favorite, size: 18) : null,
+      trailing: onMore == null
+          ? (comic.isFavorite ? const Icon(Icons.favorite, size: 18) : null)
+          : IconButton(
+              tooltip: 'Mais ações',
+              icon: const Icon(Icons.more_vert),
+              onPressed: onMore,
+            ),
     );
   }
 }

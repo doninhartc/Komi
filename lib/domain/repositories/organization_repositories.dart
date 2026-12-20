@@ -58,6 +58,9 @@ abstract interface class HistoryRepository {
   Stream<List<HistoryEntry>> watchRecent({int limit = 200});
   Future<void> removeComic(int comicId);
 
+  /// Desfaz [removeComic]: devolve a obra ao histórico com a data original.
+  Future<void> restore(int comicId, DateTime openedAt);
+
   /// Limpa o histórico de aberturas. Progresso e marcadores são mantidos.
   Future<void> clear();
 }

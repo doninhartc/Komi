@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../../app/router.dart';
 import '../../../core/constants/app_constants.dart';
@@ -32,13 +33,29 @@ class SettingsScreen extends StatelessWidget {
             subtitle: const Text('Onde estão seus quadrinhos'),
             onTap: () => context.push(Routes.folders),
           ),
-          const ListTile(
-            leading: Icon(Icons.info_outline),
-            title: Text(AppConstants.appName),
-            subtitle: Text('Versão 1.0.0 — em desenvolvimento'),
-          ),
+          const _VersionTile(),
         ],
       ),
     );
   }
+}
+
+/// Versão lida do app instalado (não fica mais fixa no código).
+class _VersionTile extends StatelessWidget {
+  const _VersionTile();
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<PackageInfo>(
+    future: PackageInfo.fromPlatform(),
+    builder: (context, snap) {
+      final v = snap.data;
+      return ListTile(
+        leading: const Icon(Icons.info_outline),
+        title: const Text(AppConstants.appName),
+        subtitle: Text(
+          v == null ? '' : 'Versão ${v.version} (${v.buildNumber})',
+        ),
+      );
+    },
+  );
 }
