@@ -1217,8 +1217,1005 @@ i1.GeneratedColumn<String> _column_69(String aliasedName) =>
       type: i1.DriftSqlType.string,
       $customConstraints: 'NOT NULL',
     );
+
+final class Schema3 extends i0.VersionedSchema {
+  Schema3({required super.database}) : super(version: 3);
+  @override
+  late final List<i1.DatabaseSchemaEntity> entities = [
+    libraryFolders,
+    series,
+    comics,
+    collections,
+    collectionComics,
+    readingProgress,
+    readingStateHistory,
+    pageViewStates,
+    readingHistory,
+    bookmarks,
+    crops,
+    readerSettings,
+    bubbleZoomCategories,
+    scanHistory,
+    backupHistory,
+    appPreferences,
+    account,
+    driveLinks,
+    comicsTitleIdx,
+    comicsFingerprintIdx,
+    comicsCreatedAtIdx,
+    stateHistoryComicIdx,
+    readingHistoryOpenedIdx,
+  ];
+  late final Shape0 libraryFolders = Shape0(
+    source: i0.VersionedTable(
+      entityName: 'library_folders',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_0, _column_1, _column_2, _column_3, _column_4],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape16 series = Shape16(
+    source: i0.VersionedTable(
+      entityName: 'series',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_0, _column_70, _column_5, _column_6],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape17 comics = Shape17(
+    source: i0.VersionedTable(
+      entityName: 'comics',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_70,
+        _column_7,
+        _column_8,
+        _column_6,
+        _column_9,
+        _column_10,
+        _column_11,
+        _column_12,
+        _column_13,
+        _column_14,
+        _column_15,
+        _column_16,
+        _column_17,
+        _column_18,
+        _column_19,
+        _column_20,
+        _column_21,
+        _column_22,
+        _column_23,
+        _column_24,
+        _column_25,
+        _column_3,
+        _column_26,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape18 collections = Shape18(
+    source: i0.VersionedTable(
+      entityName: 'collections',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_0, _column_70, _column_27, _column_6, _column_3],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape4 collectionComics = Shape4(
+    source: i0.VersionedTable(
+      entityName: 'collection_comics',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(collection_id, comic_id)'],
+      columns: [_column_28, _column_29, _column_30],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape5 readingProgress = Shape5(
+    source: i0.VersionedTable(
+      entityName: 'reading_progress',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_31,
+        _column_32,
+        _column_33,
+        _column_34,
+        _column_35,
+        _column_36,
+        _column_37,
+        _column_38,
+        _column_26,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape6 readingStateHistory = Shape6(
+    source: i0.VersionedTable(
+      entityName: 'reading_state_history',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_29,
+        _column_39,
+        _column_35,
+        _column_36,
+        _column_37,
+        _column_40,
+        _column_41,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape7 pageViewStates = Shape7(
+    source: i0.VersionedTable(
+      entityName: 'page_view_states',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(comic_id, page)'],
+      columns: [
+        _column_29,
+        _column_39,
+        _column_35,
+        _column_36,
+        _column_37,
+        _column_26,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape8 readingHistory = Shape8(
+    source: i0.VersionedTable(
+      entityName: 'reading_history',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_0, _column_29, _column_42],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape19 bookmarks = Shape19(
+    source: i0.VersionedTable(
+      entityName: 'bookmarks',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_70,
+        _column_29,
+        _column_43,
+        _column_44,
+        _column_45,
+        _column_3,
+        _column_26,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape10 crops = Shape10(
+    source: i0.VersionedTable(
+      entityName: 'crops',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_0, _column_29, _column_43, _column_46, _column_3],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape11 readerSettings = Shape11(
+    source: i0.VersionedTable(
+      entityName: 'reader_settings',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_47,
+        _column_48,
+        _column_49,
+        _column_50,
+        _column_51,
+        _column_52,
+        _column_53,
+        _column_54,
+        _column_26,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape12 bubbleZoomCategories = Shape12(
+    source: i0.VersionedTable(
+      entityName: 'bubble_zoom_categories',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['UNIQUE(settings_id, category)'],
+      columns: [_column_0, _column_55, _column_56, _column_57],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape13 scanHistory = Shape13(
+    source: i0.VersionedTable(
+      entityName: 'scan_history',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_58,
+        _column_59,
+        _column_60,
+        _column_61,
+        _column_62,
+        _column_63,
+        _column_64,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape14 backupHistory = Shape14(
+    source: i0.VersionedTable(
+      entityName: 'backup_history',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_65,
+        _column_66,
+        _column_67,
+        _column_64,
+        _column_3,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape15 appPreferences = Shape15(
+    source: i0.VersionedTable(
+      entityName: 'app_preferences',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY("key")'],
+      columns: [_column_68, _column_69],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape20 account = Shape20(
+    source: i0.VersionedTable(
+      entityName: 'account',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_47,
+        _column_71,
+        _column_72,
+        _column_73,
+        _column_74,
+        _column_75,
+        _column_76,
+        _column_77,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape21 driveLinks = Shape21(
+    source: i0.VersionedTable(
+      entityName: 'drive_links',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(comic_id)'],
+      columns: [_column_29, _column_78, _column_79, _column_80],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index comicsTitleIdx = i1.Index(
+    'comics_title_idx',
+    'CREATE INDEX comics_title_idx ON comics (title)',
+  );
+  final i1.Index comicsFingerprintIdx = i1.Index(
+    'comics_fingerprint_idx',
+    'CREATE INDEX comics_fingerprint_idx ON comics (fingerprint)',
+  );
+  final i1.Index comicsCreatedAtIdx = i1.Index(
+    'comics_created_at_idx',
+    'CREATE INDEX comics_created_at_idx ON comics (created_at)',
+  );
+  final i1.Index stateHistoryComicIdx = i1.Index(
+    'state_history_comic_idx',
+    'CREATE INDEX state_history_comic_idx ON reading_state_history (comic_id, saved_at)',
+  );
+  final i1.Index readingHistoryOpenedIdx = i1.Index(
+    'reading_history_opened_idx',
+    'CREATE INDEX reading_history_opened_idx ON reading_history (opened_at)',
+  );
+}
+
+class Shape16 extends i0.VersionedTable {
+  Shape16({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get syncId =>
+      columnsByName['sync_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get name =>
+      columnsByName['name']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get description =>
+      columnsByName['description']! as i1.GeneratedColumn<String>;
+}
+
+i1.GeneratedColumn<String> _column_70(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'sync_id',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+
+class Shape17 extends i0.VersionedTable {
+  Shape17({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get syncId =>
+      columnsByName['sync_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get title =>
+      columnsByName['title']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get originalTitle =>
+      columnsByName['original_title']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get description =>
+      columnsByName['description']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get coverPath =>
+      columnsByName['cover_path']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get sourceType =>
+      columnsByName['source_type']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get sourcePath =>
+      columnsByName['source_path']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get sourceIdentifier =>
+      columnsByName['source_identifier']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get fingerprint =>
+      columnsByName['fingerprint']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get seriesId =>
+      columnsByName['series_id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<double> get seriesNumber =>
+      columnsByName['series_number']! as i1.GeneratedColumn<double>;
+  i1.GeneratedColumn<int> get libraryFolderId =>
+      columnsByName['library_folder_id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get author =>
+      columnsByName['author']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get artist =>
+      columnsByName['artist']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get publisher =>
+      columnsByName['publisher']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get genre =>
+      columnsByName['genre']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get pageCount =>
+      columnsByName['page_count']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get isFavorite =>
+      columnsByName['is_favorite']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get isReadLater =>
+      columnsByName['is_read_later']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get isAvailable =>
+      columnsByName['is_available']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get isCompleted =>
+      columnsByName['is_completed']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get createdAt =>
+      columnsByName['created_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get updatedAt =>
+      columnsByName['updated_at']! as i1.GeneratedColumn<int>;
+}
+
+class Shape18 extends i0.VersionedTable {
+  Shape18({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get syncId =>
+      columnsByName['sync_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get name =>
+      columnsByName['name']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get description =>
+      columnsByName['description']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get createdAt =>
+      columnsByName['created_at']! as i1.GeneratedColumn<int>;
+}
+
+class Shape19 extends i0.VersionedTable {
+  Shape19({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get syncId =>
+      columnsByName['sync_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get comicId =>
+      columnsByName['comic_id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get pageNumber =>
+      columnsByName['page_number']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get title =>
+      columnsByName['title']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get note =>
+      columnsByName['note']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get createdAt =>
+      columnsByName['created_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get updatedAt =>
+      columnsByName['updated_at']! as i1.GeneratedColumn<int>;
+}
+
+class Shape20 extends i0.VersionedTable {
+  Shape20({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get googleSub =>
+      columnsByName['google_sub']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get email =>
+      columnsByName['email']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get displayName =>
+      columnsByName['display_name']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get scopes =>
+      columnsByName['scopes']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get syncEnabled =>
+      columnsByName['sync_enabled']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get connectedAt =>
+      columnsByName['connected_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get lastSyncAt =>
+      columnsByName['last_sync_at']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<String> _column_71(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'google_sub',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<String> _column_72(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'email',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<String> _column_73(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'display_name',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<String> _column_74(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'scopes',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL DEFAULT \'\'',
+      defaultValue: const i1.CustomExpression('\'\''),
+    );
+i1.GeneratedColumn<int> _column_75(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'sync_enabled',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL DEFAULT 0 CHECK (sync_enabled IN (0, 1))',
+      defaultValue: const i1.CustomExpression('0'),
+    );
+i1.GeneratedColumn<int> _column_76(
+  String aliasedName,
+) => i1.GeneratedColumn<int>(
+  'connected_at',
+  aliasedName,
+  false,
+  type: i1.DriftSqlType.int,
+  $customConstraints:
+      'NOT NULL DEFAULT (CAST(strftime(\'%s\', CURRENT_TIMESTAMP) AS INTEGER))',
+  defaultValue: const i1.CustomExpression(
+    'CAST(strftime(\'%s\', CURRENT_TIMESTAMP) AS INTEGER)',
+  ),
+);
+i1.GeneratedColumn<int> _column_77(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'last_sync_at',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
+    );
+
+class Shape21 extends i0.VersionedTable {
+  Shape21({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get comicId =>
+      columnsByName['comic_id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get driveFileId =>
+      columnsByName['drive_file_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get md5Checksum =>
+      columnsByName['md5_checksum']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get modifiedTime =>
+      columnsByName['modified_time']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<String> _column_78(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'drive_file_id',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<String> _column_79(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'md5_checksum',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<int> _column_80(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'modified_time',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
+    );
+
+final class Schema4 extends i0.VersionedSchema {
+  Schema4({required super.database}) : super(version: 4);
+  @override
+  late final List<i1.DatabaseSchemaEntity> entities = [
+    libraryFolders,
+    series,
+    comics,
+    collections,
+    collectionComics,
+    readingProgress,
+    readingStateHistory,
+    pageViewStates,
+    readingHistory,
+    bookmarks,
+    crops,
+    readerSettings,
+    bubbleZoomCategories,
+    scanHistory,
+    backupHistory,
+    appPreferences,
+    account,
+    driveLinks,
+    syncTombstones,
+    comicsTitleIdx,
+    comicsFingerprintIdx,
+    comicsCreatedAtIdx,
+    stateHistoryComicIdx,
+    readingHistoryOpenedIdx,
+  ];
+  late final Shape0 libraryFolders = Shape0(
+    source: i0.VersionedTable(
+      entityName: 'library_folders',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_0, _column_1, _column_2, _column_3, _column_4],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape16 series = Shape16(
+    source: i0.VersionedTable(
+      entityName: 'series',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_0, _column_70, _column_5, _column_6],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape17 comics = Shape17(
+    source: i0.VersionedTable(
+      entityName: 'comics',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_70,
+        _column_7,
+        _column_8,
+        _column_6,
+        _column_9,
+        _column_10,
+        _column_11,
+        _column_12,
+        _column_13,
+        _column_14,
+        _column_15,
+        _column_16,
+        _column_17,
+        _column_18,
+        _column_19,
+        _column_20,
+        _column_21,
+        _column_22,
+        _column_23,
+        _column_24,
+        _column_25,
+        _column_3,
+        _column_26,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape22 collections = Shape22(
+    source: i0.VersionedTable(
+      entityName: 'collections',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_70,
+        _column_81,
+        _column_27,
+        _column_6,
+        _column_3,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape4 collectionComics = Shape4(
+    source: i0.VersionedTable(
+      entityName: 'collection_comics',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(collection_id, comic_id)'],
+      columns: [_column_28, _column_29, _column_30],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape5 readingProgress = Shape5(
+    source: i0.VersionedTable(
+      entityName: 'reading_progress',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_31,
+        _column_32,
+        _column_33,
+        _column_34,
+        _column_35,
+        _column_36,
+        _column_37,
+        _column_38,
+        _column_26,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape6 readingStateHistory = Shape6(
+    source: i0.VersionedTable(
+      entityName: 'reading_state_history',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_29,
+        _column_39,
+        _column_35,
+        _column_36,
+        _column_37,
+        _column_40,
+        _column_41,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape7 pageViewStates = Shape7(
+    source: i0.VersionedTable(
+      entityName: 'page_view_states',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(comic_id, page)'],
+      columns: [
+        _column_29,
+        _column_39,
+        _column_35,
+        _column_36,
+        _column_37,
+        _column_26,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape8 readingHistory = Shape8(
+    source: i0.VersionedTable(
+      entityName: 'reading_history',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_0, _column_29, _column_42],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape19 bookmarks = Shape19(
+    source: i0.VersionedTable(
+      entityName: 'bookmarks',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_70,
+        _column_29,
+        _column_43,
+        _column_44,
+        _column_45,
+        _column_3,
+        _column_26,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape10 crops = Shape10(
+    source: i0.VersionedTable(
+      entityName: 'crops',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_0, _column_29, _column_43, _column_46, _column_3],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape11 readerSettings = Shape11(
+    source: i0.VersionedTable(
+      entityName: 'reader_settings',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_47,
+        _column_48,
+        _column_49,
+        _column_50,
+        _column_51,
+        _column_52,
+        _column_53,
+        _column_54,
+        _column_26,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape12 bubbleZoomCategories = Shape12(
+    source: i0.VersionedTable(
+      entityName: 'bubble_zoom_categories',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['UNIQUE(settings_id, category)'],
+      columns: [_column_0, _column_55, _column_56, _column_57],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape13 scanHistory = Shape13(
+    source: i0.VersionedTable(
+      entityName: 'scan_history',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_58,
+        _column_59,
+        _column_60,
+        _column_61,
+        _column_62,
+        _column_63,
+        _column_64,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape14 backupHistory = Shape14(
+    source: i0.VersionedTable(
+      entityName: 'backup_history',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_65,
+        _column_66,
+        _column_67,
+        _column_64,
+        _column_3,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape15 appPreferences = Shape15(
+    source: i0.VersionedTable(
+      entityName: 'app_preferences',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY("key")'],
+      columns: [_column_68, _column_69],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape20 account = Shape20(
+    source: i0.VersionedTable(
+      entityName: 'account',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_47,
+        _column_71,
+        _column_72,
+        _column_73,
+        _column_74,
+        _column_75,
+        _column_76,
+        _column_77,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape21 driveLinks = Shape21(
+    source: i0.VersionedTable(
+      entityName: 'drive_links',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(comic_id)'],
+      columns: [_column_29, _column_78, _column_79, _column_80],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape23 syncTombstones = Shape23(
+    source: i0.VersionedTable(
+      entityName: 'sync_tombstones',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(sync_id)'],
+      columns: [_column_82, _column_83, _column_84],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index comicsTitleIdx = i1.Index(
+    'comics_title_idx',
+    'CREATE INDEX comics_title_idx ON comics (title)',
+  );
+  final i1.Index comicsFingerprintIdx = i1.Index(
+    'comics_fingerprint_idx',
+    'CREATE INDEX comics_fingerprint_idx ON comics (fingerprint)',
+  );
+  final i1.Index comicsCreatedAtIdx = i1.Index(
+    'comics_created_at_idx',
+    'CREATE INDEX comics_created_at_idx ON comics (created_at)',
+  );
+  final i1.Index stateHistoryComicIdx = i1.Index(
+    'state_history_comic_idx',
+    'CREATE INDEX state_history_comic_idx ON reading_state_history (comic_id, saved_at)',
+  );
+  final i1.Index readingHistoryOpenedIdx = i1.Index(
+    'reading_history_opened_idx',
+    'CREATE INDEX reading_history_opened_idx ON reading_history (opened_at)',
+  );
+}
+
+class Shape22 extends i0.VersionedTable {
+  Shape22({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get syncId =>
+      columnsByName['sync_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get updatedAt =>
+      columnsByName['updated_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get name =>
+      columnsByName['name']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get description =>
+      columnsByName['description']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get createdAt =>
+      columnsByName['created_at']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<int> _column_81(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'updated_at',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
+    );
+
+class Shape23 extends i0.VersionedTable {
+  Shape23({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get syncId =>
+      columnsByName['sync_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get kind =>
+      columnsByName['kind']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get deletedAt =>
+      columnsByName['deleted_at']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<String> _column_82(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'sync_id',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<String> _column_83(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'kind',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<int> _column_84(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'deleted_at',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL',
+    );
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
+  required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
+  required Future<void> Function(i1.Migrator m, Schema4 schema) from3To4,
 }) {
   return (currentVersion, database) async {
     switch (currentVersion) {
@@ -1227,6 +2224,16 @@ i0.MigrationStepWithVersion migrationSteps({
         final migrator = i1.Migrator(database, schema);
         await from1To2(migrator, schema);
         return 2;
+      case 2:
+        final schema = Schema3(database: database);
+        final migrator = i1.Migrator(database, schema);
+        await from2To3(migrator, schema);
+        return 3;
+      case 3:
+        final schema = Schema4(database: database);
+        final migrator = i1.Migrator(database, schema);
+        await from3To4(migrator, schema);
+        return 4;
       default:
         throw ArgumentError.value('Unknown migration from $currentVersion');
     }
@@ -1235,6 +2242,12 @@ i0.MigrationStepWithVersion migrationSteps({
 
 i1.OnUpgrade stepByStep({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
+  required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
+  required Future<void> Function(i1.Migrator m, Schema4 schema) from3To4,
 }) => i0.VersionedSchema.stepByStepHelper(
-  step: migrationSteps(from1To2: from1To2),
+  step: migrationSteps(
+    from1To2: from1To2,
+    from2To3: from2To3,
+    from3To4: from3To4,
+  ),
 );

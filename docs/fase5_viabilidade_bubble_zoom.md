@@ -89,10 +89,10 @@ Pacotes Flutter com ONNX Runtime encontrados na pesquisa:
 
 | Código proposto | Decisão | Recomendação |
 |---|---|---|
-| **D-BZ-1** | Modelo de detecção | `ogkalu/comic-text-and-bubble-detector` (Apache-2.0), após verificar o model card e a conversão ONNX. |
-| **D-BZ-2** | Empacotar o modelo no APK ou baixar sob demanda | Empacotar se o tamanho for aceitável (a confirmar no benchmark); download só com verificação de integridade (hash) e origem fixa, sem executar nada baixado. |
-| **D-BZ-3** | Licença de distribuição do Komi | Necessária antes de qualquer modelo GPL. Sem decisão, usar só modelos permissivos. |
-| **D-BZ-4** | Dataset para avaliação | eBDtheque: licença não confirmada, acesso por cadastro e uso “científico”. **Não redistribuir** dados. Usar apenas páginas próprias do usuário para o benchmark local. |
+| **D-BZ-1** | **Decidido:** `ogkalu/comic-text-and-bubble-detector` (RT-DETR, Apache-2.0), após verificar o model card e a conversão ONNX. | Mesmo texto. |
+| **D-BZ-2** | **Decidido (revisado):** o modelo (int8, ~44 MB) é **baixado no primeiro uso**, não vai no APK. Original: empacotar. | Download de endereço fixo, conferência de SHA-256 antes de usar, nada baixado é executado. Implementado em `lib/core/vision/bubble_model_store.dart`; validado no SM-S731B. |
+| **D-BZ-3** | **Pendente:** ainda não decidido. Até lá, só modelos permissivos. | Necessária antes de qualquer modelo GPL. |
+| **D-BZ-4** | **Decidido:** só páginas próprias do usuário para o benchmark. eBDtheque **fora** (licença não confirmada, uso “científico”). | Não redistribuir dados. |
 
 ---
 
@@ -134,3 +134,120 @@ Pacotes Flutter com ONNX Runtime encontrados na pesquisa:
 4. Montar o conjunto de 30 a 50 páginas do usuário e anotar.
 5. Implementar o baseline clássico (Opção B) para comparação.
 6. Com os resultados, o usuário decide D-BZ-1 a D-BZ-4 e a Fase 5 segue para enquadramento e modo manual.
+
+---
+
+## 10. Resultados do teste de viabilidade (2026-11-29)
+
+Teste feito em desktop (16 núcleos, ONNX Runtime 1.32.0, CPU), com os arquivos do repositório `ogkalu/comic-text-and-bubble-detector` (SHA-256 do `detector_int8.onnx`: `b5022ad46416b6fe4f88b0cc082cfd2ff5b1cfc624088c2f19879485493f5913`). Scripts e imagens ficaram fora do repositório.
+
+**Entradas e saídas do modelo (verificadas):**
+- Entradas: `images` (float32, `[N, 3, H, W]`, valores em 0–1) e `orig_target_sizes` (int64, `[N, 2]`, na ordem **(largura, altura)**).
+- Saídas: `labels`, `boxes` (x0, y0, x1, y1 em pixels da imagem original) e `scores`.
+- Rótulos (README do modelo): 0 = bubble, 1 = text_bubble, 2 = text_free. Treino a 640 px.
+
+**Teste sintético** (página com 5 balões de gabarito conhecido): os 5 balões de maior score têm IoU de 0,93 a 0,96 com o gabarito (int8 e fp32).
+
+**Páginas reais** (*Doutor Destino #01*, checagem visual nas páginas 8 e 11, int8, 640 px): as caixas caem sobre os balões de fala, incluindo balões pequenos e caixas de narração. Não foi feita métrica de precisão e revocação, porque ainda não há anotação de referência.
+
+**Latência no desktop (12 páginas, após a primeira execução):**
+
+| Modelo | Mediana | p95 | Tamanho |
+|---|---|---|---|
+| `detector_int8.onnx` (640 px) | 1,19 s | 1,44 s | 43,8 MB |
+| `detector.onnx` fp32 (640 px) | 0,57 s | 0,69 s | 168,5 MB |
+
+A int8 saiu mais lenta que a fp32 nesta máquina, o que contraria o esperado para quantização. Antes de decidir a versão de produção, é preciso repetir a medição com mais execuções e confirmar a diferença. O tempo no SM-S731B ainda não foi medido.
+
+**Pitfall registrado:** passar `orig_target_sizes` como (altura, largura) faz as caixas saírem deslocadas e fora da imagem, com scores altos. Qualquer código de integração deve usar (largura, altura).
+
+**10.1 Comparação de velocidade (repetida)**
+
+12 páginas, 3 repetições cada (36 medições), após 2 execuções de aquecimento, entrada 640 px, pré-processamento fora do cronômetro. Desktop com 16 núcleos, ONNX Runtime 1.32.0, CPU.
+
+| Modelo | Threads | Mediana | p95 | Mínimo |
+|---|---|---|---|---|
+| fp32 (168,5 MB) | 16 | 0,568 s | 0,722 s | 0,439 s |
+| fp32 (168,5 MB) | 4 | 0,546 s | 0,571 s | 0,517 s |
+| int8 (43,8 MB) | 16 | 1,230 s | 1,459 s | 0,853 s |
+| int8 (43,8 MB) | 4 | 0,889 s | 0,937 s | 0,860 s |
+
+Nesta máquina, o fp32 é cerca de 1,6 vez mais rápido que o int8, o que contraria o esperado para quantização. A causa provável é o suporte de instruções do CPU, não confirmado. O resultado vale só para este desktop: no aparelho (ARM) a int8 pode ser mais rápida. Com 4 threads, o desempenho fica mais estável nos dois modelos.
+
+**Consequência para D-BZ-2 (nota histórica; D-BZ-2 foi revisada para download no primeiro uso):** a decisão de empacotar foi tomada com base no int8 de ~44 MB. Se a produção usar fp32, o APK cresce ~168 MB, o que torna o empacotamento pouco atraente. A medição no SM-S731B decide entre as duas opções.
+
+**10.2 Prova de conceito de runtime e checagem de 16 KB (branch `poc/fase5-onnx`)**
+
+- Dependência adicionada: `flutter_onnxruntime` 1.9.1 (atende ao mínimo de 1.5.1). Sem código de detecção no branch.
+- APK de debug gerado com Flutter 3.47.8 e Android SDK 37.
+- Alinhamento ELF (`readelf -l`, segmentos LOAD):
+  - `libonnxruntime.so` e `libonnxruntime4j_jni.so`: `p_align` 0x4000 (16 KB) nas três ABIs (arm64-v8a, armeabi-v7a, x86_64).
+  - `libarchive-jni.so` em armeabi-v7a está em 0x1000. Já existia antes do PoC e é ABI de 32 bits, fora da exigência de 64 bits do Google Play, segundo o entendimento atual.
+- Limites: checagem feita no APK de debug. Deve ser repetida no release, que passa por R8 e strip.
+- Risco de manutenção: o build avisou que `flutter_onnxruntime` aplica o Kotlin Gradle Plugin. Futuras versões do Flutter podem falhar com isso.
+
+**10.3 Medição no aparelho (SM-S731B, arm64-v8a)**
+
+Integration test temporário no branch `poc/fase5-onnx` (não commitado), com `OnnxRuntime.createSessionFromAsset` e ONNX Runtime do `flutter_onnxruntime` 1.9.1. Entrada 640 px, inclui a criação do tensor de entrada no tempo medido. 12 páginas, 3 repetições (36 medições), após aquecimento de 2 execuções.
+
+| Modelo | Mediana | p95 | Mínimo | Máximo |
+|---|---|---|---|---|
+| int8 (43,8 MB) | 685 ms | 723 ms | 588 ms | 736 ms |
+| fp32 (168,5 MB) | 1402 ms | 1932 ms | 1118 ms | 1935 ms |
+
+No aparelho, o int8 é cerca de 2 vezes mais rápido que o fp32 e tem variação menor. No desktop, a relação foi a inversa (seção 10.1). Por isso a medição no aparelho é a que vale para a decisão de produção.
+
+Não medimos memória de pico nem consumo de bateria. A checagem de 16 KB no APK de release continua bloqueada (seção 10.2).
+
+**Decisão resultante:** o int8 é o modelo de produção. Ele é mais rápido no aparelho e cabe no APK (~44 MB), o que, na época, mantinha D-BZ-2 como empacotar (depois revisada para download no primeiro uso).
+
+**10.4 Validação com referência independente e ajuste de NMS**
+
+Amostra: 11 páginas anotadas do zero, sem o rascunho do modelo (páginas 012, 018, 024, 029, 033, 037, 040, 042, 044, 046 e 048 do acervo local). 52 balões de referência após deduplicação. Páginas 040, 044 e 048 não têm balão.
+
+- Pós-processamento: as caixas do modelo com score ≥ 0,5 e classe `bubble` ou `text_bubble` são filtradas por supressão de sobreposição (NMS). O limiar de 0,6, usado no rascunho, deixava duplicatas sobre o mesmo balão. A decisão foi NMS 0,3.
+- Referência: a página 012 tinha 9 pares de caixas quase idênticas. Mantida a maior caixa de cada par, de 19 para 10 caixas.
+
+| Métrica (11 páginas, NMS 0,3) | Valor |
+|---|---|
+| Precisão | 0,926 |
+| Revocação | 0,962 (50 de 52 balões) |
+| F1 | 0,943 |
+| Falsos positivos por página | 0,36 |
+| Páginas sem falso positivo | 7 de 11 |
+
+Comparação de NMS (com a referência deduplicada): 0,6 → F1 0,73; 0,5 → 0,82; 0,4 → 0,92; 0,3 → 0,94; 0,2 → 0,95. O 0,2 tem F1 quase igual, mas perde mais balões (3 contra 2).
+
+**Limites:** 11 páginas e 52 balões são poucos para afirmar um desempenho estável. A linha de base clássica ficou em precisão 0,06 na mesma amostra. As duplicatas das 30 páginas revisadas (não cegas) foram removidas: 39 caixas em 12 páginas, mantendo a maior caixa de cada par com sobreposição ≥ 0,5. Depois da limpeza, a referência tem 262 balões e nenhum par duplicado. Essa limpeza não altera as métricas acima, porque as páginas cegas já não tinham duplicatas (exceto a 012, já tratada). O NMS 0,3 precisa ser implementado também no código de produção, que ainda não existe.
+
+**10.5 Decisões de 2026-11-29**
+
+- **Meta de aprovação:** precisão ≥ 0,85 e revocação ≥ 0,90 nas páginas cegas. Resultado atual (seção 10.4): precisão 0,926 e revocação 0,962. Atende à meta, com amostra pequena (11 páginas, 52 balões).
+- **Build de release:** não gerado no PoC. A checagem de 16 KB no debug passou (seção 10.2). O release fica para a fase de produção, quando o problema do `integration_test` for resolvido.
+- **NMS 0,3 em Dart:** implementado em `lib/core/vision/bubble_postprocess.dart`, com 4 testes unitários. Mantém só classes de balão (0 e 1) com score ≥ 0,5 e suprime sobreposições com IoU ≥ 0,3. Ainda não está ligado à interface nem ao carregamento do modelo.
+- **Equivalência do NMS:** o NMS em Dart foi comparado com o do Python sobre as mesmas detecções brutas do ONNX, nas 41 páginas do acervo anotado. Resultado: 214 caixas nos dois, com coordenadas idênticas (arredondadas a 3 casas decimais) em todas as páginas. Ainda não coberto: empate de score, em que a ordem do Dart pode diferir (ordenação não estável).
+- **D-BZ-3 (licença do Komi):** pendente. Enquanto não for decidida, só modelos permissivos.
+
+**Estado:** o modelo é viável como detector de balões. Permanecem pendentes: (1) ligar o pós-processamento (NMS 0,3) ao carregamento e à inferência do modelo, na implementação de produção; (2) resolver o build de release antes de repetir a checagem de 16 KB no release; (3) decidir D-BZ-3 (licença do Komi); (4) confirmar a aprovação na meta da seção 10.5 e a implementação de produção. Bloqueio: `flutter build apk --release` falha ao compilar o `GeneratedPluginRegistrant.java`, que referencia `integration_test` (declarado em `dev_dependencies` no `main`). A causa é anterior ao PoC; o build de debug funciona. Resolver isso antes do release.
+
+
+## 11. Decisões posteriores (2026-12-14)
+
+- **D-BZ-2 (reforço):** o download do modelo agora pergunta antes (44 MB), avisa em dados móveis e mostra o progresso; o leitor segue funcionando sem o modelo.
+- **Biblioteca:** o escaneamento das pastas cadastradas passa a rodar ao abrir o app, sem copiar arquivos (Requisitos RN-002, versão 2.1).
+
+
+## 12. Estado do Bubble Zoom em 2026-12-14 (pausa para retomar depois)
+
+**Comportamento atual (padrão):** o leitor mostra um balão por vez *saltando* da página (recorte do próprio balão ampliado, padrão 2,0×, ajustável de 1,1× a 2,5×, só com sombra); a página não se move. Toque na borda ou volume +/− avança/volta; ao fim dos balões a página vira e, ao voltar de página, cai no último balão. Em Ajustes: interruptor, sensibilidade da detecção e tamanho do salto. O zoom na página, a pausa por ordem incerta, o modo manual, o avanço por tempo e a detecção por fatias existem no código atrás de `BubbleTuning.avancado` (sem tela).
+
+**Detecção:** o modelo acha quase todos os balões (medido no SM-S731B: 15/15, 11/11, 9/9 em páginas reais; ~0,45 s por página). A análise por fatias sobrepostas achou só ~3% a mais e custou 4–6 s por página, por isso fica desligada.
+
+**Ordem de leitura (pela metade):** passou de linha a linha para (1) vizinho mais próximo, (2) agrupamento por proximidade e (3) **quadros reais achados pelas calhas** (`lib/core/vision/paineis.dart`, `ordenarPorPaineis`), com queda para o agrupamento quando não há calhas. Funciona nas páginas testadas (quadros detectados corretamente em 4 de 4), mas o Leonardo ainda relatou ordens erradas.
+
+**Casos para retomar (numeração do leitor = arquivo − 1):**
+- **Página 8** (arquivo `-007`): o 5º balão devia ser o 3º (os 3 balões do quadro largo antes dos quadros de baixo). **Corrigido e coberto por teste** (`test/unit/core/vision/paineis_test.dart`, fixture `test/fixtures/hq_pagina8.json`). Falta conferir no aparelho.
+- **Página 6**: "o balão 1 pula para o 5". Não reproduzido: a página 6 do leitor é a de créditos (sem balões). Pedir ao Leonardo a captura ou confirmar a numeração.
+- **Página 18** (arquivo `-017`): "pula o balão 9 e só o coloca por último". Provável causa: legenda/balão dentro de um quadro grande com recorte (inset) sendo lido por proximidade. Falta caso de teste e ajuste da ordem dentro do quadro.
+
+**Próximos passos:** (1) conferir a página 8 no aparelho; (2) esclarecer as páginas 6 e 18 com imagens marcadas; (3) melhorar a ordem *dentro* de um quadro (legendas, balões sobre inset); (4) "Ensinar a ordem": o leitor toca nos balões na ordem certa e o app guarda isso por obra e página, para usar na hora e como verdade de referência em testes; (5) push dos commits (bloqueado pelo ambiente).

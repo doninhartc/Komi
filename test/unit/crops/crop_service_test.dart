@@ -13,7 +13,15 @@ void main() {
 
     final service = CropService(Future.value(Directory('${dir.path}/crops')));
     final out = await service
-        .create(sourcePath: src.path, comicId: 1, page: 0, left: 0.15, top: 0.15, right: 0.85, bottom: 0.85)
+        .create(
+          sourcePath: src.path,
+          comicId: 1,
+          page: 0,
+          left: 0.15,
+          top: 0.15,
+          right: 0.85,
+          bottom: 0.85,
+        )
         .timeout(const Duration(seconds: 20));
 
     final png = img.decodePng(await File(out).readAsBytes())!;

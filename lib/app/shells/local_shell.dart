@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/scanner/ui/add_comic_sheet.dart';
+import '../../features/scanner/ui/add_from_files.dart';
 
 import '../router.dart';
-import 'area_badge.dart';
 
 /// Área LOCAL — Minha biblioteca (seção 13.1). Cada subaba mantém seu
 /// próprio estado. O Google Drive entra na Fase 6.
@@ -53,12 +53,9 @@ class _LocalShellState extends State<LocalShell>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Row(
-          children: [
-            Text('Minha biblioteca'),
-            SizedBox(width: 8),
-            AreaBadge(KomiArea.local),
-          ],
+        title: const Text(
+          'KOMI',
+          style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2),
         ),
         actions: [
           IconButton(
@@ -67,10 +64,19 @@ class _LocalShellState extends State<LocalShell>
             onPressed: () => context.push(Routes.folders),
           ),
           Consumer(
-            builder: (context, ref, _) => IconButton(
+            builder: (context, ref, _) => PopupMenuButton<String>(
               tooltip: 'Adicionar obra',
               icon: const Icon(Icons.add),
-              onPressed: () => addComicManually(context, ref),
+              onSelected: (v) => v == 'folder'
+                  ? addComicManually(context, ref)
+                  : addComicFromFiles(context, ref),
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'folder', child: Text('De uma pasta')),
+                PopupMenuItem(
+                  value: 'files',
+                  child: Text('Do Drive ou de arquivos'),
+                ),
+              ],
             ),
           ),
         ],

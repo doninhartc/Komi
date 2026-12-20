@@ -22,6 +22,8 @@ import '../../comic_details/ui/relink_sheet.dart';
 import '../../crops/ui/crop_screen.dart';
 import '../../library/application/library_providers.dart';
 import '../../settings/ui/reading_preferences_form.dart';
+import '../../../core/vision/bubble_model_store.dart';
+import '../application/balloon_service.dart';
 import '../application/reader_controller.dart';
 import '../application/reader_providers.dart';
 import 'page_images.dart';
@@ -66,6 +68,7 @@ class _ReaderState extends ConsumerState<_Reader>
     with SingleTickerProviderStateMixin {
   late final ReaderController _c;
   late final PageImages _images;
+  late final BalloonService _balloons;
   late final AppLifecycleListener _lifecycle;
   late final VolumeKeyService _volume;
   late final PreferencesRepository _prefs;
@@ -90,6 +93,10 @@ class _ReaderState extends ConsumerState<_Reader>
   void initState() {
     super.initState();
     final o = widget.opened;
+    _images = PageImages(o.document);
+    _balloons = ref.read(balloonServiceProvider);
+    _balloons.limiarScore = () => _tuning.limiarScore;
+    _balloons.usarFatias = () => _tuning.avancado;
     _c = ReaderController(
       document: o.document,
       tracker: o.tracker,
@@ -100,8 +107,11 @@ class _ReaderState extends ConsumerState<_Reader>
               widget.initialPage! < o.document.pageCount)
           ? widget.initialPage!
           : o.startPage,
+      balloons: _balloons,
+      sizesOf: _images.sizesOf,
+      filePathOf: _images.filePath,
+      tuning: () => _tuning,
     )..addListener(_onControllerChanged);
-    _images = PageImages(o.document);
     _volume = ref.read(volumeKeyServiceProvider);
     _prefs = ref.read(preferencesRepositoryProvider);
     _zoomAnim = AnimationController(
@@ -123,6 +133,7 @@ class _ReaderState extends ConsumerState<_Reader>
     _syncVolume();
     // Primeiro salvamento: registra a obra em "Continuar lendo".
     _c.touch();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _oferecerModelo());
   }
 
   @override
@@ -143,6 +154,7 @@ class _ReaderState extends ConsumerState<_Reader>
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     final c = _c..removeListener(_onControllerChanged);
     c.flush().whenComplete(c.dispose);
+    _balloons.dispose();
     super.dispose();
   }
 
@@ -215,9 +227,92 @@ class _ReaderState extends ConsumerState<_Reader>
     }
   }
 
+  // ------------------------------------------------------------------ modelo
+
+  BubbleTuning _tuning = const BubbleTuning();
+  bool _perguntouModelo = false;
+
+  /// Bubble Zoom ligado e sem o modelo no aparelho: pergunta antes de baixar
+  /// (44 MB), avisa se a conexão é de dados móveis e mostra o progresso. O
+  /// leitor continua usável durante e depois da pergunta (Bubble Zoom só
+  /// passa a funcionar quando o modelo existe).
+  Future<void> _oferecerModelo() async {
+    if (_perguntouModelo || !mounted || !_c.settings.bubbleZoomEnabled) return;
+    try {
+      if (await modeloLocal() != null) return;
+    } catch (_) {
+      return; // sem acesso ao armazenamento: segue sem Bubble Zoom
+    }
+    if (!mounted) return;
+    _perguntouModelo = true;
+    final moveis = await emDadosMoveis();
+    if (!mounted) return;
+    final baixar = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Baixar o modelo do Bubble Zoom?'),
+        content: Text(
+          'O Bubble Zoom usa um modelo de detecção de balões (cerca de 44 MB), '
+          'baixado uma vez e guardado no aparelho.'
+          '${moveis ? '\n\nVocê está em dados móveis: o download pode gastar seu plano.' : ''}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Agora não'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Baixar'),
+          ),
+        ],
+      ),
+    );
+    if (baixar != true || !mounted) return;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final messenger = ScaffoldMessenger.of(context);
+    final download = baixarModelo();
+    unawaited(
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Baixando o modelo…'),
+          content: ValueListenableBuilder<double?>(
+            valueListenable: progressoModelo,
+            builder: (_, p, _) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                LinearProgressIndicator(value: p),
+                const SizedBox(height: 8),
+                Text(p == null ? 'Conectando…' : '${(p * 100).round()}%'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    try {
+      await download;
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Não foi possível baixar o modelo. Reabra o leitor para tentar de novo.',
+          ),
+        ),
+      );
+      _perguntouModelo = false; // permite nova tentativa ao reabrir/religar
+    } finally {
+      navigator.pop();
+    }
+  }
+
   // ------------------------------------------------------------------ gestos
 
-  void _onTapUp(TapUpDetails d, double width) {
+  Future<void> _onTapUp(TapUpDetails d, double width) async {
+    if (await _c.tocarParaAdicionar(d.localPosition)) return;
+    if (await _c.selecionarBalaoEm(d.localPosition)) return;
     switch (tapActionFor(
       d.localPosition.dx,
       width,
@@ -230,6 +325,40 @@ class _ReaderState extends ConsumerState<_Reader>
       case TapAction.previous:
         _c.previous();
     }
+  }
+
+  /// Pressão longa no balão em foco: oferece removê-lo (RF-018).
+  Future<void> _onLongPress() async {
+    if (!_c.temBalaoEmFoco) {
+      if (!_c.settings.bubbleZoomEnabled) return;
+      _c.iniciarAdicao();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Adicionar balão: toque em dois cantos opostos dele'),
+        ),
+      );
+      return;
+    }
+    final remover = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Remover este balão?'),
+        content: const Text(
+          'Use quando a detecção marcou algo que não é um balão. Vale para esta página.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Remover'),
+          ),
+        ],
+      ),
+    );
+    if (remover == true) await _c.removerBalaoEmFoco();
   }
 
   /// Alterna entre o estado normal e a ampliação adaptativa (RF-008).
@@ -364,6 +493,15 @@ class _ReaderState extends ConsumerState<_Reader>
 
   // ------------------------------------------------------------------- ações
 
+  /// Atalho do leitor: liga/desliga o Bubble Zoom sem passar pelos Ajustes.
+  /// O ref.listen de settings aplica a mudança e oferece o modelo se faltar.
+  void _toggleBubbleZoom() {
+    final s = _c.settings;
+    ref
+        .read(settingsRepositoryProvider)
+        .save(s.copyWith(bubbleZoomEnabled: !s.bubbleZoomEnabled));
+  }
+
   Future<void> _openSettings() => _modal(
     () => showModalBottomSheet<void>(
       context: context,
@@ -487,10 +625,21 @@ class _ReaderState extends ConsumerState<_Reader>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<AsyncValue<BubbleTuning>>(bubbleTuningProvider, (
+      anterior,
+      next,
+    ) {
+      final t = next.value;
+      if (t == null) return;
+      final mudouSensibilidade = _tuning.sensibilidade != t.sensibilidade;
+      _tuning = t;
+      if (mudouSensibilidade) _c.recarregarBaloes();
+    });
     ref.listen<AsyncValue<ReaderSettings>>(readerSettingsProvider, (_, next) {
       final s = next.value;
       if (s == null) return;
       _c.applySettings(s);
+      _oferecerModelo();
       _syncVolume();
     });
     final comic =
@@ -511,6 +660,15 @@ class _ReaderState extends ConsumerState<_Reader>
                 onTapUp: (d) => _onTapUp(d, viewport.width),
                 onDoubleTapDown: (d) => _doubleTapAt = d.localPosition,
                 onDoubleTap: _onDoubleTap,
+                onLongPressStart: (_) {
+                  if (_c.autoAtivo) {
+                    _c.pausarAuto();
+                  } else if (_tuning.avancado) {
+                    _onLongPress();
+                  }
+                },
+                onLongPressEnd: (_) => _c.retomarAuto(),
+                onLongPressCancel: _c.retomarAuto,
                 onScaleStart: _onScaleStart,
                 onScaleUpdate: _onScaleUpdate,
                 onScaleEnd: _onScaleEnd,
@@ -531,6 +689,81 @@ class _ReaderState extends ConsumerState<_Reader>
                 ),
               ),
             ),
+            if (_c.detectando)
+              Positioned(
+                bottom: 32,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black87,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                          SizedBox(width: 10),
+                          Text(
+                            'Procurando balões…',
+                            style: TextStyle(color: Colors.white),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            if (_c.candidatos.isNotEmpty)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: SafeArea(
+                  child: IgnorePointer(
+                    child: Container(
+                      margin: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.black87,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Text(
+                        'Não tenho certeza da ordem. Toque no balão numerado que vem primeiro, ou na borda da tela para seguir a ordem sugerida (1).',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            if (_c.autoPausado)
+              const Positioned(
+                top: 0,
+                right: 0,
+                child: SafeArea(
+                  child: Padding(
+                    padding: EdgeInsets.all(12),
+                    child: IgnorePointer(
+                      child: Icon(
+                        Icons.pause,
+                        color: Colors.white54,
+                        size: 22,
+                        semanticLabel: 'Leitura pausada',
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             if (_c.controlsVisible)
               Positioned.fill(
                 child: ReaderControls(
@@ -540,6 +773,8 @@ class _ReaderState extends ConsumerState<_Reader>
                   onBack: () => context.pop(),
                   onThumbnails: _openThumbnails,
                   onSettings: _openSettings,
+                  bubbleZoomOn: _c.settings.bubbleZoomEnabled,
+                  onToggleBubbleZoom: _toggleBubbleZoom,
                   onToggleCompleted: () => _toggleCompleted(comic.isCompleted),
                   onUseAsCover: _useAsCover,
                   isBookmarked: bookmarked,

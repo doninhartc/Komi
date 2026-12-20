@@ -42,6 +42,32 @@ class ReadingPreferencesForm extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        SwitchListTile(
+          title: const Text('Bubble Zoom'),
+          subtitle: const Text('Cada balão salta da página, um por vez'),
+          value: settings.bubbleZoomEnabled,
+          onChanged: (v) => save(settings.copyWith(bubbleZoomEnabled: v)),
+        ),
+        if (settings.bubbleZoomEnabled) ...[
+          section(
+            'Sensibilidade da detecção (menos balões ↔ mais balões)',
+            _TuningSlider(
+              inicial:
+                  ref.watch(bubbleTuningProvider).value?.sensibilidade ?? 0.5,
+              onEnd: (v) => _saveTuning(ref, sensibilidade: v),
+            ),
+          ),
+          section(
+            'Tamanho do balão que salta (mais perto do original ↔ maior)',
+            _TuningSlider(
+              inicial: ref.watch(bubbleTuningProvider).value?.fatorSalto ?? 2.0,
+              min: 1.1,
+              max: maxFatorSalto,
+              mostrarPorcento: true,
+              onEnd: (v) => _saveTuning(ref, fatorSalto: v),
+            ),
+          ),
+        ],
         section(
           'Direção de leitura',
           SegmentedButton<ReadingDirection>(
@@ -100,12 +126,72 @@ class ReadingPreferencesForm extends ConsumerWidget {
         const SizedBox(height: 8),
         SwitchListTile(
           title: const Text('Teclas de volume'),
-          subtitle: const Text(
-            'Volume + avança, volume − volta (só no leitor)',
-          ),
+          subtitle: const Text('Volume + avança, − volta'),
           value: settings.volumeKeysEnabled,
           onChanged: (v) => save(settings.copyWith(volumeKeysEnabled: v)),
         ),
+      ],
+    );
+  }
+}
+
+void _saveTuning(
+  WidgetRef ref, {
+  double? sensibilidade,
+  double? margem,
+  double? fatorSalto,
+}) {
+  final atual = ref.read(bubbleTuningProvider).value ?? const BubbleTuning();
+  ref
+      .read(preferencesRepositoryProvider)
+      .set(
+        bubbleTuningPrefKey,
+        atual
+            .copyWith(
+              sensibilidade: sensibilidade,
+              margem: margem,
+              fatorSalto: fatorSalto,
+            )
+            .encode(),
+      );
+}
+
+/// Barra que mostra o valor na hora e só grava ao soltar.
+class _TuningSlider extends StatefulWidget {
+  const _TuningSlider({
+    required this.inicial,
+    required this.onEnd,
+    this.min = 0,
+    this.max = 1,
+    this.mostrarPorcento = false,
+  });
+  final bool mostrarPorcento;
+  final double inicial;
+  final double min;
+  final double max;
+  final ValueChanged<double> onEnd;
+
+  @override
+  State<_TuningSlider> createState() => _TuningSliderState();
+}
+
+class _TuningSliderState extends State<_TuningSlider> {
+  late double _v = widget.inicial.clamp(widget.min, widget.max);
+
+  @override
+  Widget build(BuildContext context) {
+    final slider = Slider(
+      value: _v,
+      min: widget.min,
+      max: widget.max,
+      onChanged: (v) => setState(() => _v = v),
+      onChangeEnd: widget.onEnd,
+    );
+    if (!widget.mostrarPorcento) return slider;
+    return Row(
+      children: [
+        Expanded(child: slider),
+        SizedBox(width: 56, child: Text('${(_v * 100).round()}%')),
       ],
     );
   }

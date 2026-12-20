@@ -7,6 +7,10 @@ import '../../../domain/entities/comic.dart';
 import '../../../domain/entities/reader_settings.dart';
 import '../../../domain/reader/reader_models.dart';
 import '../../../domain/repositories/progress_tracker.dart';
+import 'balloon_service.dart';
+import 'bubble_tuning.dart';
+
+export 'bubble_tuning.dart';
 
 /// Preferências de leitura, reativas (compartilhadas LOCAL/ONLINE).
 final readerSettingsProvider = StreamProvider<ReaderSettings>(
@@ -73,3 +77,15 @@ final openComicProvider = FutureProvider.autoDispose.family<OpenedComic, int>((
     settings: await ref.read(settingsRepositoryProvider).get(),
   );
 });
+
+/// Detector de balões do leitor (substituível nos testes).
+final balloonServiceProvider = Provider<BalloonService>(
+  (ref) => BalloonService(),
+);
+
+final bubbleTuningProvider = StreamProvider<BubbleTuning>(
+  (ref) => ref
+      .watch(preferencesRepositoryProvider)
+      .watch(bubbleTuningPrefKey)
+      .map(BubbleTuning.decode),
+);

@@ -2,11 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:komi/app/app.dart';
+import 'package:komi/core/permissions/storage_permission.dart';
 import 'package:komi/data/providers.dart';
+import 'package:komi/domain/entities/library_folder.dart';
+import 'package:komi/features/scanner/application/scan_controller.dart';
 
 import '../unit/database/test_database.dart';
 
 void main() {
+  autoScanTests();
   testWidgets('abre na tela inicial com orientação de biblioteca vazia', (
     tester,
   ) async {
@@ -44,7 +48,7 @@ void main() {
     // Voltar para LOCAL preserva a subaba Biblioteca (RF-072).
     await tester.tap(find.text('Local'));
     await tester.pumpAndSettle();
-    expect(find.text('LOCAL'), findsOneWidget);
+    expect(find.text('KOMI'), findsOneWidget);
     expect(find.text('Nenhuma obra cadastrada'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.settings_outlined));
@@ -56,4 +60,45 @@ void main() {
     await tester.pump(Duration.zero);
     await db.close();
   });
+}
+
+class _AcessoConcedido extends StoragePermissionService {
+  const _AcessoConcedido(this.concedido);
+  final bool concedido;
+  @override
+  Future<bool> hasAccess() async => concedido;
+}
+
+class _ScanEspiao extends ScanController {
+  static int chamadas = 0;
+  @override
+  Future<void> start({List<LibraryFolder>? only}) async => chamadas++;
+}
+
+void autoScanTests() {
+  for (final (concedido, esperado) in [(true, 1), (false, 0)]) {
+    testWidgets('escaneia ao abrir só com acesso concedido ($concedido)', (
+      t,
+    ) async {
+      _ScanEspiao.chamadas = 0;
+      final db = createTestDatabase();
+      await t.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            storagePermissionProvider.overrideWithValue(
+              _AcessoConcedido(concedido),
+            ),
+            scanControllerProvider.overrideWith(_ScanEspiao.new),
+          ],
+          child: const KomiApp(),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(_ScanEspiao.chamadas, esperado);
+      await t.pumpWidget(const SizedBox.shrink());
+      await t.pump(Duration.zero);
+      await db.close();
+    });
+  }
 }

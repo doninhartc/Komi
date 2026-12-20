@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +7,7 @@ import 'package:path/path.dart' as p;
 
 import '../../../app/router.dart';
 import '../../../domain/entities/comic.dart';
+import '../../../shared/widgets/comic_cover.dart';
 import '../../../shared/widgets/comic_tiles.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../library/application/library_providers.dart';
@@ -24,6 +27,8 @@ class HomeScreen extends ConsumerWidget {
     final folders = ref.watch(libraryFoldersProvider).value ?? const [];
     final counts = ref.watch(comicsPerFolderProvider);
     final progress = ref.watch(progressMapProvider).value ?? const {};
+    final top = ref.watch(topReadProvider).value ?? const [];
+    final newVolumes = ref.watch(newVolumeIdsProvider);
 
     // A AppBar vem da área LOCAL (LocalShell).
     return all.when(
@@ -57,6 +62,16 @@ class HomeScreen extends ConsumerWidget {
           padding: const EdgeInsets.only(bottom: 24),
           children: [
             const ScanStatusBanner(),
+            // Destaque no topo, como nas telas de streaming: a obra que o
+            // usuário mais provavelmente quer abrir agora (Hick: 1 escolha).
+            _Hero(
+              comic: continueReading.isNotEmpty
+                  ? continueReading.first.comic
+                  : list.first,
+              percent: continueReading.isNotEmpty
+                  ? continueReading.first.percent
+                  : null,
+            ),
             if (continueReading.isNotEmpty)
               _Section(
                 title: 'Continuar lendo',
@@ -66,10 +81,12 @@ class HomeScreen extends ConsumerWidget {
                 },
                 openReader: true,
               ),
+            if (top.length >= 3) _TopRow(comics: top),
             if (recent.isNotEmpty)
               _Section(
                 title: 'Adicionados recentemente',
                 comics: recent,
+                badges: {for (final id in newVolumes) id: 'Novo volume'},
                 progress: {
                   for (final e in progress.entries)
                     e.key: e.value.progressPercent,
@@ -147,7 +164,11 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
-    child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+    child: Text(
+      title,
+      style: Theme.of(context).textTheme.titleLarge
+          ?.copyWith(fontWeight: FontWeight.w700),
+    ),
   );
 }
 
@@ -157,7 +178,9 @@ class _Section extends StatelessWidget {
     required this.comics,
     required this.progress,
     this.openReader = false,
+    this.badges = const {},
   });
+  final Map<int, String> badges;
   final String title;
   final List<Comic> comics;
   final Map<int, double> progress;
@@ -172,20 +195,151 @@ class _Section extends StatelessWidget {
       children: [
         _SectionHeader(title),
         SizedBox(
-          height: 210,
+          height: 230,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             itemCount: comics.length,
             separatorBuilder: (_, _) => const SizedBox(width: 12),
             itemBuilder: (context, i) => ComicGridTile(
-              width: 110,
+              width: 120,
               comic: comics[i],
               progress: progress[comics[i].id],
+              badge: badges[comics[i].id],
               onTap: () => context.push(
                 openReader
                     ? Routes.reader(comics[i].id)
                     : Routes.comic(comics[i].id),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Destaque grande no topo da tela inicial.
+class _Hero extends StatelessWidget {
+  const _Hero({required this.comic, this.percent});
+  final Comic comic;
+  final double? percent;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = Theme.of(context).scaffoldBackgroundColor;
+    final text = Theme.of(context).textTheme;
+    final started = percent != null;
+    return SizedBox(
+      height: 380,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (comic.coverPath != null)
+            Image.file(
+              File(comic.coverPath!),
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.transparent, bg.withValues(alpha: 0.6), bg],
+                stops: const [0.35, 0.7, 1],
+              ),
+            ),
+          ),
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 12,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  comic.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                if (started)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      '${percent!.round()}% lido',
+                      style: text.bodyMedium,
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () => context.push(Routes.reader(comic.id)),
+                        icon: const Icon(Icons.play_arrow),
+                        label: Text(started ? 'Continuar' : 'Ler'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    FilledButton.tonalIcon(
+                      onPressed: () => context.push(Routes.comic(comic.id)),
+                      icon: const Icon(Icons.info_outline),
+                      label: const Text('Detalhes'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Fileira "Top 10" com o número grande ao lado da capa, como nas referências.
+class _TopRow extends StatelessWidget {
+  const _TopRow({required this.comics});
+  final List<Comic> comics;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _SectionHeader('Top 10 mais lidos do mês'),
+        SizedBox(
+          height: 190,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            itemCount: comics.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, i) => InkWell(
+              onTap: () => context.push(Routes.comic(comics[i].id)),
+              child: Row(
+                children: [
+                  Text(
+                    '${i + 1}',
+                    style: TextStyle(
+                      fontSize: 96,
+                      fontWeight: FontWeight.w900,
+                      height: 1,
+                      color: primary,
+                    ),
+                  ),
+                  SizedBox(
+                    width: 100,
+                    child: ComicCover(comic: comics[i], showBadges: false),
+                  ),
+                ],
               ),
             ),
           ),

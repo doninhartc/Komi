@@ -1,6 +1,14 @@
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'package:http/http.dart' as http;
+
+import '../core/google/google_auth.dart';
+import 'sync/drive_app_data.dart';
+import 'sync/sync_service.dart';
+import 'repositories/drift_account_repository.dart';
+
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -164,5 +172,23 @@ final comicImporterProvider = Provider<ComicImporter>(
     comics: ref.watch(comicRepositoryProvider),
     series: ref.watch(seriesRepositoryProvider),
     inspector: ref.watch(comicInspectorProvider),
+  ),
+);
+
+final googleAuthProvider = Provider<GoogleAuth>((ref) => GoogleAuth());
+
+final accountRepositoryProvider = Provider<DriftAccountRepository>(
+  (ref) => DriftAccountRepository(ref.watch(appDatabaseProvider)),
+);
+
+final accountProvider = StreamProvider<AccountRow?>(
+  (ref) => ref.watch(accountRepositoryProvider).watch(),
+);
+
+final syncServiceProvider = Provider<SyncService>(
+  (ref) => SyncService(
+    ref.watch(appDatabaseProvider),
+    DriveAppData(http.Client(), ref.watch(googleAuthProvider).driveToken),
+    ref.watch(preferencesRepositoryProvider),
   ),
 );

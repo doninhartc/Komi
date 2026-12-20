@@ -17,8 +17,7 @@ class ReadingSettingsScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(16),
             child: Text(
-              'Valem para todas as obras, locais e online. O Bubble Zoom será '
-              'configurado aqui quando estiver disponível.',
+              'Valem para todas as obras, locais e online.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),

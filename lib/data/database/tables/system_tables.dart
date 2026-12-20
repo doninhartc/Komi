@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../domain/enums/enums.dart';
+import 'library_tables.dart';
 
 /// Preferências do leitor — linha única com id = 1 (seção 14.9).
 @DataClassName('ReaderSettingsRow')
@@ -75,4 +76,47 @@ class AppPreferences extends Table {
 
   @override
   Set<Column> get primaryKey => {key};
+}
+
+/// Conta Google conectada (linha única). Tokens ficam no armazenamento seguro,
+/// nunca aqui.
+@DataClassName('AccountRow')
+class Account extends Table {
+  IntColumn get id => integer()();
+  TextColumn get googleSub => text()();
+  TextColumn get email => text()();
+  TextColumn get displayName => text().nullable()();
+  TextColumn get scopes => text().withDefault(const Constant(''))();
+  BoolColumn get syncEnabled => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get connectedAt =>
+      dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get lastSyncAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Vínculo entre uma obra e o arquivo do Drive de onde veio.
+@DataClassName('DriveLinkRow')
+class DriveLinks extends Table {
+  IntColumn get comicId =>
+      integer().references(Comics, #id, onDelete: KeyAction.cascade)();
+  TextColumn get driveFileId => text()();
+  TextColumn get md5Checksum => text().nullable()();
+  DateTimeColumn get modifiedTime => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {comicId};
+}
+
+/// Exclusões de marcadores e coleções, para sincronizar sem "ressuscitar".
+/// Preenchida por gatilhos do banco (ver `sync_triggers.dart`).
+@DataClassName('SyncTombstoneRow')
+class SyncTombstones extends Table {
+  TextColumn get syncId => text()();
+  TextColumn get kind => text()();
+  DateTimeColumn get deletedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {syncId};
 }

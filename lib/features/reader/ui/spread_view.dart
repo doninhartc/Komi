@@ -1,9 +1,62 @@
 import 'package:flutter/material.dart';
 
 import '../../../domain/reader/reader_models.dart';
+import '../application/balloon_navigation.dart';
 import '../application/reader_controller.dart';
 import '../application/view_math.dart';
 import 'page_images.dart';
+
+/// Balão "saltando" da página: recorte do próprio spread, ampliado em torno do
+/// centro do balão, com sombra. Reaproveita [row] (mesmas imagens,
+/// já em cache), só desenhado maior e recortado.
+class _BalaoSaltando extends StatelessWidget {
+  const _BalaoSaltando({
+    required this.original,
+    required this.grande,
+    required this.row,
+  });
+  final Rect original;
+  final Rect grande;
+  final Widget row;
+
+  @override
+  Widget build(BuildContext context) {
+    final escala = grande.width / original.width;
+    final tx = grande.width / 2 - original.center.dx * escala;
+    final ty = grande.height / 2 - original.center.dy * escala;
+    final raio = BorderRadius.circular(10);
+    return Positioned.fromRect(
+      rect: grande,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: raio,
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x99000000),
+              blurRadius: 12,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: raio,
+          child: OverflowBox(
+            alignment: Alignment.topLeft,
+            minWidth: 0,
+            minHeight: 0,
+            maxWidth: double.infinity,
+            maxHeight: double.infinity,
+            child: Transform(
+              transform: Matrix4.translationValues(tx, ty, 0)
+                ..scale(escala, escala, 1),
+              child: row,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// Um spread (uma ou duas páginas) com zoom e posição (RF-007, RF-008).
 class SpreadView extends StatelessWidget {
@@ -101,6 +154,80 @@ class SpreadView extends StatelessWidget {
                 clipBehavior: Clip.none,
                 children: [
                   Positioned.fromRect(rect: geometry.baseRect, child: row),
+                  if (index == controller.spreadIndex)
+                    Positioned.fromRect(
+                      rect: geometry.baseRect,
+                      child: IgnorePointer(
+                        child: ListenableBuilder(
+                          listenable: controller,
+                          builder: (context, _) =>
+                              controller.balaoSaltando == null
+                              ? const SizedBox.shrink()
+                              : _saltos(controller, content, row),
+                        ),
+                      ),
+                    ),
+                  if (index == controller.spreadIndex &&
+                      controller.cantoAdicao != null)
+                    Positioned(
+                      left:
+                          geometry.baseRect.left +
+                          controller.cantoAdicao!.dx -
+                          8,
+                      top:
+                          geometry.baseRect.top +
+                          controller.cantoAdicao!.dy -
+                          8,
+                      child: const Icon(
+                        Icons.add_circle,
+                        color: Colors.amber,
+                        size: 16,
+                      ),
+                    ),
+                  if (index == controller.spreadIndex)
+                    ListenableBuilder(
+                      listenable: controller,
+                      builder: (context, _) => Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          for (final c in controller.candidatos)
+                            Positioned.fromRect(
+                              rect: c.caixa.shift(geometry.baseRect.topLeft),
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () =>
+                                    controller.escolherCandidato(c.numero),
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    border: Border.all(
+                                      color: Colors.amber,
+                                      width: 3,
+                                    ),
+                                  ),
+                                  child: Align(
+                                    alignment: Alignment.topLeft,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 2,
+                                      ),
+                                      color: Colors.amber,
+                                      child: Text(
+                                        '${c.numero}',
+                                        style: const TextStyle(
+                                          color: Colors.black,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 28,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -127,5 +254,29 @@ class _BrokenPage extends StatelessWidget {
         ],
       ),
     ),
+  );
+}
+
+/// O balão em foco saltando da página (Bubble Zoom). Só ele é desenhado maior;
+/// os demais ficam na página, como estão.
+Widget _saltos(ReaderController controller, Size content, Widget row) {
+  final r = controller.balaoSaltando;
+  if (r == null) return const SizedBox.shrink();
+  return Stack(
+    key: const ValueKey('baloes-saltando'),
+    clipBehavior: Clip.none,
+    children: [
+      _BalaoSaltando(
+        original: r,
+        // Cobre vizinhos se preciso: o balão em foco fica por cima.
+        grande: balaoSaltando(
+          r,
+          const [],
+          controller.fatorSalto,
+          Offset.zero & content,
+        ),
+        row: row,
+      ),
+    ],
   );
 }
