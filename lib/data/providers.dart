@@ -9,6 +9,8 @@ import '../domain/usecases/organize_library.dart';
 import '../domain/usecases/remove_comic.dart';
 import 'datasources/local/local_organize_files.dart';
 import 'online/mangadex_client.dart';
+import 'online/showcase.dart';
+import 'web/web_repository.dart';
 import 'sync/drive_app_data.dart';
 import 'sync/sync_service.dart';
 import 'repositories/drift_account_repository.dart';
@@ -218,4 +220,14 @@ final organizeLibraryProvider = Provider<OrganizeLibrary>(
 
 final mangaDexClientProvider = Provider<MangaDexClient>(
   (ref) => MangaDexClient(http.Client()),
+);
+
+/// Vitrine "Em cartaz". Para plugar outra fonte de metadados (ex.: Comic Vine
+/// para HQs), troque ou combine o provedor aqui.
+final showcaseProvider = Provider<ShowcaseProvider>(
+  (ref) => AniListShowcase(http.Client()),
+);
+
+final webRepositoryProvider = Provider<WebRepository>(
+  (ref) => WebRepository(ref.watch(preferencesRepositoryProvider)),
 );

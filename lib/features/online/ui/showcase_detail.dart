@@ -1,0 +1,122 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../app/router.dart';
+import '../../../data/online/showcase.dart';
+import '../../../domain/web/web_models.dart';
+import 'web_browser_screen.dart';
+import 'web_providers.dart';
+import 'web_source_editor.dart';
+
+/// Detalhes de uma obra da vitrine, com "Buscar nas suas fontes".
+Future<void> showShowcaseDetail(BuildContext context, ShowcaseItem item) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (_) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.8,
+      maxChildSize: 0.95,
+      builder: (context, scroll) => _Detail(item: item, scroll: scroll),
+    ),
+  );
+}
+
+class _Detail extends ConsumerWidget {
+  const _Detail({required this.item, required this.scroll});
+  final ShowcaseItem item;
+  final ScrollController scroll;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final fontes = sortSourcesForSearch(
+      ref.watch(webSourcesProvider).value ?? const [],
+    );
+    return ListView(
+      controller: scroll,
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 110,
+              child: AspectRatio(
+                aspectRatio: 2 / 3,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: item.coverUrl == null
+                      ? const ColoredBox(
+                          color: Colors.black26,
+                          child: Icon(Icons.menu_book_outlined),
+                        )
+                      : Image.network(
+                          item.coverUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) =>
+                              const Icon(Icons.broken_image_outlined),
+                        ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(item.title, style: text.titleLarge),
+                  if (item.altTitle != null && item.altTitle != item.title)
+                    Text(item.altTitle!, style: text.bodySmall),
+                  const SizedBox(height: 8),
+                  Text('Dados: ${item.provider}', style: text.bodySmall),
+                ],
+              ),
+            ),
+          ],
+        ),
+        if (item.synopsis != null) ...[
+          const SizedBox(height: 16),
+          Text(item.synopsis!, style: text.bodyMedium),
+        ],
+        const SizedBox(height: 24),
+        Text('Buscar nas suas fontes', style: text.titleMedium),
+        const SizedBox(height: 4),
+        if (fontes.isEmpty) ...[
+          const Text(
+            'Você ainda não adicionou nenhuma fonte. Adicione o site que você usa para ler e a busca abre aqui dentro.',
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () => showSourceEditor(context, ref),
+            icon: const Icon(Icons.add),
+            label: const Text('Adicionar fonte'),
+          ),
+        ] else
+          for (final s in fontes)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(s.favorite ? Icons.star : Icons.public),
+              title: Text(s.name),
+              subtitle: Text(
+                '${s.language.label} · ${Uri.tryParse(s.baseUrl)?.host ?? ''}',
+              ),
+              trailing: const Icon(Icons.open_in_new),
+              onTap: () {
+                Navigator.pop(context);
+                context.push(
+                  Routes.web,
+                  extra: WebOpenArgs(
+                    s.searchUri(item.title).toString(),
+                    language: s.language,
+                    title: s.name,
+                  ),
+                );
+              },
+            ),
+      ],
+    );
+  }
+}

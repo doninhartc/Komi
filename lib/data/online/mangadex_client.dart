@@ -198,27 +198,6 @@ class MangaDexClient {
     ];
   }
 
-  /// "Em cartaz": obras em publicação com capítulo novo mais recente, nos
-  /// idiomas do Komi (uma única busca ao abrir o Explorar).
-  Future<List<OnlineManga>> nowPublishing({
-    int offset = 0,
-    int limit = 24,
-  }) async {
-    final d = await _get('/manga', {
-      'limit': limit,
-      'offset': offset,
-      'includes[]': ['cover_art'],
-      'status[]': ['ongoing'],
-      'availableTranslatedLanguage[]': languages,
-      'contentRating[]': ['safe', 'suggestive'],
-      'hasAvailableChapters': 'true',
-      'order[latestUploadedChapter]': 'desc',
-    });
-    return [
-      for (final m in (d['data'] as List)) _manga(m as Map<String, dynamic>),
-    ];
-  }
-
   /// Capítulos em ordem crescente, nos idiomas pedidos, sem os externos.
   Future<List<OnlineChapter>> chapters(
     String mangaId, {

@@ -10,6 +10,11 @@ import '../../../data/providers.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_view.dart';
 import 'online_widgets.dart';
+import 'web_browser_screen.dart';
+import 'web_providers.dart';
+import 'web_source_editor.dart';
+import 'showcase_detail.dart';
+import '../../../domain/web/web_models.dart';
 
 /// Explorar: catálogo online do MangaDex (API oficial, grátis). Só busca
 /// quando a pessoa digita, para respeitar o limite de pedidos da API.
@@ -25,22 +30,6 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   Timer? _debounce;
   AsyncValue<List<OnlineManga>>? _result;
   int _seq = 0;
-  AsyncValue<List<OnlineManga>> _cartaz = const AsyncLoading();
-
-  @override
-  void initState() {
-    super.initState();
-    _loadCartaz();
-  }
-
-  Future<void> _loadCartaz() async {
-    setState(() => _cartaz = const AsyncLoading());
-    final r = await AsyncValue.guard(
-      () => ref.read(mangaDexClientProvider).nowPublishing(),
-    );
-    if (mounted) setState(() => _cartaz = r);
-  }
-
   @override
   void dispose() {
     _debounce?.cancel();
@@ -143,34 +132,14 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               },
               textInputAction: TextInputAction.search,
               decoration: const InputDecoration(
-                hintText: 'Buscar obras online...',
+                hintText: 'Buscar no catálogo...',
                 prefixIcon: Icon(Icons.search),
               ),
             ),
           ),
           Expanded(
             child: switch (_result) {
-              // Sem busca: mostra o que está "em cartaz" (obras em publicação
-              // com capítulo novo), uma única consulta ao abrir.
-              null => switch (_cartaz) {
-                AsyncLoading() => const Center(
-                  child: CircularProgressIndicator(),
-                ),
-                AsyncError(:final error) => ErrorView(
-                  error: error,
-                  onRetry: _loadCartaz,
-                ),
-                AsyncData(:final value) when value.isEmpty => const EmptyState(
-                  icon: Icons.travel_explore,
-                  title: 'Catálogo online',
-                  message: 'Busque mangás, manhwas e quadrinhos em português e inglês.',
-                ),
-                AsyncData(:final value) => _grid(
-                  context,
-                  value,
-                  titulo: 'Em cartaz',
-                ),
-              },
+              null => const _Inicio(),
               AsyncLoading() => const Center(
                 child: CircularProgressIndicator(),
               ),
@@ -192,6 +161,262 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Tela sem busca: continuar na Web, fontes salvas e vitrine "Em cartaz".
+class _Inicio extends ConsumerWidget {
+  const _Inicio();
+
+  String _ago(DateTime d) {
+    final m = DateTime.now().difference(d);
+    if (m.inMinutes < 1) return 'agora';
+    if (m.inHours < 1) return 'há ${m.inMinutes} min';
+    if (m.inDays < 1) return 'há ${m.inHours} h';
+    return 'há ${m.inDays} d';
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final history = ref.watch(webHistoryProvider).value ?? const [];
+    final sources = ref.watch(webSourcesProvider).value ?? const [];
+    final cartaz = ref.watch(showcaseItemsProvider);
+
+    Widget titulo(String t, {Widget? trailing}) => Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 8, 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              t,
+              style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+            ),
+          ),
+          ?trailing,
+        ],
+      ),
+    );
+
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 24),
+      children: [
+        if (history.isNotEmpty) ...[
+          titulo('Continuar na Web'),
+          SizedBox(
+            height: 92,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              itemCount: history.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              itemBuilder: (context, i) {
+                final h = history[i];
+                return SizedBox(
+                  width: 220,
+                  child: Card(
+                    child: InkWell(
+                      onTap: () => context.push(
+                        Routes.web,
+                        extra: WebOpenArgs(
+                          h.currentUrl,
+                          language: h.language,
+                          title: h.title,
+                        ),
+                      ),
+                      onLongPress: () async {
+                        await ref
+                            .read(webRepositoryProvider)
+                            .removeHistory(h.currentUrl);
+                        ref.invalidate(webHistoryProvider);
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                if (h.saved)
+                                  Icon(
+                                    Icons.star,
+                                    size: 14,
+                                    color: scheme.tertiary,
+                                  ),
+                                if (h.saved) const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    h.title,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: text.titleSmall,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const Spacer(),
+                            Text(
+                              '${h.domain} · ${_ago(h.lastAccess)}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+        titulo(
+          'Fontes salvas',
+          trailing: TextButton.icon(
+            onPressed: () => showSourceEditor(context, ref),
+            icon: const Icon(Icons.add),
+            label: const Text('Adicionar'),
+          ),
+        ),
+        if (sources.isEmpty)
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Text(
+              'Você ainda não adicionou fontes. Adicione o site que você usa para ler: '
+              'depois é só tocar numa obra em cartaz e buscar nele.',
+            ),
+          )
+        else
+          for (final s in sortSourcesForSearch(sources))
+            ListTile(
+              leading: Icon(
+                s.favorite ? Icons.star : Icons.public,
+                color: s.favorite ? scheme.tertiary : null,
+              ),
+              title: Text(s.name),
+              subtitle: Text(
+                '${s.language.label} · ${Uri.tryParse(s.baseUrl)?.host ?? s.baseUrl}',
+              ),
+              onTap: () => context.push(
+                Routes.web,
+                extra: WebOpenArgs(
+                  s.baseUrl,
+                  language: s.language,
+                  title: s.name,
+                ),
+              ),
+              trailing: PopupMenuButton<String>(
+                onSelected: (v) async {
+                  final repo = ref.read(webRepositoryProvider);
+                  if (v == 'edit') {
+                    await showSourceEditor(context, ref, source: s);
+                  } else if (v == 'fav') {
+                    await repo.saveSource(s.copyWith(favorite: !s.favorite));
+                    ref.invalidate(webSourcesProvider);
+                  } else if (v == 'del') {
+                    await repo.removeSource(s.id);
+                    ref.invalidate(webSourcesProvider);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context)
+                        ..clearSnackBars()
+                        ..showSnackBar(
+                          SnackBar(
+                            content: Text('"${s.name}" removida'),
+                            action: SnackBarAction(
+                              label: 'Desfazer',
+                              onPressed: () async {
+                                await repo.saveSource(s);
+                                ref.invalidate(webSourcesProvider);
+                              },
+                            ),
+                          ),
+                        );
+                    }
+                  }
+                },
+                itemBuilder: (_) => [
+                  const PopupMenuItem(value: 'edit', child: Text('Editar')),
+                  PopupMenuItem(
+                    value: 'fav',
+                    child: Text(
+                      s.favorite ? 'Tirar dos favoritos' : 'Favoritar',
+                    ),
+                  ),
+                  const PopupMenuItem(value: 'del', child: Text('Remover')),
+                ],
+              ),
+            ),
+        titulo('Em cartaz'),
+        switch (cartaz) {
+          AsyncLoading() => const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+          AsyncError(:final error) => SizedBox(
+            height: 180,
+            child: ErrorView(
+              error: error,
+              onRetry: () => ref.invalidate(showcaseItemsProvider),
+            ),
+          ),
+          AsyncData(:final value) => SizedBox(
+            height: 230,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: value.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              itemBuilder: (context, i) => InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => showShowcaseDetail(context, value[i]),
+                child: SizedBox(
+                  width: 120,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AspectRatio(
+                        aspectRatio: 2 / 3,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: ColoredBox(
+                            color: scheme.surfaceContainerHighest,
+                            child: value[i].coverUrl == null
+                                ? const Icon(Icons.menu_book_outlined)
+                                : Image.network(
+                                    value[i].coverUrl!,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) =>
+                                        const Icon(Icons.broken_image_outlined),
+                                  ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        value[i].title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        },
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 8, 16, 100),
+          child: Text(
+            'Em cartaz: dados do AniList. Busca no catálogo: MangaDex.',
+          ),
+        ),
+      ],
     );
   }
 }
