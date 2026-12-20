@@ -102,4 +102,39 @@ void main() {
     await t.pump(Duration.zero);
     await db.close();
   });
+
+  testWidgets(
+    'adicionar fonte: preenche, salva, a folha fecha e a fonte aparece',
+    (t) async {
+      final db = createTestDatabase();
+      await t.pumpWidget(
+        _app(MockClient((r) async => throw Exception('offline')), db: db),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text('Adicionar'));
+      await t.pumpAndSettle();
+      expect(find.text('Adicionar fonte'), findsOneWidget);
+
+      // Dados inválidos: mostra o erro e não fecha.
+      await t.tap(find.text('Salvar'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Dê um nome'), findsOneWidget);
+
+      final campos = find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(TextField),
+      );
+      await t.enterText(campos.at(0), 'Meu site');
+      await t.enterText(campos.at(1), 'https://exemplo.com');
+      await t.enterText(campos.at(2), 'https://exemplo.com/?s={query}');
+      await t.tap(find.text('Salvar'));
+      await t.pumpAndSettle();
+      expect(find.text('Adicionar fonte'), findsNothing); // folha fechada
+      expect(find.text('Meu site'), findsOneWidget);
+      expect(find.textContaining('PT-BR · exemplo.com'), findsOneWidget);
+      await t.pumpWidget(const SizedBox.shrink());
+      await t.pump(Duration.zero);
+      await db.close();
+    },
+  );
 }

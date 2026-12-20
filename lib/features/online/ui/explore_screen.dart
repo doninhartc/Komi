@@ -119,6 +119,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // O conteúdo não encolhe com o teclado (evita ficar "preso" pequeno se o
+      // teclado fechar sem a tela perceber); cada folha cuida do próprio teclado.
+      resizeToAvoidBottomInset: false,
       appBar: AppBar(title: const Text('Explorar')),
       body: Column(
         children: [
@@ -156,10 +159,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               AsyncData(:final value) => _grid(context, value),
             },
           ),
-          const Padding(
-            padding: EdgeInsets.only(bottom: 100),
-            child: MangaDexAttribution(),
-          ),
+          // Atribuição do catálogo só quando há resultados do MangaDex.
+          if (_result != null)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 100),
+              child: MangaDexAttribution(),
+            ),
         ],
       ),
     );

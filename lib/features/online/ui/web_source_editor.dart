@@ -14,6 +14,7 @@ Future<void> showSourceEditor(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     showDragHandle: true,
     builder: (_) => _Editor(source: source, ref: ref),
   );
@@ -42,6 +43,7 @@ class _EditorState extends State<_Editor> {
 
   @override
   void dispose() {
+    FocusManager.instance.primaryFocus?.unfocus();
     _name.dispose();
     _base.dispose();
     _search.dispose();
@@ -73,6 +75,9 @@ class _EditorState extends State<_Editor> {
           ),
         );
     widget.ref.invalidate(webSourcesProvider);
+    // Tira o foco antes de fechar a folha: assim o teclado fecha junto e a
+    // tela de trás volta ao tamanho normal.
+    FocusManager.instance.primaryFocus?.unfocus();
     if (mounted) Navigator.pop(context);
   }
 
