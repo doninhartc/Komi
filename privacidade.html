@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Política de Privacidade — Komi</title><link rel="stylesheet" href="style.css"></head>
+<body><main>
+<h1>Política de Privacidade do Komi</h1>
+<p>Atualizada em 20 de dezembro de 2026. O Komi é um aplicativo gratuito de leitura de quadrinhos para Android. Ele foi feito para guardar o mínimo possível: a maior parte dos dados fica só no seu aparelho.</p>
+
+<h2>1. O que o app guarda, e onde</h2>
+<ul>
+<li><b>No seu aparelho:</b> sua biblioteca (títulos, capas, caminhos dos arquivos), progresso de leitura, favoritos, marcadores, coleções, ajustes, fontes que você adicionou e o histórico de páginas abertas. Seus arquivos de quadrinhos não saem do aparelho.</li>
+<li><b>Conta Google (opcional):</b> se você entrar com o Google, o app recebe seu identificador de conta, seu nome e seu e-mail, apenas para mostrar quem está conectado. Entrar não é obrigatório.</li>
+<li><b>Sincronização (opcional, desligada por padrão):</b> se você ligar, o app grava um arquivo pequeno na <b>pasta oculta do aplicativo no seu Google Drive</b> (escopo <code>drive.appdata</code>), com títulos, progresso, favoritos, marcadores, coleções e ajustes. Os quadrinhos em si não são enviados. Só o Komi acessa essa pasta.</li>
+</ul>
+
+<h2>2. Permissões do Google que o app pede</h2>
+<ul>
+<li><code>openid</code>, <code>email</code> e <code>profile</code>: identificar a conta conectada.</li>
+<li><code>https://www.googleapis.com/auth/drive.appdata</code>: ler e gravar somente a pasta oculta do próprio app, para a sincronização. O app <b>não</b> lê seus outros arquivos do Drive. Para ler quadrinhos que estão no Drive, o app usa o seletor de arquivos do Android, que só entrega os arquivos que você escolhe.</li>
+</ul>
+<p>O uso das informações recebidas das APIs do Google segue a <a href="https://developers.google.com/terms/api-services-user-data-policy">Política de Dados do Usuário dos Serviços de API do Google</a>, inclusive os requisitos de Uso Limitado.</p>
+
+<h2>3. O que não fazemos</h2>
+<ul>
+<li>Não vendemos, alugamos nem compartilhamos seus dados com terceiros.</li>
+<li>Não usamos anúncios, rastreadores nem ferramentas de análise.</li>
+<li>Não usamos seus dados do Google para publicidade nem para treinar modelos.</li>
+<li>Não há servidor do Komi: não recebemos nada do seu aparelho.</li>
+</ul>
+
+<h2>4. Serviços de terceiros que o app consulta</h2>
+<p>Algumas telas buscam informações públicas diretamente de outros serviços, a partir do seu aparelho. Esses serviços podem registrar seu endereço IP, como qualquer site. O app não envia seus dados pessoais a eles.</p>
+<ul>
+<li><b>MangaDex</b> (catálogo e leitura online) e <b>AniList</b> (vitrines de obras), conforme os termos de cada um.</li>
+<li><b>Sites que você mesmo adiciona</b> como fontes e abre na navegação do app: o Komi não controla esses sites nem suas políticas.</li>
+<li>Hugging Face, para baixar uma vez o modelo de detecção de balões do Bubble Zoom (arquivo público; nada seu é enviado).</li>
+</ul>
+
+<h2>5. Como apagar seus dados</h2>
+<ul>
+<li><b>Sincronização:</b> em Ajustes → Conta Google, use <i>Apagar meus dados da nuvem</i> e <i>Sair da conta</i>.</li>
+<li><b>Acesso do Google:</b> revogue o acesso do Komi em <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Isso remove a permissão; a pasta oculta some junto ao desinstalar ou pelas configurações do Drive (Gerenciar apps).</li>
+<li><b>No aparelho:</b> desinstale o app ou limpe os dados dele nas configurações do Android. Seus arquivos de quadrinhos originais não são apagados pelo Komi.</li>
+</ul>
+
+<h2>6. Crianças</h2>
+<p>O Komi não coleta dados de ninguém de propósito, inclusive de crianças.</p>
+
+<h2>7. Mudanças e contato</h2>
+<p>Se esta política mudar, a data acima será atualizada. Para dúvidas, abra uma conversa em <a href="https://github.com/doninhartc/Komi/issues">github.com/doninhartc/Komi/issues</a>.</p>
+<footer><a href="index.html">← Voltar</a></footer>
+</main></body></html>

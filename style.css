@@ -1,0 +1,6 @@
+body{background:#0e0e12;color:#f4f4f7;font-family:system-ui,Segoe UI,Roboto,sans-serif;line-height:1.6;margin:0}
+main{max-width:720px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:2rem;margin-bottom:.2em}h2{margin-top:1.8em;color:#fdd72e}
+a{color:#4f8fe0}code{background:#22222b;padding:1px 6px;border-radius:4px}
+.card{background:#17171d;border-radius:12px;padding:16px 20px;margin:16px 0}
+footer{margin-top:3em;font-size:.9rem;color:#c4c4d0}
