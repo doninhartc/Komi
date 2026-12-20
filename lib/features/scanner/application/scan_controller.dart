@@ -39,7 +39,10 @@ class ScanController extends Notifier<ScanState> {
 
   @override
   ScanState build() {
-    ref.onDispose(() => _sub?.cancel());
+    ref.onDispose(() {
+      _sub?.cancel();
+      _autoClose?.cancel();
+    });
     return const ScanIdle();
   }
 
@@ -59,10 +62,24 @@ class ScanController extends Notifier<ScanState> {
         .listen(
           (event) => state = switch (event) {
             ScanProgress() => ScanRunning(event),
-            ScanCompleted(:final summary) => ScanFinished(summary),
+            ScanCompleted(:final summary) => _finished(summary),
           },
           onError: (Object e) => state = ScanFailed(e.toString()),
         );
+  }
+
+  Timer? _autoClose;
+
+  /// Resumo sem problemas some sozinho depois de alguns segundos.
+  ScanState _finished(ScanSummary summary) {
+    _autoClose?.cancel();
+    final done = ScanFinished(summary);
+    if (summary.issues.isEmpty) {
+      _autoClose = Timer(const Duration(seconds: 6), () {
+        if (identical(state, done)) dismiss();
+      });
+    }
+    return done;
   }
 
   void cancel() => _cancel?.cancel();
