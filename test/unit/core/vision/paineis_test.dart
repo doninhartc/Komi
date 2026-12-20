@@ -24,6 +24,7 @@ img.Image pagina(int w, int h, List<Rect> quadros) {
 
 void main() {
   _pagina8Real();
+  _semVolta();
   test('acha quadros pelas calhas: faixa larga em cima e três embaixo', () {
     const topo = Rect.fromLTWH(20, 20, 560, 300);
     final baixo = [
@@ -132,6 +133,55 @@ void _pagina8Real() {
         isTrue,
         reason: '$b deveria estar entre os 3 primeiros',
       );
+    }
+  });
+}
+
+void _semVolta() {
+  test('página 8 real: dentro do quadro, nunca volta para cima (sem "pula e volta")', () {
+    final d = jsonDecode(
+      File('test/fixtures/hq_pagina8.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    Rect r(List<dynamic> b) => Rect.fromLTRB(
+      (b[0] as int).toDouble(),
+      (b[1] as int).toDouble(),
+      (b[2] as int).toDouble(),
+      (b[3] as int).toDouble(),
+    );
+    final baloes = [for (final b in d['baloes'] as List) r(b as List)];
+    final quadros = [for (final q in d['quadros'] as List) r(q as List)];
+    final painel = Painel(
+      Rect.fromLTWH(
+        0,
+        0,
+        (d['w'] as int).toDouble(),
+        (d['h'] as int).toDouble(),
+      ),
+      filhos: [for (final q in quadros) Painel(q)],
+    );
+    final ordem = ordenarPorPaineis(
+      baloes,
+      rtl: false,
+      pagina: painel.area,
+      painel: painel,
+    );
+    final indices = [for (final b in ordem) baloes.indexOf(b)];
+    // Quadro largo, 3 quadros do meio e quadro grande de baixo, linha a linha.
+    expect(indices, [1, 2, 6, 13, 8, 10, 5, 11, 4, 0, 3, 7, 12, 9]);
+    // Propriedade: um balão nunca vem depois de outro bem mais abaixo dele
+    // (mais que a altura do balão) dentro do mesmo quadro.
+    for (final q in quadros) {
+      final nele = [
+        for (final b in ordem)
+          if (q.contains(b.center)) b,
+      ];
+      for (var i = 0; i + 1 < nele.length; i++) {
+        expect(
+          nele[i + 1].center.dy,
+          greaterThanOrEqualTo(nele[i].center.dy - nele[i].height),
+          reason: 'voltou para cima no quadro $q',
+        );
+      }
     }
   });
 }

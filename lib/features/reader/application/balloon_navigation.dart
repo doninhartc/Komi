@@ -309,14 +309,9 @@ List<Rect> ordenarPorQuadros(
         );
     restantes.removeWhere(faixa.contains);
     for (final g in faixa) {
-      ordem.addAll(
-        ordenarPorProximidade(
-          g.balaoes,
-          rtl: rtl,
-          pagina: pagina,
-          inicio: rtl ? g.area.topRight : g.area.topLeft,
-        ),
-      );
+      // Linha por linha (de cima para baixo, na direção de leitura): o vizinho
+      // mais próximo "puro" pulava para um balão mais abaixo e depois voltava.
+      ordem.addAll(ordenarLeitura(g.balaoes, rtl: rtl));
     }
   }
   return ordem;
@@ -359,7 +354,6 @@ List<Rect> ordenarPorPaineis(
   }
   return [
     for (var i = 0; i < folhas.length; i++)
-      if (porFolha[i].isNotEmpty)
-        ...ordenarPorQuadros(porFolha[i], rtl: rtl, pagina: folhas[i].area),
+      if (porFolha[i].isNotEmpty) ...ordenarLeitura(porFolha[i], rtl: rtl),
   ];
 }
