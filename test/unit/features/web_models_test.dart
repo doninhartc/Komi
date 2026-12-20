@@ -172,4 +172,9 @@ void main() {
     );
     expect(WebSource.fromJson(s.toJson()).confirmed, isFalse);
   });
+
+  test('voltar na WebView: histórico da página primeiro, depois fecha', () {
+    expect(decideBack(canGoBack: true), BackAction.pageHistory);
+    expect(decideBack(canGoBack: false), BackAction.close);
+  });
 }

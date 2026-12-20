@@ -28,6 +28,10 @@ class WebBrowserScreen extends ConsumerStatefulWidget {
 class _WebBrowserScreenState extends ConsumerState<WebBrowserScreen> {
   late final WebViewController _web;
   late final String _siteHost = Uri.parse(widget.args.url).host;
+
+  /// Sites liberados: o da fonte e os que a pessoa abriu de propósito (assim o
+  /// botão voltar também funciona entre eles).
+  late final Set<String> _liberados = {_siteHost};
   int _progress = 0;
   String _title = '';
   String _url = '';
@@ -54,7 +58,12 @@ class _WebBrowserScreenState extends ConsumerState<WebBrowserScreen> {
   /// esquemas estranhos (intent://, market://) são barrados. Quadros
   /// internos (anúncios) só são limitados quanto ao esquema.
   NavigationDecision _guard(NavigationRequest r) {
-    final d = decideNavigation(r.url, siteHost: _siteHost);
+    final d = _liberados
+        .map((h) => decideNavigation(r.url, siteHost: h))
+        .firstWhere(
+          (x) => x == NavDecision.allow,
+          orElse: () => decideNavigation(r.url, siteHost: _siteHost),
+        );
     if (!r.isMainFrame) {
       return d == NavDecision.blockScheme
           ? NavigationDecision.prevent
@@ -74,7 +83,10 @@ class _WebBrowserScreenState extends ConsumerState<WebBrowserScreen> {
           action: d == NavDecision.blockExternal
               ? SnackBarAction(
                   label: 'Abrir mesmo assim',
-                  onPressed: () => _web.loadRequest(Uri.parse(r.url)),
+                  onPressed: () {
+                    _liberados.add(host);
+                    _web.loadRequest(Uri.parse(r.url));
+                  },
                 )
               : null,
         ),
@@ -114,12 +126,20 @@ class _WebBrowserScreenState extends ConsumerState<WebBrowserScreen> {
     if (mounted) setState(() => _saved = novo);
   }
 
+  /// Voltar: primeiro no histórico da página; sem histórico, fecha a WebView.
+  /// Fecha com `Navigator.pop` direto: `maybePop` voltaria ao [PopScope] (que
+  /// bloqueia o voltar) e a tela nunca sairia.
   Future<void> _back() async {
-    if (await _web.canGoBack()) {
+    if (decideBack(canGoBack: await _web.canGoBack()) ==
+        BackAction.pageHistory) {
       await _web.goBack();
-    } else if (mounted) {
-      Navigator.of(context).maybePop();
+    } else {
+      _close();
     }
+  }
+
+  void _close() {
+    if (mounted) Navigator.of(context).pop();
   }
 
   @override
@@ -159,6 +179,11 @@ class _WebBrowserScreenState extends ConsumerState<WebBrowserScreen> {
               tooltip: 'Recarregar',
               icon: const KomiIcon(Icons.refresh),
               onPressed: _web.reload,
+            ),
+            IconButton(
+              tooltip: 'Fechar',
+              icon: const KomiIcon(Icons.close),
+              onPressed: _close,
             ),
             IconButton(
               tooltip: _saved ? 'Remover dos salvos' : 'Salvar esta página',

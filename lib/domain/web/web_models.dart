@@ -211,3 +211,10 @@ NavDecision decideNavigation(String url, {required String siteHost}) {
       ? NavDecision.allow
       : NavDecision.blockExternal;
 }
+
+enum BackAction { pageHistory, close }
+
+/// O que o botão voltar faz na WebView: volta na página se houver histórico;
+/// senão, fecha a WebView.
+BackAction decideBack({required bool canGoBack}) =>
+    canGoBack ? BackAction.pageHistory : BackAction.close;
