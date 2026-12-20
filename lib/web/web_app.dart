@@ -7,6 +7,7 @@ import '../app/theme/app_theme.dart';
 
 import 'package:idb_shim/idb_browser.dart';
 
+import 'web_bubble.dart';
 import 'web_comic.dart';
 import 'web_library_store.dart';
 
@@ -228,12 +229,26 @@ class WebReader extends StatefulWidget {
   State<WebReader> createState() => _WebReaderState();
 }
 
-class _WebReaderState extends State<WebReader> {
+class _WebReaderState extends State<WebReader>
+    with SingleTickerProviderStateMixin {
   late final PageController _page = PageController();
   final _focus = FocusNode();
   int _index = 0;
   bool _rtl = false;
   bool _bars = true;
+
+  // Bubble Zoom: -1 = página inteira; 0.. = balão atual.
+  bool _bubbleOn = false;
+  bool _loadingBubbles = false;
+  String? _bubbleError;
+  int _balloon = -1;
+  PageBubbles? _bubbles;
+  final _bubbleEngine = WebBubbles();
+  final _tc = TransformationController();
+  late final AnimationController _anim = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 260),
+  );
 
   String get _key => 'progress:${widget.comic.key}';
 
@@ -254,12 +269,24 @@ class _WebReaderState extends State<WebReader> {
   @override
   void dispose() {
     _page.dispose();
+    _anim.dispose();
+    _tc.dispose();
     _focus.dispose();
     super.dispose();
   }
 
   void _go(int delta) {
+    if (_bubbleOn && _bubbles != null) {
+      final next = _balloon + delta;
+      if (next >= 0 && next < _bubbles!.boxes.length) {
+        _zoomTo(next);
+        return;
+      }
+    }
     final next = (_index + delta).clamp(0, widget.comic.pageCount - 1);
+    if (next == _index) return;
+    // Ao voltar de página com Bubble Zoom, cai no último balão dela.
+    _enterLast = delta < 0;
     _page.animateToPage(
       next,
       duration: const Duration(milliseconds: 180),
@@ -267,9 +294,82 @@ class _WebReaderState extends State<WebReader> {
     );
   }
 
+  bool _enterLast = false;
+
   Future<void> _changed(int i) async {
-    setState(() => _index = i);
+    setState(() {
+      _index = i;
+      _balloon = -1;
+      _bubbles = null;
+      _tc.value = Matrix4.identity();
+    });
     (await widget.prefs).setInt(_key, i);
+    if (_bubbleOn) await _loadBubbles();
+  }
+
+  /// Detecta os balões da página atual e vai ao primeiro (ou ao último).
+  Future<void> _loadBubbles() async {
+    final page = _index;
+    setState(() {
+      _loadingBubbles = true;
+      _bubbleError = null;
+    });
+    try {
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      final b = await _bubbleEngine.of(
+        '${widget.comic.key}#$page',
+        widget.comic.page(page),
+        rtl: _rtl,
+      );
+      if (!mounted || page != _index || !_bubbleOn) return;
+      _bubbles = b;
+      if (b.boxes.isNotEmpty) {
+        _zoomTo(_enterLast ? b.boxes.length - 1 : 0);
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _bubbleError = 'Não foi possível detectar os balões nesta página.';
+          _bubbleOn = false;
+        });
+      }
+    } finally {
+      _enterLast = false;
+      if (mounted) setState(() => _loadingBubbles = false);
+    }
+  }
+
+  void _toggleBubble() {
+    setState(() {
+      _bubbleOn = !_bubbleOn;
+      _balloon = -1;
+      _bubbles = null;
+      _tc.value = Matrix4.identity();
+    });
+    if (_bubbleOn) _loadBubbles();
+  }
+
+  Matrix4 _matrix(double zoom, Offset center, Size view) => Matrix4.identity()
+    ..translateByDouble(view.width / 2, view.height / 2, 0, 1)
+    ..scaleByDouble(zoom, zoom, 1, 1)
+    ..translateByDouble(-center.dx, -center.dy, 0, 1);
+
+  void _zoomTo(int i) {
+    final b = _bubbles;
+    if (b == null) return;
+    final view = MediaQuery.sizeOf(context);
+    final target = enquadrar(b.boxes[i], b.size, view);
+    final from = _tc.value;
+    final to = _matrix(target.zoom, target.center, view);
+    setState(() => _balloon = i);
+    _anim.reset();
+    final tween = Matrix4Tween(begin: from, end: to);
+    void tick() => _tc.value = tween.evaluate(
+      CurvedAnimation(parent: _anim, curve: Curves.easeInOut),
+    );
+    _anim
+      ..addListener(tick)
+      ..forward().whenComplete(() => _anim.removeListener(tick));
   }
 
   @override
@@ -292,6 +392,7 @@ class _WebReaderState extends State<WebReader> {
           children: [
             PageView.builder(
               controller: _page,
+              physics: _bubbleOn ? const NeverScrollableScrollPhysics() : null,
               reverse: _rtl,
               itemCount: n,
               onPageChanged: _changed,
@@ -308,6 +409,7 @@ class _WebReaderState extends State<WebReader> {
                   }
                 },
                 child: InteractiveViewer(
+                  transformationController: i == _index ? _tc : null,
                   maxScale: 5,
                   child: Center(
                     child: Image.memory(
@@ -321,6 +423,31 @@ class _WebReaderState extends State<WebReader> {
                 ),
               ),
             ),
+            if (_loadingBubbles)
+              const Positioned(
+                bottom: 24,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: Chip(
+                    avatar: SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                    label: Text(
+                      'Procurando balões… (1ª vez baixa o modelo, 44 MB)',
+                    ),
+                  ),
+                ),
+              ),
+            if (_bubbleError != null)
+              Positioned(
+                bottom: 24,
+                left: 0,
+                right: 0,
+                child: Center(child: Chip(label: Text(_bubbleError!))),
+              ),
             if (_bars)
               Positioned(
                 top: 0,
@@ -345,6 +472,15 @@ class _WebReaderState extends State<WebReader> {
                           ),
                         ),
                         Text('${_index + 1} / $n'),
+                        IconButton.filledTonal(
+                          tooltip: _bubbleOn
+                              ? 'Desligar Bubble Zoom'
+                              : 'Ligar Bubble Zoom',
+                          isSelected: _bubbleOn,
+                          icon: const Icon(Icons.chat_bubble_outline),
+                          selectedIcon: const Icon(Icons.chat_bubble),
+                          onPressed: _toggleBubble,
+                        ),
                         IconButton(
                           tooltip: _rtl
                               ? 'Ler da esquerda'
