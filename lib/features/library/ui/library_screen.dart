@@ -414,10 +414,39 @@ Future<void> showAddSheet(BuildContext context, WidgetRef ref) {
             ListTile(
               leading: const KomiIcon(Icons.folder_shared_outlined),
               title: const Text('Pasta do Google Drive'),
-              subtitle: const Text('Escolha a pasta e marque os quadrinhos'),
-              onTap: () {
+              subtitle: const Text('Abra a pasta e marque todos de uma vez'),
+              onTap: () async {
                 Navigator.pop(sheet);
-                addFolderFromDrive(context, ref);
+                // O Drive não deixa escolher uma pasta inteira (o Android só
+                // oferece isso a outros apps): o jeito é marcar os arquivos.
+                final r = await showDialog<String>(
+                  context: context,
+                  builder: (d) => AlertDialog(
+                    title: const Text('Pasta do Google Drive'),
+                    content: const Text(
+                      'O Google Drive não deixa escolher uma pasta inteira. '
+                      'Abra a pasta dele, segure um arquivo e toque em '
+                      '"Selecionar tudo" (ou marque só os que quiser). '
+                      'O Komi copia todos de uma vez.',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(d, 'pasta'),
+                        child: const Text('Outro app (pasta)'),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.pop(d, 'arquivos'),
+                        child: const Text('Abrir o Drive'),
+                      ),
+                    ],
+                  ),
+                );
+                if (!context.mounted || r == null) return;
+                if (r == 'arquivos') {
+                  await addComicFromFiles(context, ref);
+                } else {
+                  await addFolderFromDrive(context, ref);
+                }
               },
             ),
             ListTile(
