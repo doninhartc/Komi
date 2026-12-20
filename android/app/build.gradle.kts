@@ -14,6 +14,8 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // Exigido pelo ota_update (atualização dentro do app).
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -88,6 +90,7 @@ flutter {
 }
 
 dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     // libarchive: leitura de CBR (RAR4, RAR5, sólido) e outros formatos.
     // Bibliotecas nativas alinhadas a 16 KB (exigência do Android 15+/Play).
     implementation("me.zhanghai.android.libarchive:library:1.1.7")

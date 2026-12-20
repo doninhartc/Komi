@@ -32,6 +32,7 @@ dependencies:
   collection: ^1.19.1
   connectivity_plus: ^7.3.2
   crypto: ^3.0.8
+  device_info_plus: ^13.3.0
   drift: ^2.35.4
   drift_flutter: ^0.3.1
   file_picker: ^13.4.1
@@ -46,11 +47,13 @@ dependencies:
   google_sign_in: ^7.2.0
   http: ^1.7.0
   image: ^4.13.1
+  ota_update: ^7.1.0
   package_info_plus: ^10.2.2
   path: ^1.9.1
   path_provider: ^2.1.6
   rxdart: ^0.28.0
   share_plus: ^13.3.1
+  url_launcher: ^6.3.3
   webview_flutter: ^4.14.1
   xml: ^7.0.0
 dev_dependencies:

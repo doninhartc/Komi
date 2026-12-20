@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../app/router.dart';
+import '../../update/update_ui.dart';
 import '../../../app/theme/colors.dart';
 import '../../../domain/usecases/comic_file_rules.dart' show cleanTitle;
 import '../../../domain/entities/comic.dart';
@@ -241,7 +242,10 @@ class HomeScreen extends ConsumerWidget {
                 top: MediaQuery.paddingOf(context).top + kToolbarHeight,
                 left: 0,
                 right: 0,
-                child: const ScanStatusBanner(),
+                child: const Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [ScanStatusBanner(), UpdateBanner()],
+                ),
               ),
             ],
           );

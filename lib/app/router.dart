@@ -17,6 +17,7 @@ import '../features/reader/ui/reader_screen.dart';
 import '../features/account/ui/account_screen.dart';
 import '../features/onboarding/ui/welcome_screen.dart';
 import '../features/organize/ui/organize_screen.dart';
+import '../features/settings/ui/help_screen.dart';
 import '../features/settings/ui/storage_screen.dart';
 import '../features/scanner/ui/folders_screen.dart';
 import '../features/series/ui/series_screen.dart';
@@ -40,6 +41,7 @@ abstract final class Routes {
   static const readingSettings = '/settings/reading';
   static const account = '/settings/account';
   static const storage = '/settings/storage';
+  static const help = '/settings/help';
   static const organize = '/organize';
   static const onlineManga = '/online/manga';
   static const onlineRead = '/online/read';
@@ -105,6 +107,7 @@ GoRouter buildRouter() => GoRouter(
       },
     ),
     GoRoute(path: Routes.organize, builder: (_, _) => const OrganizeScreen()),
+    GoRoute(path: Routes.help, builder: (_, _) => const HelpScreen()),
     GoRoute(path: Routes.storage, builder: (_, _) => const StorageScreen()),
     GoRoute(path: Routes.account, builder: (_, _) => const AccountScreen()),
     GoRoute(
