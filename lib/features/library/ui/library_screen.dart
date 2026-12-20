@@ -55,7 +55,16 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final total = ref.watch(allComicsProvider).value?.length ?? 0;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Biblioteca')),
+      appBar: AppBar(
+        title: const Text('Biblioteca'),
+        actions: [
+          IconButton(
+            tooltip: 'Organizar por série',
+            icon: const Icon(Icons.drive_file_move_outline),
+            onPressed: () => context.push(Routes.organize),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'library-fab',
         onPressed: () => _chip == _Chip.colecoes
@@ -361,7 +370,8 @@ Future<void> showAddSheet(BuildContext context, WidgetRef ref) {
           ),
           ListTile(
             leading: const Icon(Icons.cloud_download_outlined),
-            title: const Text('Uma obra do Drive ou de arquivos'),
+            title: const Text('Obras do Drive ou de arquivos'),
+            subtitle: const Text('Marque vários de uma vez'),
             onTap: () {
               Navigator.pop(sheet);
               addComicFromFiles(context, ref);

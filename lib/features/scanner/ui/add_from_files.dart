@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../../app/router.dart';
 import '../../../core/errors/failures.dart';
+import '../../../core/errors/user_message.dart';
 import '../../../data/providers.dart';
 import '../../../domain/usecases/comic_file_rules.dart';
 import '../../../domain/usecases/comic_importer.dart';
@@ -20,48 +21,72 @@ import '../../../domain/usecases/scan_planner.dart';
 Future<void> addComicFromFiles(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
   final router = GoRouter.of(context);
+  // O seletor do Android deixa marcar vários arquivos: no Drive, abra a pasta
+  // e marque todos os CBZ/CBR de uma vez.
   final picked = await FilePicker.pickFiles(
     type: FileType.custom,
     allowedExtensions: const ['cbz', 'cbr', 'zip', 'rar'],
   );
-  final src = picked.isEmpty ? null : picked.first.path;
-  if (src == null) return;
-  final type = archiveTypeOf(src);
-  if (type == null) {
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Escolha um arquivo CBZ ou CBR.')),
-    );
-    return;
+  if (picked.isEmpty) return;
+
+  final dir = Directory(
+    p.join((await getApplicationSupportDirectory()).path, 'imported'),
+  )..createSync(recursive: true);
+  final importer = ref.read(comicImporterProvider);
+  var added = 0, existing = 0;
+  final problems = <String>[];
+  int? lastId;
+  for (final (i, f) in picked.indexed) {
+    final src = f.path;
+    final type = src == null ? null : archiveTypeOf(src);
+    if (src == null || type == null) {
+      problems.add('${f.name}: não é CBZ nem CBR');
+      continue;
+    }
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Adicionando ${i + 1} de ${picked.length}: ${f.name}'),
+          duration: const Duration(seconds: 30),
+        ),
+      );
+    try {
+      final dest = File(p.join(dir.path, p.basename(src)));
+      await File(src).copy(dest.path);
+      final result = await importer.import(
+        ScanCandidate(type: type, path: dest.path),
+      );
+      lastId = result.comicId;
+      if (result.outcome == ImportOutcome.added) {
+        added++;
+      } else {
+        existing++;
+        await dest.delete();
+      }
+    } on Failure catch (e) {
+      problems.add('${f.name}: ${userMessage(e)}');
+    } catch (_) {
+      problems.add('${f.name}: não foi possível copiar');
+    }
   }
-  messenger.showSnackBar(
-    const SnackBar(
-      content: Text('Adicionando…'),
-      duration: Duration(seconds: 1),
-    ),
-  );
-  try {
-    final dir = Directory(
-      p.join((await getApplicationSupportDirectory()).path, 'imported'),
-    )..createSync(recursive: true);
-    final dest = File(p.join(dir.path, p.basename(src)));
-    await File(src).copy(dest.path);
-    final result = await ref
-        .read(comicImporterProvider)
-        .import(ScanCandidate(type: type, path: dest.path));
-    if (result.outcome != ImportOutcome.added) await dest.delete();
-    messenger.showSnackBar(
+  messenger
+    ..clearSnackBars()
+    ..showSnackBar(
       SnackBar(
+        duration: const Duration(seconds: 6),
         content: Text(
-          result.outcome == ImportOutcome.added
-              ? 'Obra adicionada à biblioteca.'
-              : 'Essa obra já estava na biblioteca.',
+          [
+            if (added > 0) '$added adicionada${added == 1 ? '' : 's'}',
+            if (existing > 0)
+              '$existing já estava${existing == 1 ? '' : 'm'} na biblioteca',
+            if (problems.isNotEmpty)
+              '${problems.length} com problema (${problems.first})',
+          ].join(' · '),
         ),
       ),
     );
-    await router.push(Routes.comic(result.comicId));
-  } on Failure catch (e) {
-    messenger.showSnackBar(
-      SnackBar(content: Text('Não foi possível adicionar: ${e.message}')),
-    );
+  if (picked.length == 1 && lastId != null) {
+    await router.push(Routes.comic(lastId));
   }
 }

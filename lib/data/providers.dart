@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
 import '../core/google/google_auth.dart';
+import '../domain/usecases/organize_library.dart';
 import '../domain/usecases/remove_comic.dart';
+import 'datasources/local/local_organize_files.dart';
 import 'sync/drive_app_data.dart';
 import 'sync/sync_service.dart';
 import 'repositories/drift_account_repository.dart';
@@ -203,5 +205,12 @@ final removeComicProvider = Provider<RemoveComic>(
       final f = File(path);
       if (await f.exists()) await f.delete();
     },
+  ),
+);
+
+final organizeLibraryProvider = Provider<OrganizeLibrary>(
+  (ref) => OrganizeLibrary(
+    ref.watch(comicRepositoryProvider),
+    const LocalOrganizeFiles(),
   ),
 );
