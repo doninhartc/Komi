@@ -42,3 +42,10 @@ final class NotFoundFailure extends Failure {
 final class ConflictFailure extends Failure {
   const ConflictFailure(super.message, [super.cause]);
 }
+
+/// Falha ao falar com o catálogo online (rede, limite de pedidos, erro do site).
+final class OnlineFailure extends Failure {
+  const OnlineFailure(String message, {this.rateLimited = false, Object? cause})
+    : super(message, cause);
+  final bool rateLimited;
+}

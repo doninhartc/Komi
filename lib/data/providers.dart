@@ -8,6 +8,7 @@ import '../core/google/google_auth.dart';
 import '../domain/usecases/organize_library.dart';
 import '../domain/usecases/remove_comic.dart';
 import 'datasources/local/local_organize_files.dart';
+import 'online/mangadex_client.dart';
 import 'sync/drive_app_data.dart';
 import 'sync/sync_service.dart';
 import 'repositories/drift_account_repository.dart';
@@ -213,4 +214,8 @@ final organizeLibraryProvider = Provider<OrganizeLibrary>(
     ref.watch(comicRepositoryProvider),
     const LocalOrganizeFiles(),
   ),
+);
+
+final mangaDexClientProvider = Provider<MangaDexClient>(
+  (ref) => MangaDexClient(http.Client()),
 );

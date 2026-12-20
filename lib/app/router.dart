@@ -3,7 +3,10 @@ import 'package:go_router/go_router.dart';
 
 import '../features/collections/ui/collection_screen.dart';
 import '../features/comic_details/ui/comic_details_screen.dart';
-import '../features/explore/ui/explore_screen.dart';
+import '../data/online/mangadex_client.dart';
+import '../features/online/ui/explore_screen.dart';
+import '../features/online/ui/online_manga_screen.dart';
+import '../features/online/ui/online_reader_screen.dart';
 import '../features/history/ui/history_tab.dart';
 import '../features/home/ui/home_screen.dart';
 import '../features/library/ui/library_screen.dart';
@@ -36,6 +39,8 @@ abstract final class Routes {
   static const account = '/settings/account';
   static const storage = '/settings/storage';
   static const organize = '/organize';
+  static const onlineManga = '/online/manga';
+  static const onlineRead = '/online/read';
   // Telas em tela cheia (fora das áreas)
   static const folders = '/folders';
   static const welcome = '/welcome';
@@ -75,6 +80,14 @@ GoRouter buildRouter() => GoRouter(
         appBar: AppBar(title: const Text('Histórico')),
         body: const HistoryTab(),
       ),
+    ),
+    GoRoute(
+      path: Routes.onlineManga,
+      builder: (_, s) => OnlineMangaScreen(manga: s.extra! as OnlineManga),
+    ),
+    GoRoute(
+      path: Routes.onlineRead,
+      builder: (_, s) => OnlineReaderScreen(args: s.extra! as OnlineReadArgs),
     ),
     GoRoute(path: Routes.organize, builder: (_, _) => const OrganizeScreen()),
     GoRoute(path: Routes.storage, builder: (_, _) => const StorageScreen()),

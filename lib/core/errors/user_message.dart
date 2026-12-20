@@ -9,6 +9,7 @@ String userMessage(Object error) => switch (error) {
   UnsupportedFormatFailure() =>
     'Este formato não é suportado. Use CBZ, CBR ou uma pasta de imagens.',
   NotFoundFailure() => 'Não encontrei este item. Ele pode ter sido removido.',
+  OnlineFailure(:final message) => message,
   ConflictFailure(:final message) => message,
   DatabaseFailure() =>
     'Algo deu errado ao ler ou salvar seus dados. Tente de novo.',
