@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -33,6 +34,7 @@ enum _Chip { tudo, series, colecoes, recortes }
 
 class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   _Chip _chip = _Chip.tudo;
+  bool _fabExtended = true;
 
   late final _search = TextEditingController(
     text: ref.read(libraryQueryProvider).search,
@@ -70,6 +72,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         onPressed: () => _chip == _Chip.colecoes
             ? createCollection(context, ref)
             : showAddSheet(context, ref),
+        isExtended: _fabExtended,
         icon: const Icon(Icons.add),
         label: Text(_chip == _Chip.colecoes ? 'Nova coleção' : 'Adicionar'),
       ),
@@ -91,7 +94,20 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           else if (_chip == _Chip.recortes)
             const Expanded(child: CropsTab())
           else
-            Expanded(child: _content(context, query, notifier, items, total)),
+            Expanded(
+              // Recolhe o botão para só "+" ao rolar para baixo.
+              child: NotificationListener<UserScrollNotification>(
+                onNotification: (n) {
+                  final extended = n.direction != ScrollDirection.reverse;
+                  if (n.metrics.axis == Axis.vertical &&
+                      extended != _fabExtended) {
+                    setState(() => _fabExtended = extended);
+                  }
+                  return false;
+                },
+                child: _content(context, query, notifier, items, total),
+              ),
+            ),
         ],
       ),
     );
@@ -107,7 +123,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+          padding: const EdgeInsets.fromLTRB(16, 4, 12, 8),
           child: Row(
             children: [
               Expanded(
@@ -123,7 +139,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   },
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
-                    hintText: 'Pesquisar por título',
+                    hintText: 'Pesquisar...',
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: query.search.isEmpty
                         ? null
@@ -138,7 +154,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   ),
                 ),
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: 8),
               Badge(
                 isLabelVisible: query.activeFilterCount > 0,
                 label: Text('${query.activeFilterCount}'),
@@ -253,7 +269,12 @@ class _Grid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GridView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      padding: const EdgeInsets.fromLTRB(
+        16,
+        8,
+        16,
+        104,
+      ), // espaço do botão Adicionar
       gridDelegate: comicGridDelegateFor(context),
       itemCount: entries.length,
       itemBuilder: (context, i) => switch (entries[i]) {
@@ -282,7 +303,7 @@ class _List extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView.builder(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.only(bottom: 104),
       itemCount: entries.length,
       itemBuilder: (context, i) => switch (entries[i]) {
         ComicEntry(:final item) => GestureDetector(
@@ -335,16 +356,24 @@ class _Chips extends StatelessWidget {
     );
     return SizedBox(
       height: 64,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        children: [
-          chip('Tudo', _Chip.tudo),
-          chip('Séries', _Chip.series),
-          chip('Coleções', _Chip.colecoes),
-          chip('Pastas', null, icon: Icons.folder_outlined),
-          chip('Recortes', _Chip.recortes),
-        ],
+      // Esmaece a borda direita: indica que há mais chips para rolar.
+      child: ShaderMask(
+        shaderCallback: (r) => const LinearGradient(
+          colors: [Colors.black, Colors.black, Colors.transparent],
+          stops: [0, 0.9, 1],
+        ).createShader(r),
+        blendMode: BlendMode.dstIn,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(16, 8, 32, 8),
+          children: [
+            chip('Tudo', _Chip.tudo),
+            chip('Séries', _Chip.series),
+            chip('Coleções', _Chip.colecoes),
+            chip('Pastas', null, icon: Icons.folder_outlined),
+            chip('Recortes', _Chip.recortes),
+          ],
+        ),
       ),
     );
   }

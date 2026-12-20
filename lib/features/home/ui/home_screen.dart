@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../app/router.dart';
+import '../../../app/theme/colors.dart';
+import '../../../domain/usecases/comic_file_rules.dart' show cleanTitle;
 import '../../../domain/entities/comic.dart';
 import '../../../shared/widgets/comic_cover.dart';
 import '../../../shared/widgets/comic_tiles.dart';
@@ -35,11 +37,33 @@ class HomeScreen extends ConsumerWidget {
     final newVolumes = ref.watch(newVolumeIdsProvider);
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: const Text(
-          'KOMI',
-          style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2),
+        backgroundColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.auto_stories,
+              size: 22,
+              color: Theme.of(context).colorScheme.tertiary,
+            ),
+            const SizedBox(width: 8),
+            const Text(
+              'KOMI',
+              style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 3),
+            ),
+          ],
         ),
+        actions: [
+          // Atalho de busca: abre a Biblioteca, onde fica a pesquisa.
+          IconButton(
+            tooltip: 'Buscar',
+            icon: const Icon(Icons.search),
+            onPressed: () => context.go(Routes.library),
+          ),
+        ],
       ),
       body: all.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -74,6 +98,18 @@ class HomeScreen extends ConsumerWidget {
             );
           }
 
+          final heroComic = continueReading.isNotEmpty
+              ? continueReading.first.comic
+              : list.first;
+          final outras = continueReading.skip(1).toList();
+          final naoIniciadas = [
+            for (final c in list)
+              if (c.id != heroComic.id &&
+                  c.isAvailable &&
+                  !progress.containsKey(c.id))
+                c,
+          ].take(15).toList();
+
           return ListView(
             padding: const EdgeInsets.only(bottom: 24),
             children: [
@@ -81,21 +117,33 @@ class HomeScreen extends ConsumerWidget {
               // Destaque no topo, como nas telas de streaming: a obra que o
               // usuário mais provavelmente quer abrir agora (Hick: 1 escolha).
               _Hero(
-                comic: continueReading.isNotEmpty
-                    ? continueReading.first.comic
-                    : list.first,
+                comic: heroComic,
                 percent: continueReading.isNotEmpty
                     ? continueReading.first.percent
                     : null,
+                page: continueReading.isNotEmpty
+                    ? (continueReading.first.progress?.currentPage ?? 0) + 1
+                    : null,
               ),
-              if (continueReading.isNotEmpty)
+              // Sem repetir o destaque: só as outras em andamento; se não há
+              // outras, sugere obras ainda não iniciadas.
+              if (outras.isNotEmpty)
                 _Section(
                   title: 'Continuar lendo',
-                  comics: [for (final i in continueReading) i.comic],
-                  progress: {
-                    for (final i in continueReading) i.comic.id: i.percent,
+                  comics: [for (final i in outras) i.comic],
+                  progress: {for (final i in outras) i.comic.id: i.percent},
+                  subtitles: {
+                    for (final i in outras)
+                      i.comic.id:
+                          '${i.percent.round()}% · ${(i.progress?.currentPage ?? 0) + 1}/${i.comic.pageCount}',
                   },
                   openReader: true,
+                )
+              else if (naoIniciadas.isNotEmpty)
+                _Section(
+                  title: 'Começar a ler',
+                  comics: naoIniciadas,
+                  progress: const {},
                 ),
               if (top.length >= 3) _TopRow(comics: top),
               if (recent.isNotEmpty)
@@ -230,8 +278,10 @@ class _Section extends StatelessWidget {
     this.openReader = false,
     this.badges = const {},
     this.onSeeAll,
+    this.subtitles = const {},
   });
   final VoidCallback? onSeeAll;
+  final Map<int, String> subtitles;
   final Map<int, String> badges;
   final String title;
   final List<Comic> comics;
@@ -258,6 +308,7 @@ class _Section extends StatelessWidget {
               comic: comics[i],
               progress: progress[comics[i].id],
               badge: badges[comics[i].id],
+              subtitle: subtitles[comics[i].id],
               onTap: () => context.push(
                 openReader
                     ? Routes.reader(comics[i].id)
@@ -273,17 +324,20 @@ class _Section extends StatelessWidget {
 
 /// Destaque grande no topo da tela inicial.
 class _Hero extends StatelessWidget {
-  const _Hero({required this.comic, this.percent});
+  const _Hero({required this.comic, this.percent, this.page});
   final Comic comic;
   final double? percent;
+  final int? page;
 
   @override
   Widget build(BuildContext context) {
     final bg = Theme.of(context).scaffoldBackgroundColor;
     final text = Theme.of(context).textTheme;
     final started = percent != null;
+    // O banner sobe por trás da barra do topo (KOMI) e do relógio do sistema.
+    final topo = MediaQuery.paddingOf(context).top + kToolbarHeight;
     return SizedBox(
-      height: 380,
+      height: 380 + topo,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -299,8 +353,13 @@ class _Hero extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Colors.transparent, bg.withValues(alpha: 0.6), bg],
-                stops: const [0.35, 0.7, 1],
+                colors: [
+                  bg.withValues(alpha: 0.75),
+                  Colors.transparent,
+                  bg.withValues(alpha: 0.6),
+                  bg,
+                ],
+                stops: const [0, 0.25, 0.7, 1],
               ),
             ),
           ),
@@ -313,21 +372,30 @@ class _Hero extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  comic.title,
+                  cleanTitle(comic.title),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: text.headlineMedium?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                if (started)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      '${percent!.round()}% lido',
-                      style: text.bodyMedium,
+                if (started) ...[
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: LinearProgressIndicator(
+                      value: (percent! / 100).clamp(0, 1),
+                      minHeight: 4,
+                      color: KomiColors.red,
+                      backgroundColor: Colors.white24,
                     ),
                   ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${percent!.round()}% lido · pág. $page de ${comic.pageCount}',
+                    style: text.bodyMedium,
+                  ),
+                ],
                 const SizedBox(height: 12),
                 Row(
                   children: [

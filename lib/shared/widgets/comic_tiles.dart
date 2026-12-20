@@ -21,12 +21,16 @@ class ComicGridTile extends StatelessWidget {
     this.width,
     this.badge,
     this.onMore,
+    this.subtitle,
   });
 
   final Comic comic;
   final double? progress;
   final VoidCallback? onTap;
   final double? width;
+
+  /// Linha discreta sob o título (ex.: "54% · 12/23").
+  final String? subtitle;
   final String? badge;
 
   /// Abre as ações da obra (⋮ sempre visível; o toque longo continua valendo).
@@ -52,9 +56,11 @@ class ComicGridTile extends StatelessWidget {
                     bottom: 0,
                     child: IconButton(
                       tooltip: 'Mais ações',
+                      iconSize: 18,
                       style: IconButton.styleFrom(
-                        backgroundColor: Colors.black54,
+                        backgroundColor: Colors.black38,
                         foregroundColor: Colors.white,
+                        minimumSize: const Size(48, 48),
                       ),
                       icon: const Icon(Icons.more_vert),
                       onPressed: onMore,
@@ -69,6 +75,15 @@ class ComicGridTile extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: text.bodySmall?.copyWith(fontWeight: FontWeight.w600),
             ),
+            if (subtitle != null)
+              Text(
+                subtitle!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: text.labelSmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
           ],
         ),
       ),

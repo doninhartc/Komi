@@ -1,8 +1,13 @@
+import 'dart:io';
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
+import '../../../app/theme/colors.dart';
+import '../../../domain/usecases/comic_file_rules.dart' show cleanTitle;
 import '../../../data/providers.dart';
 import '../../../domain/entities/comic.dart';
 import '../../../shared/widgets/comic_cover.dart';
@@ -73,8 +78,21 @@ class ComicDetailsScreen extends ConsumerWidget {
         final text = Theme.of(context).textTheme;
         final scheme = Theme.of(context).colorScheme;
 
+        final pagina = progress == null ? null : progress.currentPage + 1;
+        final iniciada = progress != null && progress.progressPercent > 0;
+        final novo =
+            comic.isAvailable &&
+            !iniciada &&
+            DateTime.now().difference(comic.createdAt).inDays < 7;
+        final ctaTexto = iniciada
+            ? 'Continuar · pág. $pagina de ${comic.pageCount}'
+            : 'Ler';
+
         return Scaffold(
+          extendBodyBehindAppBar: true,
           appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            scrolledUnderElevation: 0,
             actions: [
               IconButton(
                 tooltip: 'Editar informações',
@@ -101,172 +119,414 @@ class ComicDetailsScreen extends ConsumerWidget {
             ],
           ),
           body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+            padding: EdgeInsets.zero,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              // Cabeçalho com a capa desfocada ao fundo, que some no fundo da tela.
+              Stack(
                 children: [
-                  SizedBox(
-                    width: 120,
-                    child: ComicCover(
-                      comic: comic,
-                      progress: progress?.progressPercent,
+                  if (comic.coverPath != null)
+                    Positioned.fill(
+                      child: ShaderMask(
+                        shaderCallback: (r) => const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Colors.black, Colors.transparent],
+                          stops: [0.35, 1],
+                        ).createShader(r),
+                        blendMode: BlendMode.dstIn,
+                        child: ImageFiltered(
+                          imageFilter: ImageFilter.blur(
+                            sigmaX: 28,
+                            sigmaY: 28,
+                            tileMode: TileMode.clamp,
+                          ),
+                          child: Opacity(
+                            opacity: 0.55,
+                            child: Image.file(
+                              File(comic.coverPath!),
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) =>
+                                  const SizedBox.shrink(),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      MediaQuery.paddingOf(context).top + kToolbarHeight + 8,
+                      16,
+                      16,
+                    ),
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(comic.title, style: text.titleLarge),
-                        if (comic.originalTitle != null) ...[
-                          const SizedBox(height: 4),
-                          Text(comic.originalTitle!, style: text.bodyMedium),
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Colors.black54,
+                                blurRadius: 18,
+                                offset: Offset(0, 8),
+                              ),
+                            ],
+                          ),
+                          child: SizedBox(
+                            width: 140,
+                            child: ComicCover(
+                              comic: comic,
+                              progress: progress?.progressPercent,
+                              borderRadius: 12,
+                              showNewLabel: false,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                cleanTitle(comic.title),
+                                style: text.titleLarge,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              if (comic.originalTitle != null) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  comic.originalTitle!,
+                                  style: text.bodyMedium,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    '${formatLabel(comic.sourceType)} · ${comic.pageCount} páginas',
+                                    style: text.bodySmall?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                  if (novo)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: scheme.tertiary,
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        'Novidade',
+                                        style: text.labelSmall?.copyWith(
+                                          color: scheme.onTertiary,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              if (iniciada) ...[
+                                const SizedBox(height: 12),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(4),
+                                  child: LinearProgressIndicator(
+                                    value: (progress.progressPercent / 100)
+                                        .clamp(0, 1),
+                                    minHeight: 6,
+                                    color: KomiColors.red,
+                                    backgroundColor:
+                                        scheme.surfaceContainerHighest,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${progress.progressPercent.round()}% lido',
+                                  style: text.bodySmall,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: comic.isAvailable
+                            ? () => context.push(Routes.reader(comic.id))
+                            : null,
+                        icon: const Icon(Icons.chrome_reader_mode_outlined),
+                        label: Text(ctaTexto),
+                      ),
+                    ),
+                    if (!comic.isAvailable) ...[
+                      const SizedBox(height: 16),
+                      Card(
+                        color: scheme.errorContainer,
+                        child: ListTile(
+                          leading: Icon(
+                            Icons.link_off,
+                            color: scheme.onErrorContainer,
+                          ),
+                          title: Text(
+                            'Arquivo não encontrado',
+                            style: TextStyle(color: scheme.onErrorContainer),
+                          ),
+                          subtitle: Text(
+                            'O progresso e as informações foram preservados. '
+                            'Localize o arquivo para voltar a ler.',
+                            style: TextStyle(color: scheme.onErrorContainer),
+                          ),
+                          trailing: TextButton(
+                            onPressed: () => showRelinkSheet(context, comic),
+                            child: const Text('Localizar'),
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    // Três ações lado a lado, com o mesmo peso.
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _ActionToggle(
+                            icon: comic.isFavorite
+                                ? Icons.favorite
+                                : Icons.favorite_border,
+                            label: 'Favorito',
+                            selected: comic.isFavorite,
+                            onTap: () =>
+                                repo.setFavorite(comic.id, !comic.isFavorite),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _ActionToggle(
+                            icon: comic.isReadLater
+                                ? Icons.watch_later
+                                : Icons.watch_later_outlined,
+                            label: 'Ler depois',
+                            selected: comic.isReadLater,
+                            onTap: () =>
+                                repo.setReadLater(comic.id, !comic.isReadLater),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _ActionToggle(
+                            icon: comic.isCompleted
+                                ? Icons.task_alt
+                                : Icons.radio_button_unchecked,
+                            label: 'Concluída',
+                            selected: comic.isCompleted,
+                            onTap: () =>
+                                repo.setCompleted(comic.id, !comic.isCompleted),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (comic.description != null) ...[
+                      const SizedBox(height: 16),
+                      Text(comic.description!, style: text.bodyMedium),
+                    ],
+                    const SizedBox(height: 16),
+                    _SectionCard(
+                      child: ExpansionTile(
+                        tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+                        shape: const Border(),
+                        collapsedShape: const Border(),
+                        leading: const Icon(Icons.info_outline),
+                        title: const Text('Informações'),
+                        childrenPadding: const EdgeInsets.fromLTRB(
+                          16,
+                          0,
+                          16,
+                          12,
+                        ),
+                        expandedAlignment: Alignment.centerLeft,
+                        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _FileSize(comic: comic),
+                          _Info('Formato', formatLabel(comic.sourceType)),
+                          _Info(
+                            'Adicionada em',
+                            MaterialLocalizations.of(context)
+                                .formatMediumDate(comic.createdAt),
+                          ),
+                          _Info('Autor', comic.author),
+                          _Info('Artista', comic.artist),
+                          _Info('Editora', comic.publisher),
+                          _Info('Gênero', comic.genre),
+                          _Info(
+                            'Volume / número',
+                            comic.seriesNumber?.toString().replaceAll(
+                              RegExp(r'\.0$'),
+                              '',
+                            ),
+                          ),
+                          _Info('Local', comic.sourcePath, selectable: true),
                         ],
-                        const SizedBox(height: 8),
-                        Text(
-                          [
-                            formatLabel(comic.sourceType),
-                            '${comic.pageCount} páginas',
-                            if (progress != null)
-                              '${progress.progressPercent.round()}% lido',
-                          ].join(' · '),
-                          style: text.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _SectionCard(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: _SeriesAndCollections(comic: comic),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _SectionCard(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(Icons.bookmark_border, size: 20),
+                                const SizedBox(width: 8),
+                                Text('Marcadores', style: text.titleMedium),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            BookmarkList(
+                              comicId: comic.id,
+                              shrinkWrap: true,
+                              onOpen: (page) => comic.isAvailable
+                                  ? context.push(
+                                      Routes.reader(comic.id, page: page),
+                                    )
+                                  : null,
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 16),
-                        FilledButton.icon(
-                          onPressed: comic.isAvailable
-                              ? () => context.push(Routes.reader(comic.id))
-                              : null,
-                          icon: const Icon(Icons.chrome_reader_mode_outlined),
-                          label: Text(progress == null ? 'Ler' : 'Continuar'),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              if (!comic.isAvailable) ...[
-                const SizedBox(height: 16),
-                Card(
-                  color: scheme.errorContainer,
-                  child: ListTile(
-                    leading: Icon(
-                      Icons.link_off,
-                      color: scheme.onErrorContainer,
-                    ),
-                    title: Text(
-                      'Arquivo não encontrado',
-                      style: TextStyle(color: scheme.onErrorContainer),
-                    ),
-                    subtitle: Text(
-                      'O progresso e as informações foram preservados. '
-                      'Localize o arquivo para voltar a ler.',
-                      style: TextStyle(color: scheme.onErrorContainer),
-                    ),
-                    trailing: TextButton(
-                      onPressed: () => showRelinkSheet(context, comic),
-                      child: const Text('Localizar'),
-                    ),
-                  ),
+                    _CropsSection(comicId: comic.id),
+                  ],
                 ),
-              ],
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  FilterChip(
-                    avatar: Icon(
-                      comic.isFavorite ? Icons.favorite : Icons.favorite_border,
-                      size: 18,
-                    ),
-                    label: const Text('Favorito'),
-                    selected: comic.isFavorite,
-                    showCheckmark: false,
-                    onSelected: (v) => repo.setFavorite(comic.id, v),
-                  ),
-                  FilterChip(
-                    avatar: Icon(
-                      comic.isReadLater
-                          ? Icons.watch_later
-                          : Icons.watch_later_outlined,
-                      size: 18,
-                    ),
-                    label: const Text('Ler depois'),
-                    selected: comic.isReadLater,
-                    showCheckmark: false,
-                    onSelected: (v) => repo.setReadLater(comic.id, v),
-                  ),
-                  FilterChip(
-                    avatar: Icon(
-                      comic.isCompleted
-                          ? Icons.task_alt
-                          : Icons.radio_button_unchecked,
-                      size: 18,
-                    ),
-                    label: const Text('Concluída'),
-                    selected: comic.isCompleted,
-                    showCheckmark: false,
-                    onSelected: (v) => repo.setCompleted(comic.id, v),
-                  ),
-                ],
               ),
-              if (comic.description != null) ...[
-                const SizedBox(height: 16),
-                Text(comic.description!, style: text.bodyMedium),
-              ],
-              const SizedBox(height: 16),
-              ExpansionTile(
-                tilePadding: EdgeInsets.zero,
-                title: const Text('Informações'),
-                children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _Info('Autor', comic.author),
-                        _Info('Artista', comic.artist),
-                        _Info('Editora', comic.publisher),
-                        _Info('Gênero', comic.genre),
-                        _Info(
-                          'Volume / número',
-                          comic.seriesNumber?.toString().replaceAll(
-                            RegExp(r'\.0$'),
-                            '',
-                          ),
-                        ),
-                        _Info(
-                          'Adicionada em',
-                          MaterialLocalizations.of(context)
-                              .formatMediumDate(comic.createdAt),
-                        ),
-                        _Info('Local', comic.sourcePath, selectable: true),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              _SeriesAndCollections(comic: comic),
-              const SizedBox(height: 8),
-              _SectionTitle('Marcadores'),
-              BookmarkList(
-                comicId: comic.id,
-                shrinkWrap: true,
-                onOpen: (page) => comic.isAvailable
-                    ? context.push(Routes.reader(comic.id, page: page))
-                    : null,
-              ),
-              _CropsSection(comicId: comic.id),
             ],
           ),
         );
       },
     );
   }
+}
+
+/// Botão compacto de alternância: ícone em cima e rótulo curto embaixo.
+class _ActionToggle extends StatelessWidget {
+  const _ActionToggle({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Material(
+        color: selected ? scheme.primaryContainer : scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 64),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  color: selected
+                      ? scheme.onPrimaryContainer
+                      : scheme.onSurface,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bloco com fundo levemente mais claro que a tela e cantos arredondados.
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Theme.of(context).colorScheme.surfaceContainerLow,
+    borderRadius: BorderRadius.circular(16),
+    clipBehavior: Clip.antiAlias,
+    child: child,
+  );
+}
+
+/// Tamanho do arquivo (obras locais).
+class _FileSize extends StatelessWidget {
+  const _FileSize({required this.comic});
+  final Comic comic;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<int?>(
+    future: () async {
+      try {
+        final f = File(comic.sourcePath);
+        return await f.exists() ? await f.length() : null;
+      } catch (_) {
+        return null;
+      }
+    }(),
+    builder: (context, snap) {
+      final b = snap.data;
+      if (b == null) return const SizedBox.shrink();
+      final mb = b / 1024 / 1024;
+      return _Info(
+        'Tamanho',
+        mb >= 1 ? '${mb.toStringAsFixed(1)} MB' : '${(b / 1024).round()} KB',
+      );
+    },
+  );
 }
 
 class _Info extends StatelessWidget {

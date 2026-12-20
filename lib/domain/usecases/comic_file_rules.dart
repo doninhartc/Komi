@@ -95,3 +95,10 @@ String resolveTitle(
 /// Identificador estável de uma obra local (controle de duplicidade).
 String localSourceIdentifier(String absolutePath) =>
     'local:${p.normalize(absolutePath)}';
+
+/// Título para exibir: tira sufixos de arquivo repetido como "(1)" ou "(2)".
+/// O nome real continua o mesmo no armazenamento e na edição.
+String cleanTitle(String title) {
+  final s = title.replaceFirst(RegExp(r'\s*\(\d{1,2}\)\s*$'), '').trim();
+  return s.isEmpty ? title : s;
+}

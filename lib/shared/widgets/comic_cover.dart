@@ -15,6 +15,7 @@ class ComicCover extends StatelessWidget {
     this.showBadges = true,
     this.borderRadius = 8,
     this.badge,
+    this.showNewLabel = true,
   });
 
   final Comic comic;
@@ -26,6 +27,9 @@ class ComicCover extends StatelessWidget {
 
   /// Selo de destaque (ex.: "Novo volume"); sem ele vale o "Novidade" automático.
   final String? badge;
+
+  /// Falso quando a tela mostra o "Novidade" por conta própria (detalhes).
+  final bool showNewLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -110,18 +114,18 @@ class _NewLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Align(
-    alignment: Alignment.bottomLeft,
+    alignment: Alignment.topLeft,
     child: Container(
       margin: const EdgeInsets.all(6),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.tertiary,
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
-        text,
+        text == 'Novidade' ? 'NOVO' : text,
         style: TextStyle(
-          fontSize: 10,
+          fontSize: 9,
           fontWeight: FontWeight.w700,
           color: Theme.of(context).colorScheme.onTertiary,
         ),
