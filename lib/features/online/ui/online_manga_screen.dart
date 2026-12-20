@@ -1,9 +1,18 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import '../../../app/router.dart';
+import '../../../core/errors/user_message.dart';
+import '../../../data/online/chapter_download.dart';
 import '../../../data/online/mangadex_client.dart';
+import '../../../domain/usecases/comic_file_rules.dart';
+import '../../../domain/usecases/comic_importer.dart';
+import '../../../domain/usecases/scan_planner.dart';
 import '../../../data/providers.dart';
 import '../../../shared/widgets/error_view.dart';
 import 'online_widgets.dart';
@@ -51,6 +60,45 @@ class _OnlineMangaScreenState extends ConsumerState<OnlineMangaScreen> {
       _error = e;
     }
     if (mounted) setState(() => _loading = false);
+  }
+
+  final _baixando = <String>{};
+
+  /// Baixa o capítulo pela API oficial, monta o CBZ e cadastra na biblioteca.
+  Future<void> _download(OnlineChapter c) async {
+    if (!_baixando.add(c.id)) return;
+    setState(() {});
+    final messenger = ScaffoldMessenger.of(context);
+    final cliente = ref.read(mangaDexClientProvider);
+    final importer = ref.read(comicImporterProvider);
+    try {
+      final dir = Directory(
+        p.join((await getApplicationSupportDirectory()).path, 'imported'),
+      );
+      final path = await downloadChapterAsCbz(
+        cliente,
+        manga: widget.manga,
+        chapter: c,
+        destDir: dir,
+      );
+      final r = await importer.import(
+        ScanCandidate(type: archiveTypeOf(path)!, path: path),
+      );
+      if (r.outcome == ImportOutcome.existing) File(path).deleteSync();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            r.outcome == ImportOutcome.existing
+                ? 'Esse capítulo já está na biblioteca.'
+                : '${c.label} baixado. Está na sua biblioteca.',
+          ),
+        ),
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(userMessage(e))));
+    }
+    _baixando.remove(c.id);
+    if (mounted) setState(() {});
   }
 
   void _read(int i) => context.push(
@@ -154,7 +202,17 @@ class _OnlineMangaScreenState extends ConsumerState<OnlineMangaScreen> {
                 subtitle: Text(
                   '${c.pages} páginas${c.volume == null ? '' : ' · Vol. ${c.volume}'}',
                 ),
-                trailing: const KomiIcon(Icons.chevron_right),
+                trailing: _baixando.contains(c.id)
+                    ? const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : IconButton(
+                        tooltip: 'Baixar para a biblioteca',
+                        icon: const KomiIcon(Icons.download),
+                        onPressed: () => _download(c),
+                      ),
                 onTap: () => _read(i),
               ),
             if (_loading)

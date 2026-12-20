@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
+import '../../../data/online/mangadex_client.dart';
 import '../../../data/online/showcase.dart';
+import '../../../data/providers.dart';
 import '../../../domain/web/web_models.dart';
 import 'web_browser_screen.dart';
 import 'web_providers.dart';
@@ -104,11 +106,30 @@ class _Detail extends ConsumerWidget {
               leading: KomiIcon(s.favorite ? Icons.star : Icons.public),
               title: Text(s.name),
               subtitle: Text(
-                '${s.language.label} · ${Uri.tryParse(s.baseUrl)?.host ?? ''}',
+                '${s.language.label} · ${Uri.tryParse(s.baseUrl)?.host ?? ''}'
+                '${siteOf(Uri.tryParse(s.baseUrl)?.host ?? '') == 'mangadex.org' ? ' · leitura e download no app' : ' · sem download nesta fonte'}',
               ),
               trailing: const KomiIcon(Icons.open_in_new),
-              onTap: () {
+              onTap: () async {
                 final messenger = ScaffoldMessenger.of(context);
+                final nav = GoRouter.of(context);
+                if (siteOf(Uri.tryParse(s.baseUrl)?.host ?? '') ==
+                    'mangadex.org') {
+                  // MangaDex: abre a obra direto, pela API oficial.
+                  final achou = await _abrirNoMangaDex(ref, item.title);
+                  if (achou != null) {
+                    if (context.mounted) Navigator.pop(context);
+                    nav.push(Routes.onlineManga, extra: achou);
+                    return;
+                  }
+                  messenger.showSnackBar(
+                    const SnackBar(
+                      content: Text('Não achei essa obra no MangaDex.'),
+                    ),
+                  );
+                  return;
+                }
+                if (!context.mounted) return;
                 Navigator.pop(context);
                 context.push(
                   Routes.web,
@@ -157,5 +178,17 @@ class _Detail extends ConsumerWidget {
         ],
       ],
     );
+  }
+}
+
+/// Procura a obra no MangaDex pelo título e devolve a melhor correspondência.
+Future<OnlineManga?> _abrirNoMangaDex(WidgetRef ref, String title) async {
+  try {
+    final r = await ref.read(mangaDexClientProvider).search(title, limit: 5);
+    if (r.isEmpty) return null;
+    String n(String s) => s.toLowerCase().replaceAll(RegExp(r'\W+'), '');
+    return r.firstWhere((m) => n(m.title) == n(title), orElse: () => r.first);
+  } catch (_) {
+    return null;
   }
 }
