@@ -15,16 +15,16 @@ class SettingsScreen extends StatelessWidget {
       body: ListView(
         children: [
           ListTile(
-            leading: const Icon(Icons.chrome_reader_mode_outlined),
-            title: const Text('Leitura'),
-            subtitle: const Text('Bubble Zoom, direção, páginas'),
-            onTap: () => context.push(Routes.readingSettings),
-          ),
-          ListTile(
             leading: const Icon(Icons.account_circle_outlined),
             title: const Text('Conta Google'),
             subtitle: const Text('Opcional: guarda seu progresso no Drive'),
             onTap: () => context.push(Routes.account),
+          ),
+          ListTile(
+            leading: const Icon(Icons.chrome_reader_mode_outlined),
+            title: const Text('Leitura'),
+            subtitle: const Text('Bubble Zoom, direção, páginas'),
+            onTap: () => context.push(Routes.readingSettings),
           ),
           ListTile(
             leading: const Icon(Icons.folder_outlined),

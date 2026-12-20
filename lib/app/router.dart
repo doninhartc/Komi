@@ -12,6 +12,7 @@ import '../features/library/ui/library_screen.dart';
 import '../features/library/ui/read_later_tab.dart';
 import '../features/reader/ui/reader_screen.dart';
 import '../features/account/ui/account_screen.dart';
+import '../features/onboarding/ui/welcome_screen.dart';
 import '../features/scanner/ui/folders_screen.dart';
 import '../features/series/ui/series_screen.dart';
 import '../features/settings/ui/reading_settings_screen.dart';
@@ -36,6 +37,7 @@ abstract final class Routes {
   static const account = '/settings/account';
   // Telas em tela cheia (fora das áreas)
   static const folders = '/folders';
+  static const welcome = '/welcome';
   static String comic(int id) => '/comic/$id';
   static String reader(int id, {int? page}) =>
       page == null ? '/reader/$id' : '/reader/$id?page=$page';
@@ -57,6 +59,7 @@ StatefulShellBranch _tab(String path, Widget child) => StatefulShellBranch(
 GoRouter buildRouter() => GoRouter(
   initialLocation: Routes.home,
   routes: [
+    GoRoute(path: Routes.welcome, builder: (_, _) => const WelcomeScreen()),
     GoRoute(path: Routes.folders, builder: (_, _) => const FoldersScreen()),
     GoRoute(path: Routes.account, builder: (_, _) => const AccountScreen()),
     GoRoute(

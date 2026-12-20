@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/constants/app_constants.dart';
 import '../data/providers.dart';
+import '../features/onboarding/ui/welcome_screen.dart';
 import '../features/reader/application/reader_providers.dart';
 import '../features/scanner/application/scan_controller.dart';
 import 'router.dart';
@@ -25,7 +26,7 @@ class _KomiAppState extends ConsumerState<KomiApp> {
   @override
   void initState() {
     super.initState();
-    _reopenReader();
+    _start();
     unawaited(_autoScan());
     unawaited(_autoSync());
   }
@@ -37,6 +38,19 @@ class _KomiAppState extends ConsumerState<KomiApp> {
       final acc = await ref.read(accountRepositoryProvider).watch().first;
       if (acc?.syncEnabled == true) await ref.read(syncServiceProvider).run();
     } catch (_) {}
+  }
+
+  /// Primeiro uso: boas-vindas. Depois disso, retoma o leitor se o Android
+  /// encerrou o app com ele aberto.
+  Future<void> _start() async {
+    final prefs = ref.read(preferencesRepositoryProvider);
+    final done = await prefs.get(onboardingDonePrefKey);
+    if (!mounted) return;
+    if (done == null) {
+      _router.go(Routes.welcome);
+      return;
+    }
+    await _reopenReader();
   }
 
   /// Se o Android encerrou o app com o leitor aberto, volta direto para a

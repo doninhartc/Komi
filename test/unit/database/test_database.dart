@@ -17,3 +17,8 @@ ComicDraft sampleDraft(String name, {String? fingerprint}) => ComicDraft(
   fingerprint: fingerprint,
   pageCount: 10,
 );
+
+/// Marca a boas-vindas como concluída, para testes que começam na tela inicial.
+Future<void> markOnboardingDone(AppDatabase db) => db
+    .into(db.appPreferences)
+    .insert(AppPreferencesCompanion.insert(key: 'onboarding.done', value: '1'));

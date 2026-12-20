@@ -11,10 +11,46 @@ import '../unit/database/test_database.dart';
 
 void main() {
   autoScanTests();
+  testWidgets(
+    'primeiro uso: boas-vindas, login opcional e continuar sem conta',
+    (tester) async {
+      final db = createTestDatabase();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [appDatabaseProvider.overrideWithValue(db)],
+          child: const KomiApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Continuar com Google'), findsOneWidget);
+      expect(find.text('Continuar sem conta'), findsOneWidget);
+
+      await tester.tap(find.text('Continuar sem conta'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sua biblioteca está vazia'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
+
+      // Na próxima abertura, a boas-vindas não volta.
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [appDatabaseProvider.overrideWithValue(db)],
+          child: const KomiApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Continuar sem conta'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
+      await db.close();
+    },
+  );
+
   testWidgets('abre na tela inicial com orientação de biblioteca vazia', (
     tester,
   ) async {
     final db = createTestDatabase();
+    await markOnboardingDone(db);
 
     await tester.pumpWidget(
       ProviderScope(

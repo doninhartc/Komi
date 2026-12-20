@@ -17,6 +17,7 @@ void main() {
 
   Future<void> boot(WidgetTester t) async {
     db = createTestDatabase();
+    await markOnboardingDone(db);
     final comics = DriftComicRepository(db);
     final a = await comics.insert(sampleDraft('Akira'));
     await comics.insert(sampleDraft('Berserk'));
@@ -120,6 +121,19 @@ void main() {
     await t.pumpAndSettle();
     await check(t, 'Ajustes > Leitura');
 
+    await teardown(t);
+  });
+
+  testWidgets('boas-vindas: botões com área de toque ≥ 48 dp', (t) async {
+    db = createTestDatabase();
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        child: const KomiApp(),
+      ),
+    );
+    await t.pumpAndSettle();
+    await check(t, 'Boas-vindas');
     await teardown(t);
   });
 }
