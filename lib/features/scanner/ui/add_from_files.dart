@@ -24,11 +24,67 @@ Future<void> addComicFromFiles(BuildContext context, WidgetRef ref) async {
   final router = GoRouter.of(context);
   // O seletor do Android deixa marcar vários arquivos: no Drive, abra a pasta
   // e marque todos os CBZ/CBR de uma vez.
+  // Janela de progresso: o Drive demora para entregar os arquivos escolhidos.
+  final nav = Navigator.of(context, rootNavigator: true);
+  final progresso = ValueNotifier<(int, int, String)?>(null);
+  var aberta = false;
+  var cancelar = false;
+  void abrir() {
+    if (aberta || !context.mounted) return;
+    aberta = true;
+    // ignore: unawaited_futures
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => ValueListenableBuilder(
+        valueListenable: progresso,
+        builder: (context, v, _) => AlertDialog(
+          title: const Text('Escaneando os selecionados'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              LinearProgressIndicator(
+                value: v == null || v.$2 == 0 ? null : v.$1 / v.$2,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                v == null
+                    ? 'Preparando os arquivos escolhidos…'
+                    : v.$1 >= v.$2
+                    ? 'Organizando por série…'
+                    : 'Arquivo ${v.$1 + 1} de ${v.$2}\n${v.$3}',
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => cancelar = true,
+              child: const Text('Cancelar'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void fechar() {
+    if (aberta) nav.pop();
+    aberta = false;
+  }
+
   final picked = await FilePicker.pickFiles(
     type: FileType.custom,
     allowedExtensions: const ['cbz', 'cbr', 'zip', 'rar'],
+    onFileLoading: (s) {
+      if (s == FilePickerStatus.picking) abrir();
+    },
   );
-  if (picked.isEmpty) return;
+  if (picked.isEmpty) {
+    fechar();
+    return;
+  }
+  abrir();
 
   final dir = Directory(
     p.join((await getApplicationSupportDirectory()).path, 'imported'),
@@ -44,14 +100,8 @@ Future<void> addComicFromFiles(BuildContext context, WidgetRef ref) async {
       problems.add('${f.name}: não é CBZ nem CBR');
       continue;
     }
-    messenger
-      ..clearSnackBars()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('Adicionando ${i + 1} de ${picked.length}: ${f.name}'),
-          duration: const Duration(seconds: 30),
-        ),
-      );
+    if (cancelar) break;
+    progresso.value = (i, picked.length, f.name);
     try {
       final dest = File(p.join(dir.path, p.basename(src)));
       await File(src).copy(dest.path);
@@ -71,7 +121,9 @@ Future<void> addComicFromFiles(BuildContext context, WidgetRef ref) async {
       problems.add('${f.name}: não foi possível copiar');
     }
   }
+  progresso.value = (picked.length, picked.length, '');
   await autoOrganizeImported(ref);
+  fechar();
   messenger
     ..clearSnackBars()
     ..showSnackBar(
