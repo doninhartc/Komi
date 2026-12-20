@@ -4,13 +4,14 @@ import '../../domain/enums/enums.dart';
 
 import '../../domain/sync/sync_merge.dart';
 import '../database/app_database.dart';
+import '../database/sync_triggers.dart';
 
 /// Liga o banco ao arquivo de sincronização: [build] lê o banco local e
 /// [apply] grava o que veio de outros aparelhos.
 ///
-/// shortcut: exclusões não sincronizam (apagar marcador/obra num aparelho não
-/// apaga no outro) e coleções ainda não entram; tombstones vêm numa próxima
-/// etapa, quando os repositórios passarem a marcar exclusões.
+/// shortcut: exclusão de **obra** não sincroniza (apagar a obra por engano num
+/// aparelho não pode apagar nos outros); marcadores e coleções sincronizam
+/// exclusões por tombstones (gatilhos do banco, guardados por 90 dias).
 class SyncStore {
   SyncStore(this._db);
   final AppDatabase _db;
@@ -20,6 +21,16 @@ class SyncStore {
     final idToSync = {for (final c in comics) c.id: c.syncId!};
     final progress = await _db.select(_db.readingProgressTable).get();
     final marks = await _db.select(_db.bookmarks).get();
+    final cols = await _db.select(_db.collections).get();
+    final members = await _db.select(_db.collectionComics).get();
+    final cutoff = (now ?? DateTime.now()).subtract(const Duration(days: 90));
+    final tombs = await (_db.select(
+      _db.syncTombstones,
+    )..where((t) => t.deletedAt.isBiggerThanValue(cutoff))).get();
+    final liveAt = {
+      for (final c in cols) c.syncId!: c.updatedAt ?? c.createdAt,
+      for (final b in marks) b.syncId!: b.updatedAt,
+    };
     final s = await (_db.select(
       _db.readerSettingsTable,
     )..where((t) => t.id.equals(1))).getSingleOrNull();
@@ -61,6 +72,26 @@ class SyncStore {
               'note': b.note,
             }),
       ],
+      'collections': [
+        for (final c in cols)
+          SyncRecord(c.syncId!, c.updatedAt ?? c.createdAt, {
+            'name': c.name,
+            'description': c.description,
+            'comics': [
+              for (final m
+                  in (members.where((m) => m.collectionId == c.id).toList()
+                    ..sort((a, b) => a.position.compareTo(b.position))))
+                if (idToSync[m.comicId] != null) idToSync[m.comicId],
+            ],
+          }),
+      ],
+      'tombstones': [
+        for (final t in tombs)
+          // Se o item foi recriado depois da exclusão, a exclusão não vale.
+          if (liveAt[t.syncId] == null ||
+              !liveAt[t.syncId]!.isAfter(t.deletedAt))
+            SyncRecord(t.syncId, t.deletedAt, {'kind': t.kind}, deleted: true),
+      ],
       if (s != null)
         'settings': [
           SyncRecord('reader', s.updatedAt, {
@@ -76,6 +107,11 @@ class SyncStore {
 
   /// Aplica os arquivos de outros aparelhos. Só grava o que for mais novo.
   Future<void> apply(List<SyncSnapshot> remotes) => _db.transaction(() async {
+    await _db
+        .into(_db.appPreferences)
+        .insertOnConflictUpdate(
+          AppPreferencesCompanion.insert(key: syncApplyingKey, value: '1'),
+        );
     // id do outro aparelho → id local, quando a mesma obra tem ids diferentes.
     final alias = <String, String>{};
     for (final snap in remotes) {
@@ -89,9 +125,14 @@ class SyncStore {
     }
     for (final snap in remotes) {
       await _applyProgress(snap.tables['progress'] ?? const [], bySync);
+      await _applyTombstones(snap.tables['tombstones'] ?? const []);
       await _applyBookmarks(snap.tables['bookmarks'] ?? const [], bySync);
+      await _applyCollections(snap.tables['collections'] ?? const [], bySync);
       await _applySettings(snap.tables['settings'] ?? const []);
     }
+    await (_db.delete(
+      _db.appPreferences,
+    )..where((p) => p.key.equals(syncApplyingKey))).go();
   });
 
   Future<void> _applyComics(
@@ -210,6 +251,8 @@ class SyncStore {
     for (final r in remote) {
       final comic = bySync[r.data['comic']];
       if (comic == null) continue;
+      final dead = await _tombAt(r.syncId);
+      if (dead != null && !r.updatedAt.isAfter(dead)) continue;
       final cur = await (_db.select(
         _db.bookmarks,
       )..where((b) => b.syncId.equals(r.syncId))).getSingleOrNull();
@@ -229,6 +272,97 @@ class SyncStore {
         await (_db.update(
           _db.bookmarks,
         )..where((b) => b.id.equals(cur.id))).write(c);
+      }
+    }
+  }
+
+  Future<DateTime?> _tombAt(String syncId) async => (await (_db.select(
+    _db.syncTombstones,
+  )..where((t) => t.syncId.equals(syncId))).getSingleOrNull())?.deletedAt;
+
+  Future<void> _applyTombstones(List<SyncRecord> remote) async {
+    for (final r in remote) {
+      final kind = r.data['kind'] as String;
+      if (kind == 'bookmarks') {
+        await (_db.delete(_db.bookmarks)..where(
+              (b) =>
+                  b.syncId.equals(r.syncId) &
+                  b.updatedAt.isSmallerOrEqualValue(r.updatedAt),
+            ))
+            .go();
+      } else if (kind == 'collections') {
+        await (_db.delete(_db.collections)..where(
+              (c) =>
+                  c.syncId.equals(r.syncId) &
+                  (c.updatedAt.isSmallerOrEqualValue(r.updatedAt) |
+                      (c.updatedAt.isNull() &
+                          c.createdAt.isSmallerOrEqualValue(r.updatedAt))),
+            ))
+            .go();
+      } else {
+        continue;
+      }
+      final mine = await _tombAt(r.syncId);
+      if (mine == null || r.updatedAt.isAfter(mine)) {
+        await _db
+            .into(_db.syncTombstones)
+            .insertOnConflictUpdate(
+              SyncTombstonesCompanion.insert(
+                syncId: r.syncId,
+                kind: kind,
+                deletedAt: r.updatedAt,
+              ),
+            );
+      }
+    }
+  }
+
+  Future<void> _applyCollections(
+    List<SyncRecord> remote,
+    Map<String, ComicRow> bySync,
+  ) async {
+    for (final r in remote) {
+      final dead = await _tombAt(r.syncId);
+      if (dead != null && !r.updatedAt.isAfter(dead)) continue;
+      final cur = await (_db.select(
+        _db.collections,
+      )..where((c) => c.syncId.equals(r.syncId))).getSingleOrNull();
+      if (cur != null && !r.updatedAt.isAfter(cur.updatedAt ?? cur.createdAt)) {
+        continue;
+      }
+      final fields = CollectionsCompanion(
+        name: Value(r.data['name'] as String),
+        description: Value(r.data['description'] as String?),
+        updatedAt: Value(r.updatedAt),
+      );
+      final int id;
+      if (cur == null) {
+        id = await _db
+            .into(_db.collections)
+            .insert(fields.copyWith(syncId: Value(r.syncId)));
+      } else {
+        id = cur.id;
+        await (_db.update(
+          _db.collections,
+        )..where((c) => c.id.equals(id))).write(fields);
+        await (_db.delete(
+          _db.collectionComics,
+        )..where((m) => m.collectionId.equals(id))).go();
+      }
+      var pos = 0;
+      for (final cs in (r.data['comics'] as List).cast<String>()) {
+        final comic = bySync[cs];
+        if (comic == null) continue;
+        await _db
+            .into(_db.collectionComics)
+            .insert(
+              CollectionComicsCompanion.insert(
+                collectionId: id,
+                comicId: comic.id,
+                position: Value(pos++),
+              ),
+              mode: InsertMode.insertOrIgnore,
+            );
       }
     }
   }

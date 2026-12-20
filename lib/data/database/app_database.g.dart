@@ -2045,6 +2045,17 @@ class $CollectionsTable extends Collections
     requiredDuringInsert: false,
     clientDefault: newSyncId,
   );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
@@ -2081,6 +2092,7 @@ class $CollectionsTable extends Collections
   List<GeneratedColumn> get $columns => [
     id,
     syncId,
+    updatedAt,
     name,
     description,
     createdAt,
@@ -2104,6 +2116,12 @@ class $CollectionsTable extends Collections
       context.handle(
         _syncIdMeta,
         syncId.isAcceptableOrUnknown(data['sync_id']!, _syncIdMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
       );
     }
     if (data.containsKey('name')) {
@@ -2146,6 +2164,10 @@ class $CollectionsTable extends Collections
         DriftSqlType.string,
         data['${effectivePrefix}sync_id'],
       ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      ),
       name: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}name'],
@@ -2170,12 +2192,17 @@ class $CollectionsTable extends Collections
 class CollectionRow extends DataClass implements Insertable<CollectionRow> {
   final int id;
   final String? syncId;
+
+  /// Atualizada por gatilhos do banco (nome, descrição e obras da coleção).
+  /// Nula = vale a data de criação.
+  final DateTime? updatedAt;
   final String name;
   final String? description;
   final DateTime createdAt;
   const CollectionRow({
     required this.id,
     this.syncId,
+    this.updatedAt,
     required this.name,
     this.description,
     required this.createdAt,
@@ -2186,6 +2213,9 @@ class CollectionRow extends DataClass implements Insertable<CollectionRow> {
     map['id'] = Variable<int>(id);
     if (!nullToAbsent || syncId != null) {
       map['sync_id'] = Variable<String>(syncId);
+    }
+    if (!nullToAbsent || updatedAt != null) {
+      map['updated_at'] = Variable<DateTime>(updatedAt);
     }
     map['name'] = Variable<String>(name);
     if (!nullToAbsent || description != null) {
@@ -2201,6 +2231,9 @@ class CollectionRow extends DataClass implements Insertable<CollectionRow> {
       syncId: syncId == null && nullToAbsent
           ? const Value.absent()
           : Value(syncId),
+      updatedAt: updatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAt),
       name: Value(name),
       description: description == null && nullToAbsent
           ? const Value.absent()
@@ -2217,6 +2250,7 @@ class CollectionRow extends DataClass implements Insertable<CollectionRow> {
     return CollectionRow(
       id: serializer.fromJson<int>(json['id']),
       syncId: serializer.fromJson<String?>(json['syncId']),
+      updatedAt: serializer.fromJson<DateTime?>(json['updatedAt']),
       name: serializer.fromJson<String>(json['name']),
       description: serializer.fromJson<String?>(json['description']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -2228,6 +2262,7 @@ class CollectionRow extends DataClass implements Insertable<CollectionRow> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'syncId': serializer.toJson<String?>(syncId),
+      'updatedAt': serializer.toJson<DateTime?>(updatedAt),
       'name': serializer.toJson<String>(name),
       'description': serializer.toJson<String?>(description),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -2237,12 +2272,14 @@ class CollectionRow extends DataClass implements Insertable<CollectionRow> {
   CollectionRow copyWith({
     int? id,
     Value<String?> syncId = const Value.absent(),
+    Value<DateTime?> updatedAt = const Value.absent(),
     String? name,
     Value<String?> description = const Value.absent(),
     DateTime? createdAt,
   }) => CollectionRow(
     id: id ?? this.id,
     syncId: syncId.present ? syncId.value : this.syncId,
+    updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
     name: name ?? this.name,
     description: description.present ? description.value : this.description,
     createdAt: createdAt ?? this.createdAt,
@@ -2251,6 +2288,7 @@ class CollectionRow extends DataClass implements Insertable<CollectionRow> {
     return CollectionRow(
       id: data.id.present ? data.id.value : this.id,
       syncId: data.syncId.present ? data.syncId.value : this.syncId,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       name: data.name.present ? data.name.value : this.name,
       description: data.description.present
           ? data.description.value
@@ -2264,6 +2302,7 @@ class CollectionRow extends DataClass implements Insertable<CollectionRow> {
     return (StringBuffer('CollectionRow(')
           ..write('id: $id, ')
           ..write('syncId: $syncId, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('name: $name, ')
           ..write('description: $description, ')
           ..write('createdAt: $createdAt')
@@ -2272,13 +2311,15 @@ class CollectionRow extends DataClass implements Insertable<CollectionRow> {
   }
 
   @override
-  int get hashCode => Object.hash(id, syncId, name, description, createdAt);
+  int get hashCode =>
+      Object.hash(id, syncId, updatedAt, name, description, createdAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is CollectionRow &&
           other.id == this.id &&
           other.syncId == this.syncId &&
+          other.updatedAt == this.updatedAt &&
           other.name == this.name &&
           other.description == this.description &&
           other.createdAt == this.createdAt);
@@ -2287,12 +2328,14 @@ class CollectionRow extends DataClass implements Insertable<CollectionRow> {
 class CollectionsCompanion extends UpdateCompanion<CollectionRow> {
   final Value<int> id;
   final Value<String?> syncId;
+  final Value<DateTime?> updatedAt;
   final Value<String> name;
   final Value<String?> description;
   final Value<DateTime> createdAt;
   const CollectionsCompanion({
     this.id = const Value.absent(),
     this.syncId = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.name = const Value.absent(),
     this.description = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -2300,6 +2343,7 @@ class CollectionsCompanion extends UpdateCompanion<CollectionRow> {
   CollectionsCompanion.insert({
     this.id = const Value.absent(),
     this.syncId = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     required String name,
     this.description = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -2307,6 +2351,7 @@ class CollectionsCompanion extends UpdateCompanion<CollectionRow> {
   static Insertable<CollectionRow> custom({
     Expression<int>? id,
     Expression<String>? syncId,
+    Expression<DateTime>? updatedAt,
     Expression<String>? name,
     Expression<String>? description,
     Expression<DateTime>? createdAt,
@@ -2314,6 +2359,7 @@ class CollectionsCompanion extends UpdateCompanion<CollectionRow> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (syncId != null) 'sync_id': syncId,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (name != null) 'name': name,
       if (description != null) 'description': description,
       if (createdAt != null) 'created_at': createdAt,
@@ -2323,6 +2369,7 @@ class CollectionsCompanion extends UpdateCompanion<CollectionRow> {
   CollectionsCompanion copyWith({
     Value<int>? id,
     Value<String?>? syncId,
+    Value<DateTime?>? updatedAt,
     Value<String>? name,
     Value<String?>? description,
     Value<DateTime>? createdAt,
@@ -2330,6 +2377,7 @@ class CollectionsCompanion extends UpdateCompanion<CollectionRow> {
     return CollectionsCompanion(
       id: id ?? this.id,
       syncId: syncId ?? this.syncId,
+      updatedAt: updatedAt ?? this.updatedAt,
       name: name ?? this.name,
       description: description ?? this.description,
       createdAt: createdAt ?? this.createdAt,
@@ -2344,6 +2392,9 @@ class CollectionsCompanion extends UpdateCompanion<CollectionRow> {
     }
     if (syncId.present) {
       map['sync_id'] = Variable<String>(syncId.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
@@ -2362,6 +2413,7 @@ class CollectionsCompanion extends UpdateCompanion<CollectionRow> {
     return (StringBuffer('CollectionsCompanion(')
           ..write('id: $id, ')
           ..write('syncId: $syncId, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('name: $name, ')
           ..write('description: $description, ')
           ..write('createdAt: $createdAt')
@@ -8153,6 +8205,272 @@ class DriveLinksCompanion extends UpdateCompanion<DriveLinkRow> {
   }
 }
 
+class $SyncTombstonesTable extends SyncTombstones
+    with TableInfo<$SyncTombstonesTable, SyncTombstoneRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncTombstonesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _syncIdMeta = const VerificationMeta('syncId');
+  @override
+  late final GeneratedColumn<String> syncId = GeneratedColumn<String>(
+    'sync_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [syncId, kind, deletedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_tombstones';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncTombstoneRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('sync_id')) {
+      context.handle(
+        _syncIdMeta,
+        syncId.isAcceptableOrUnknown(data['sync_id']!, _syncIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_syncIdMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_deletedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {syncId};
+  @override
+  SyncTombstoneRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncTombstoneRow(
+      syncId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncTombstonesTable createAlias(String alias) {
+    return $SyncTombstonesTable(attachedDatabase, alias);
+  }
+}
+
+class SyncTombstoneRow extends DataClass
+    implements Insertable<SyncTombstoneRow> {
+  final String syncId;
+  final String kind;
+  final DateTime deletedAt;
+  const SyncTombstoneRow({
+    required this.syncId,
+    required this.kind,
+    required this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['sync_id'] = Variable<String>(syncId);
+    map['kind'] = Variable<String>(kind);
+    map['deleted_at'] = Variable<DateTime>(deletedAt);
+    return map;
+  }
+
+  SyncTombstonesCompanion toCompanion(bool nullToAbsent) {
+    return SyncTombstonesCompanion(
+      syncId: Value(syncId),
+      kind: Value(kind),
+      deletedAt: Value(deletedAt),
+    );
+  }
+
+  factory SyncTombstoneRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncTombstoneRow(
+      syncId: serializer.fromJson<String>(json['syncId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      deletedAt: serializer.fromJson<DateTime>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'syncId': serializer.toJson<String>(syncId),
+      'kind': serializer.toJson<String>(kind),
+      'deletedAt': serializer.toJson<DateTime>(deletedAt),
+    };
+  }
+
+  SyncTombstoneRow copyWith({
+    String? syncId,
+    String? kind,
+    DateTime? deletedAt,
+  }) => SyncTombstoneRow(
+    syncId: syncId ?? this.syncId,
+    kind: kind ?? this.kind,
+    deletedAt: deletedAt ?? this.deletedAt,
+  );
+  SyncTombstoneRow copyWithCompanion(SyncTombstonesCompanion data) {
+    return SyncTombstoneRow(
+      syncId: data.syncId.present ? data.syncId.value : this.syncId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncTombstoneRow(')
+          ..write('syncId: $syncId, ')
+          ..write('kind: $kind, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(syncId, kind, deletedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncTombstoneRow &&
+          other.syncId == this.syncId &&
+          other.kind == this.kind &&
+          other.deletedAt == this.deletedAt);
+}
+
+class SyncTombstonesCompanion extends UpdateCompanion<SyncTombstoneRow> {
+  final Value<String> syncId;
+  final Value<String> kind;
+  final Value<DateTime> deletedAt;
+  final Value<int> rowid;
+  const SyncTombstonesCompanion({
+    this.syncId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncTombstonesCompanion.insert({
+    required String syncId,
+    required String kind,
+    required DateTime deletedAt,
+    this.rowid = const Value.absent(),
+  }) : syncId = Value(syncId),
+       kind = Value(kind),
+       deletedAt = Value(deletedAt);
+  static Insertable<SyncTombstoneRow> custom({
+    Expression<String>? syncId,
+    Expression<String>? kind,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (syncId != null) 'sync_id': syncId,
+      if (kind != null) 'kind': kind,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncTombstonesCompanion copyWith({
+    Value<String>? syncId,
+    Value<String>? kind,
+    Value<DateTime>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return SyncTombstonesCompanion(
+      syncId: syncId ?? this.syncId,
+      kind: kind ?? this.kind,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (syncId.present) {
+      map['sync_id'] = Variable<String>(syncId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncTombstonesCompanion(')
+          ..write('syncId: $syncId, ')
+          ..write('kind: $kind, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -8180,6 +8498,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $AppPreferencesTable appPreferences = $AppPreferencesTable(this);
   late final $AccountTable account = $AccountTable(this);
   late final $DriveLinksTable driveLinks = $DriveLinksTable(this);
+  late final $SyncTombstonesTable syncTombstones = $SyncTombstonesTable(this);
   late final Index comicsTitleIdx = Index(
     'comics_title_idx',
     'CREATE INDEX comics_title_idx ON comics (title)',
@@ -8223,6 +8542,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     appPreferences,
     account,
     driveLinks,
+    syncTombstones,
     comicsTitleIdx,
     comicsFingerprintIdx,
     comicsCreatedAtIdx,
@@ -10447,6 +10767,7 @@ typedef $$CollectionsTableCreateCompanionBuilder =
     CollectionsCompanion Function({
       Value<int> id,
       Value<String?> syncId,
+      Value<DateTime?> updatedAt,
       required String name,
       Value<String?> description,
       Value<DateTime> createdAt,
@@ -10455,6 +10776,7 @@ typedef $$CollectionsTableUpdateCompanionBuilder =
     CollectionsCompanion Function({
       Value<int> id,
       Value<String?> syncId,
+      Value<DateTime?> updatedAt,
       Value<String> name,
       Value<String?> description,
       Value<DateTime> createdAt,
@@ -10501,6 +10823,11 @@ class $$CollectionsTableFilterComposer
 
   ColumnFilters<String> get syncId => $composableBuilder(
     column: $table.syncId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10564,6 +10891,11 @@ class $$CollectionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get name => $composableBuilder(
     column: $table.name,
     builder: (column) => ColumnOrderings(column),
@@ -10594,6 +10926,9 @@ class $$CollectionsTableAnnotationComposer
 
   GeneratedColumn<String> get syncId =>
       $composableBuilder(column: $table.syncId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
@@ -10662,12 +10997,14 @@ class $$CollectionsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<String?> syncId = const Value.absent(),
+                Value<DateTime?> updatedAt = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String?> description = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => CollectionsCompanion(
                 id: id,
                 syncId: syncId,
+                updatedAt: updatedAt,
                 name: name,
                 description: description,
                 createdAt: createdAt,
@@ -10676,12 +11013,14 @@ class $$CollectionsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<String?> syncId = const Value.absent(),
+                Value<DateTime?> updatedAt = const Value.absent(),
                 required String name,
                 Value<String?> description = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => CollectionsCompanion.insert(
                 id: id,
                 syncId: syncId,
+                updatedAt: updatedAt,
                 name: name,
                 description: description,
                 createdAt: createdAt,
@@ -15171,6 +15510,183 @@ typedef $$DriveLinksTableProcessedTableManager =
       DriveLinkRow,
       PrefetchHooks Function({bool comicId})
     >;
+typedef $$SyncTombstonesTableCreateCompanionBuilder =
+    SyncTombstonesCompanion Function({
+      required String syncId,
+      required String kind,
+      required DateTime deletedAt,
+      Value<int> rowid,
+    });
+typedef $$SyncTombstonesTableUpdateCompanionBuilder =
+    SyncTombstonesCompanion Function({
+      Value<String> syncId,
+      Value<String> kind,
+      Value<DateTime> deletedAt,
+      Value<int> rowid,
+    });
+
+class $$SyncTombstonesTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncTombstonesTable> {
+  $$SyncTombstonesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get syncId => $composableBuilder(
+    column: $table.syncId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncTombstonesTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncTombstonesTable> {
+  $$SyncTombstonesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get syncId => $composableBuilder(
+    column: $table.syncId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncTombstonesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncTombstonesTable> {
+  $$SyncTombstonesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get syncId =>
+      $composableBuilder(column: $table.syncId, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$SyncTombstonesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncTombstonesTable,
+          SyncTombstoneRow,
+          $$SyncTombstonesTableFilterComposer,
+          $$SyncTombstonesTableOrderingComposer,
+          $$SyncTombstonesTableAnnotationComposer,
+          $$SyncTombstonesTableCreateCompanionBuilder,
+          $$SyncTombstonesTableUpdateCompanionBuilder,
+          (
+            SyncTombstoneRow,
+            BaseReferences<
+              _$AppDatabase,
+              $SyncTombstonesTable,
+              SyncTombstoneRow
+            >,
+          ),
+          SyncTombstoneRow,
+          PrefetchHooks Function()
+        > {
+  $$SyncTombstonesTableTableManager(
+    _$AppDatabase db,
+    $SyncTombstonesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncTombstonesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncTombstonesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncTombstonesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> syncId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<DateTime> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncTombstonesCompanion(
+                syncId: syncId,
+                kind: kind,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String syncId,
+                required String kind,
+                required DateTime deletedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => SyncTombstonesCompanion.insert(
+                syncId: syncId,
+                kind: kind,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SyncTombstonesTable, SyncTombstoneRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SyncTombstonesTable,
+                    SyncTombstoneRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncTombstonesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncTombstonesTable,
+      SyncTombstoneRow,
+      $$SyncTombstonesTableFilterComposer,
+      $$SyncTombstonesTableOrderingComposer,
+      $$SyncTombstonesTableAnnotationComposer,
+      $$SyncTombstonesTableCreateCompanionBuilder,
+      $$SyncTombstonesTableUpdateCompanionBuilder,
+      (
+        SyncTombstoneRow,
+        BaseReferences<_$AppDatabase, $SyncTombstonesTable, SyncTombstoneRow>,
+      ),
+      SyncTombstoneRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -15211,4 +15727,6 @@ class $AppDatabaseManager {
       $$AccountTableTableManager(_db, _db.account);
   $$DriveLinksTableTableManager get driveLinks =>
       $$DriveLinksTableTableManager(_db, _db.driveLinks);
+  $$SyncTombstonesTableTableManager get syncTombstones =>
+      $$SyncTombstonesTableTableManager(_db, _db.syncTombstones);
 }

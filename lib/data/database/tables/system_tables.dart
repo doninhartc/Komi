@@ -108,3 +108,15 @@ class DriveLinks extends Table {
   @override
   Set<Column> get primaryKey => {comicId};
 }
+
+/// Exclusões de marcadores e coleções, para sincronizar sem "ressuscitar".
+/// Preenchida por gatilhos do banco (ver `sync_triggers.dart`).
+@DataClassName('SyncTombstoneRow')
+class SyncTombstones extends Table {
+  TextColumn get syncId => text()();
+  TextColumn get kind => text()();
+  DateTimeColumn get deletedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {syncId};
+}

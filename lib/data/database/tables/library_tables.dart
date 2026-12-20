@@ -82,6 +82,10 @@ class Comics extends Table {
 class Collections extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get syncId => text().nullable().clientDefault(newSyncId)();
+
+  /// Atualizada por gatilhos do banco (nome, descrição e obras da coleção).
+  /// Nula = vale a data de criação.
+  DateTimeColumn get updatedAt => dateTime().nullable()();
   TextColumn get name => text()();
   TextColumn get description => text().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
