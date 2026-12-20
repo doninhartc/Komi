@@ -13,6 +13,7 @@ import '../../../shared/widgets/empty_state.dart';
 import '../../scanner/ui/scan_status_banner.dart';
 import '../application/library_providers.dart';
 import 'filter_sheet.dart';
+import '../../../shared/widgets/error_view.dart';
 
 /// Biblioteca local (RF-001).
 class LibraryScreen extends ConsumerStatefulWidget {
@@ -122,7 +123,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         Expanded(
           child: items.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Center(child: Text('Erro ao carregar: $e')),
+            error: (e, _) => ErrorView(
+              error: e,
+              onRetry: () => ref.invalidate(allComicsProvider),
+            ),
             data: (list) {
               if (total == 0) {
                 return EmptyState(

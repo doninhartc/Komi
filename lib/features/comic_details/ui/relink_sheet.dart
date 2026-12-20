@@ -8,6 +8,7 @@ import '../../../domain/entities/comic.dart';
 import '../../../domain/enums/source_type.dart';
 import '../../../domain/usecases/relink_comic.dart';
 import '../../scanner/ui/storage_access.dart';
+import '../../../core/errors/user_message.dart';
 
 /// Localizar novamente o arquivo de uma obra (RF-005): o usuário escolhe a
 /// pasta onde ele está agora; o Komi sugere o arquivo com o mesmo conteúdo.
@@ -58,7 +59,7 @@ class _RelinkSheetState extends ConsumerState<_RelinkSheet> {
           .optionsIn(widget.comic, dir);
       setState(() => _options = options);
     } catch (e) {
-      setState(() => _error = '$e');
+      setState(() => _error = userMessage(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -99,9 +100,9 @@ class _RelinkSheetState extends ConsumerState<_RelinkSheet> {
         ),
       );
     } on Failure catch (e) {
-      setState(() => _error = e.message);
+      setState(() => _error = userMessage(e));
     } catch (e) {
-      setState(() => _error = '$e');
+      setState(() => _error = userMessage(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

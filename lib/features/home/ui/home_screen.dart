@@ -13,6 +13,7 @@ import '../../../shared/widgets/empty_state.dart';
 import '../../library/application/library_providers.dart';
 import '../../scanner/ui/scan_status_banner.dart';
 import '../application/home_providers.dart';
+import '../../../shared/widgets/error_view.dart';
 
 /// Tela inicial (RF-002). Seções sem conteúdo ficam ocultas.
 class HomeScreen extends ConsumerWidget {
@@ -34,7 +35,7 @@ class HomeScreen extends ConsumerWidget {
     return all.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) =>
-          Center(child: Text('Erro ao carregar a biblioteca.\n$e')),
+          ErrorView(error: e, onRetry: () => ref.invalidate(allComicsProvider)),
       data: (list) {
         if (list.isEmpty) {
           return Column(

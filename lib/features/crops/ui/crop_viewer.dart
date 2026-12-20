@@ -11,6 +11,7 @@ import '../../../app/theme/colors.dart';
 import '../../../data/providers.dart';
 import '../../../domain/entities/organization.dart';
 import '../../library/application/library_providers.dart';
+import '../../../core/errors/user_message.dart';
 
 /// Visualiza um recorte e permite compartilhar, exportar e excluir (RF-029).
 class CropViewer extends ConsumerWidget {
@@ -55,7 +56,7 @@ class CropViewer extends ConsumerWidget {
       );
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Não foi possível salvar: $e')),
+        SnackBar(content: Text('Não foi possível salvar. ${userMessage(e)}')),
       );
     }
   }

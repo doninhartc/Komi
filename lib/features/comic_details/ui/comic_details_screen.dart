@@ -14,6 +14,7 @@ import '../../crops/ui/crops_tab.dart';
 import '../../library/application/library_providers.dart';
 import 'edit_metadata_sheet.dart';
 import 'relink_sheet.dart';
+import '../../../shared/widgets/error_view.dart';
 
 /// Detalhes da obra: metadados, marcações e ações de manutenção.
 class ComicDetailsScreen extends ConsumerWidget {
@@ -66,7 +67,10 @@ class ComicDetailsScreen extends ConsumerWidget {
           const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (e, _) => Scaffold(
         appBar: AppBar(),
-        body: Center(child: Text('$e')),
+        body: ErrorView(
+          error: e,
+          onRetry: () => ref.invalidate(comicByIdProvider(comicId)),
+        ),
       ),
       data: (comic) {
         if (comic == null) {

@@ -1,0 +1,8 @@
+# Copie para android/key.properties (não vai para o git) e preencha.
+# Gerar a chave:  keytool -genkey -v -keystore ~/komi-release.jks -keyalg RSA \
+#                  -keysize 2048 -validity 10000 -alias komi
+# Depois cadastre o SHA-1 dela no Google Cloud (cliente Android) para o login funcionar.
+storeFile=/caminho/para/komi-release.jks
+storePassword=
+keyAlias=komi
+keyPassword=

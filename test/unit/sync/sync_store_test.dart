@@ -2,7 +2,6 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:komi/data/database/app_database.dart';
 import 'package:komi/data/repositories/drift_comic_repository.dart';
-import 'package:komi/data/repositories/drift_reading_progress_repository.dart';
 import 'package:komi/data/sync/sync_store.dart';
 
 import '../database/test_database.dart';

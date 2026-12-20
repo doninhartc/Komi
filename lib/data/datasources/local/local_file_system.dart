@@ -34,9 +34,9 @@ class LocalFileSystemGateway implements FileSystemGateway {
             pending.add(entity);
           }
         }
-      } on FileSystemException catch (e) {
+      } on FileSystemException {
         // Pasta sem permissão de leitura: registra e segue (RNF-002).
-        issues.add(ScanIssue(dir.path, e.osError?.message ?? e.message));
+        issues.add(ScanIssue(dir.path, 'Sem permissão para ler esta pasta'));
       }
     }
     return FileListing(files, issues);

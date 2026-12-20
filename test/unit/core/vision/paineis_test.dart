@@ -97,7 +97,7 @@ void _pagina8Real() {
     final d = jsonDecode(
       File('test/fixtures/hq_pagina8.json').readAsStringSync(),
     ) as Map<String, dynamic>;
-    Rect r(List b) => Rect.fromLTRB(
+    Rect r(List<dynamic> b) => Rect.fromLTRB(
       (b[0] as int).toDouble(),
       (b[1] as int).toDouble(),
       (b[2] as int).toDouble(),

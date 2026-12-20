@@ -55,3 +55,8 @@ graphify-out/
 /integration_test/fase5_leitor_test.dart
 /web/
 /android/build/
+
+# Chave de assinatura de release
+android/key.properties
+*.jks
+*.keystore

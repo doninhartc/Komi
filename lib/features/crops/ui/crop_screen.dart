@@ -7,6 +7,7 @@ import '../../../app/theme/colors.dart';
 import '../../../data/providers.dart';
 import '../application/crop_math.dart';
 import 'crop_viewer.dart';
+import '../../../core/errors/user_message.dart';
 
 /// Seleção de uma região da página para recortar (RF-029). A página
 /// original não é alterada.
@@ -88,9 +89,9 @@ class _CropScreenState extends ConsumerState<CropScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Não foi possível recortar: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Não foi possível recortar. ${userMessage(e)}')),
+      );
     }
   }
 

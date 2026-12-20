@@ -13,6 +13,7 @@ import '../../library/application/library_providers.dart';
 import '../application/scan_controller.dart';
 import 'scan_status_banner.dart';
 import 'storage_access.dart';
+import '../../../shared/widgets/error_view.dart';
 
 /// Diretórios autorizados e escaneamento sob demanda (RF-003).
 class FoldersScreen extends ConsumerWidget {
@@ -97,7 +98,10 @@ class FoldersScreen extends ConsumerWidget {
           Expanded(
             child: folders.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text('$e')),
+              error: (e, _) => ErrorView(
+                error: e,
+                onRetry: () => ref.invalidate(libraryFoldersProvider),
+              ),
               data: (list) => list.isEmpty
                   ? const EmptyState(
                       icon: Icons.create_new_folder_outlined,

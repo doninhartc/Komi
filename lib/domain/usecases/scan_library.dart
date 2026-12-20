@@ -1,3 +1,4 @@
+import '../../core/errors/user_message.dart';
 import '../entities/library_folder.dart';
 import '../enums/enums.dart';
 import '../repositories/comic_repository.dart';
@@ -219,9 +220,5 @@ class ScanLibrary {
     return (lost, restored);
   }
 
-  String _describe(Object e) {
-    final text = e.toString();
-    final i = text.indexOf(': ');
-    return i > 0 && i < 40 ? text.substring(i + 2) : text;
-  }
+  String _describe(Object e) => userMessage(e);
 }

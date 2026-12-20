@@ -1,7 +1,6 @@
 // Valida o Bubble Zoom na tela do leitor, no PC: automático, ordem incerta,
 // toque num balão, pausa e remover/adicionar balão (RF-015 a RF-021).
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -152,7 +151,6 @@ void main() {
   const topo = BubbleBox(40, 60, 200, 140);
   const meio = BubbleBox(40, 400, 200, 480);
   Offset centro(BubbleBox b) => Offset((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
-  Finder dosTransform() => find.byType(Transform);
 
   // O Transform do zoom é o de maior escala entre os do SpreadView.
   Matrix4 matriz(WidgetTester t) {

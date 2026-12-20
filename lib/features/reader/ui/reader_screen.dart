@@ -30,6 +30,7 @@ import 'page_images.dart';
 import 'reader_controls.dart';
 import 'spread_view.dart';
 import 'thumbnails_sheet.dart';
+import '../../../core/errors/user_message.dart';
 
 /// Leitor (RF-006 a RF-012). Abre na última página válida, com controles
 /// ocultos e salvamento contínuo.
@@ -908,7 +909,7 @@ class _OpenError extends ConsumerWidget {
           : 'Não foi possível abrir esta obra',
       message: unavailable
           ? 'O progresso e as informações foram preservados. Localize o arquivo para voltar a ler.'
-          : (error is Failure ? (error as Failure).message : '$error'),
+          : userMessage(error),
       actions: [
         OutlinedButton(
           style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
