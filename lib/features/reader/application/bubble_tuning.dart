@@ -1,5 +1,9 @@
 /// Ajustes do Bubble Zoom, guardados nas preferências (valem para todas as
 /// obras). O padrão é o mais simples: só saltar de balão em balão.
+/// Maior aumento do balão que salta (4,0 = 400%). Ele sempre cabe na página:
+/// se não houver espaço, cresce só até onde cabe (ver `balaoSaltando`).
+const maxFatorSalto = 4.0;
+
 class BubbleTuning {
   const BubbleTuning({
     this.sensibilidade = 0.5,
@@ -56,7 +60,7 @@ class BubbleTuning {
       avancoAutomatico: p.length > 2 && p[2] == '1',
       avancado: p.length > 3 && p[3] == '1',
       fatorSalto: p.length > 4
-          ? (double.tryParse(p[4]) ?? 1.3).clamp(1.1, 1.6)
+          ? (double.tryParse(p[4]) ?? 1.3).clamp(1.1, maxFatorSalto)
           : 1.3,
     );
   }

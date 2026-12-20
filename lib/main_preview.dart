@@ -17,8 +17,18 @@ Future<void> _seed(AppDatabase db) async {
   if ((await db.select(db.comics).get()).isNotEmpty) return;
   final repo = DriftComicRepository(db);
   const titles = [
-    'Akira', 'Berserk', 'Vagabond', 'Monster', 'Pluto', 'Slam Dunk',
-    'Vinland Saga', 'Planetes', 'Blame!', 'Dorohedoro', 'Kaiji', 'Gantz',
+    'Akira',
+    'Berserk',
+    'Vagabond',
+    'Monster',
+    'Pluto',
+    'Slam Dunk',
+    'Vinland Saga',
+    'Planetes',
+    'Blame!',
+    'Dorohedoro',
+    'Kaiji',
+    'Gantz',
   ];
   final ids = <int>[];
   for (var i = 0; i < titles.length; i++) {
@@ -67,10 +77,7 @@ Future<void> main() async {
 Future<void> _start() async {
   // Em memória e na thread principal (sem workers): basta para olhar o design.
   final sqlite3 = await WasmSqlite3.loadFromUrl(Uri.parse('sqlite3.wasm'));
-  sqlite3.registerVirtualFileSystem(
-    InMemoryFileSystem(),
-    makeDefault: true,
-  );
+  sqlite3.registerVirtualFileSystem(InMemoryFileSystem(), makeDefault: true);
   final db = AppDatabase(WasmDatabase(sqlite3: sqlite3, path: '/preview.db'));
   await _seed(db);
   runApp(
