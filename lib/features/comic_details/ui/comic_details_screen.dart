@@ -125,16 +125,12 @@ class ComicDetailsScreen extends ConsumerWidget {
               // Cabeçalho com a capa desfocada ao fundo, que some no fundo da tela.
               Stack(
                 children: [
-                  if (comic.coverPath != null)
+                  if (comic.coverPath != null) ...[
+                    // Capa desfocada ao fundo, cortada no tamanho do cabeçalho
+                    // (o desfoque não vaza para baixo) e coberta por um degradê
+                    // que termina na cor sólida da tela, sem faixa nem borda.
                     Positioned.fill(
-                      child: ShaderMask(
-                        shaderCallback: (r) => const LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Colors.black, Colors.transparent],
-                          stops: [0.35, 1],
-                        ).createShader(r),
-                        blendMode: BlendMode.dstIn,
+                      child: ClipRect(
                         child: ImageFiltered(
                           imageFilter: ImageFilter.blur(
                             sigmaX: 28,
@@ -153,12 +149,30 @@ class ComicDetailsScreen extends ConsumerWidget {
                         ),
                       ),
                     ),
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.transparent,
+                              scheme.surface.withValues(alpha: 0.7),
+                              scheme.surface,
+                              scheme.surface,
+                            ],
+                            stops: const [0, 0.55, 0.9, 1],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                   Padding(
                     padding: EdgeInsets.fromLTRB(
                       16,
                       MediaQuery.paddingOf(context).top + kToolbarHeight + 8,
                       16,
-                      16,
+                      28,
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
