@@ -4,7 +4,11 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app/theme/app_theme.dart';
+
+import 'package:idb_shim/idb_browser.dart';
+
 import 'web_comic.dart';
+import 'web_library_store.dart';
 
 /// Komi no navegador: abre CBZ do próprio computador, sem enviar nada a servidor.
 class KomiWebApp extends StatelessWidget {
@@ -32,6 +36,38 @@ class _WebHomeState extends State<WebHome> {
   String? _error;
   bool _busy = false;
   late final Future<SharedPreferences> _prefs = SharedPreferences.getInstance();
+  WebLibraryStore? _store;
+
+  @override
+  void initState() {
+    super.initState();
+    _restore();
+  }
+
+  /// Reabre a estante salva no navegador. Falha de armazenamento nunca
+  /// derruba o site: ele só deixa de lembrar os arquivos.
+  Future<void> _restore() async {
+    try {
+      _store = await WebLibraryStore.open(idbFactoryBrowser);
+      for (final e in (await _store!.all()).entries) {
+        try {
+          _comics.add(WebComic.fromBytes(e.key, e.value));
+        } on FormatException {
+          await _store!.delete(e.key);
+        }
+      }
+    } catch (_) {
+      _store = null;
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _remove(WebComic c) async {
+    setState(() => _comics.remove(c));
+    try {
+      await _store?.delete(c.name);
+    } catch (_) {}
+  }
 
   Future<void> _pick() async {
     setState(() {
@@ -49,6 +85,12 @@ class _WebHomeState extends State<WebHome> {
           final c = WebComic.fromBytes(f.name, bytes);
           _comics.removeWhere((x) => x.key == c.key);
           _comics.add(c);
+          try {
+            await _store?.put(f.name, bytes);
+          } catch (_) {
+            _error =
+                '${f.name}: sem espaço para guardar; fica só nesta visita.';
+          }
         } on FormatException catch (e) {
           _error = '${f.name}: ${e.message}';
         }
@@ -107,48 +149,69 @@ class _WebHomeState extends State<WebHome> {
                 ),
               ),
             )
-          : GridView.builder(
-              padding: const EdgeInsets.all(16),
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 180,
-                childAspectRatio: 0.58,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 16,
-              ),
-              itemCount: _comics.length,
-              itemBuilder: (context, i) {
-                final c = _comics[i];
-                return InkWell(
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => WebReader(comic: c, prefs: _prefs),
+          : Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Guardado neste navegador · segure uma capa para remover',
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: SizedBox.expand(
-                            child: Image.memory(c.page(0), fit: BoxFit.cover),
+                ),
+                Expanded(
+                  child: GridView.builder(
+                    padding: const EdgeInsets.all(16),
+                    gridDelegate:
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 180,
+                          childAspectRatio: 0.58,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 16,
+                        ),
+                    itemCount: _comics.length,
+                    itemBuilder: (context, i) {
+                      final c = _comics[i];
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onLongPress: () => _remove(c),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => WebReader(comic: c, prefs: _prefs),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        c.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.bodySmall?.copyWith(
-                          fontWeight: FontWeight.w600,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: SizedBox.expand(
+                                  child: Image.memory(
+                                    c.page(0),
+                                    fit: BoxFit.cover,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              c.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.bodySmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ],
+                      );
+                    },
                   ),
-                );
-              },
+                ),
+              ],
             ),
     );
   }
@@ -250,6 +313,8 @@ class _WebReaderState extends State<WebReader> {
                     child: Image.memory(
                       widget.comic.page(i),
                       fit: BoxFit.contain,
+                      width: double.infinity,
+                      height: double.infinity,
                       gaplessPlayback: true,
                     ),
                   ),
