@@ -62,7 +62,8 @@ class ReadingPreferencesForm extends ConsumerWidget {
             _TuningSlider(
               inicial: ref.watch(bubbleTuningProvider).value?.fatorSalto ?? 2.0,
               min: 1.1,
-              max: 2.5,
+              max: maxFatorSalto,
+              mostrarPorcento: true,
               onEnd: (v) => _saveTuning(ref, fatorSalto: v),
             ),
           ),
@@ -162,7 +163,9 @@ class _TuningSlider extends StatefulWidget {
     required this.onEnd,
     this.min = 0,
     this.max = 1,
+    this.mostrarPorcento = false,
   });
+  final bool mostrarPorcento;
   final double inicial;
   final double min;
   final double max;
@@ -176,11 +179,20 @@ class _TuningSliderState extends State<_TuningSlider> {
   late double _v = widget.inicial.clamp(widget.min, widget.max);
 
   @override
-  Widget build(BuildContext context) => Slider(
-    value: _v,
-    min: widget.min,
-    max: widget.max,
-    onChanged: (v) => setState(() => _v = v),
-    onChangeEnd: widget.onEnd,
-  );
+  Widget build(BuildContext context) {
+    final slider = Slider(
+      value: _v,
+      min: widget.min,
+      max: widget.max,
+      onChanged: (v) => setState(() => _v = v),
+      onChangeEnd: widget.onEnd,
+    );
+    if (!widget.mostrarPorcento) return slider;
+    return Row(
+      children: [
+        Expanded(child: slider),
+        SizedBox(width: 56, child: Text('${(_v * 100).round()}%')),
+      ],
+    );
+  }
 }
