@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../../app/theme/colors.dart';
 import '../../domain/entities/comic.dart';
 
 /// Capa de uma obra, com indicadores de favorito, indisponibilidade e
@@ -90,6 +91,7 @@ class ComicCover extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: (progress! / 100).clamp(0, 1),
                     minHeight: 3,
+                    color: KomiColors.red,
                     backgroundColor: Colors.black38,
                   ),
                 ),
@@ -113,7 +115,7 @@ class _NewLabel extends StatelessWidget {
       margin: const EdgeInsets.all(6),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primary,
+        color: Theme.of(context).colorScheme.tertiary,
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
@@ -121,7 +123,7 @@ class _NewLabel extends StatelessWidget {
         style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w700,
-          color: Theme.of(context).colorScheme.onPrimary,
+          color: Theme.of(context).colorScheme.onTertiary,
         ),
       ),
     ),

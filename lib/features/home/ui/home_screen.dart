@@ -362,7 +362,7 @@ class _TopRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
+    final primary = Theme.of(context).colorScheme.tertiary;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
