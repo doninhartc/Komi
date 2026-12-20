@@ -75,16 +75,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Nenhuma obra cadastrada'), findsOneWidget);
 
-    // Área ONLINE separada da LOCAL (RF-054).
-    await tester.tap(find.text('Online'));
+    // Explorar (online) é um destino à parte (RF-054).
+    await tester.tap(find.text('Explorar'));
     await tester.pumpAndSettle();
-    expect(find.text('ONLINE'), findsOneWidget);
     expect(find.text('Catálogo online em breve'), findsOneWidget);
 
-    // Voltar para LOCAL preserva a subaba Biblioteca (RF-072).
-    await tester.tap(find.text('Local'));
+    // Voltar para Biblioteca preserva o estado do destino (RF-072).
+    await tester.tap(find.text('Biblioteca').last);
     await tester.pumpAndSettle();
-    expect(find.text('KOMI'), findsOneWidget);
     expect(find.text('Nenhuma obra cadastrada'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.settings_outlined));

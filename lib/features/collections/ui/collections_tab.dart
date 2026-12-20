@@ -10,46 +10,39 @@ import '../../../shared/widgets/empty_state.dart';
 import '../application/collection_providers.dart';
 import 'collection_name_dialog.dart';
 
+/// Cria uma coleção pedindo o nome e abre a nova coleção.
+Future<void> createCollection(BuildContext context, WidgetRef ref) async {
+  final name = await showCollectionNameDialog(context);
+  if (name == null) return;
+  final id = await ref.read(collectionRepositoryProvider).create(name);
+  if (context.mounted) await context.push(Routes.collection(id));
+}
+
 /// Coleções personalizadas (RF-026).
 class CollectionsTab extends ConsumerWidget {
   const CollectionsTab({super.key});
 
-  Future<void> _create(BuildContext context, WidgetRef ref) async {
-    final name = await showCollectionNameDialog(context);
-    if (name == null) return;
-    final id = await ref.read(collectionRepositoryProvider).create(name);
-    if (context.mounted) await context.push(Routes.collection(id));
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final collections = ref.watch(collectionsProvider).value ?? const [];
-    return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'new-collection',
-        onPressed: () => _create(context, ref),
-        icon: const Icon(Icons.add),
-        label: const Text('Nova coleção'),
-      ),
-      body: collections.isEmpty
-          ? const EmptyState(
-              icon: Icons.collections_bookmark_outlined,
-              title: 'Nenhuma coleção',
-              message: 'Crie coleções para organizar suas obras do seu jeito.',
-            )
-          : GridView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 200,
-                mainAxisSpacing: 16,
-                crossAxisSpacing: 12,
-                childAspectRatio: 0.78,
-              ),
-              itemCount: collections.length,
-              itemBuilder: (context, i) =>
-                  _CollectionCard(collection: collections[i]),
+    return collections.isEmpty
+        ? const EmptyState(
+            icon: Icons.collections_bookmark_outlined,
+            title: 'Nenhuma coleção',
+            message: 'Crie coleções para organizar suas obras do seu jeito.',
+          )
+        : GridView.builder(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 200,
+              mainAxisSpacing: 16,
+              crossAxisSpacing: 12,
+              childAspectRatio: 0.78,
             ),
-    );
+            itemCount: collections.length,
+            itemBuilder: (context, i) =>
+                _CollectionCard(collection: collections[i]),
+          );
   }
 }
 

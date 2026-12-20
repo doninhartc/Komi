@@ -43,22 +43,17 @@ class FoldersScreen extends ConsumerWidget {
 
     final id = await ref.read(libraryFolderRepositoryProvider).add(path);
     if (!context.mounted) return;
+    final folder = (await ref.read(libraryFolderRepositoryProvider).getAll())
+        .firstWhere((f) => f.id == id);
+    // Primeiro uso em poucos toques: ao escolher a pasta, já escaneia.
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Pasta "${p.basename(path)}" adicionada.'),
-        action: SnackBarAction(
-          label: 'Escanear',
-          onPressed: () async {
-            final folder =
-                (await ref.read(libraryFolderRepositoryProvider).getAll())
-                    .firstWhere((f) => f.id == id);
-            await ref
-                .read(scanControllerProvider.notifier)
-                .start(only: [folder]);
-          },
+        content: Text(
+          'Pasta "${p.basename(path)}" adicionada. Procurando obras…',
         ),
       ),
     );
+    await ref.read(scanControllerProvider.notifier).start(only: [folder]);
   }
 
   Future<void> _scanAll(BuildContext context, WidgetRef ref) async {

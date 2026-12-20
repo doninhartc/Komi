@@ -58,13 +58,20 @@ void main() {
     expect(result.passed, isTrue, reason: '[$screen] ${result.reason}');
   }
 
-  Future<void> localTab(WidgetTester t, String name) async {
-    final f = find.descendant(
-      of: find.byType(TabBar),
-      matching: find.text(name),
+  Future<void> nav(WidgetTester t, String name) async {
+    await t.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text(name),
+      ),
     );
-    await t.ensureVisible(f);
-    await t.tap(f);
+    await t.pumpAndSettle();
+  }
+
+  Future<void> chip(WidgetTester t, String name) async {
+    await t.tap(
+      find.descendant(of: find.byType(ChoiceChip), matching: find.text(name)),
+    );
     await t.pumpAndSettle();
   }
 
@@ -72,13 +79,24 @@ void main() {
     await boot(t);
     await check(t, 'Início');
 
-    await localTab(t, 'Biblioteca');
+    await t.scrollUntilVisible(
+      find.text('Ver tudo'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await t.tap(find.text('Ver tudo'));
+    await t.pumpAndSettle();
+    await check(t, 'Histórico');
+    await t.tap(find.byTooltip('Voltar'));
+    await t.pumpAndSettle();
+
+    await nav(t, 'Biblioteca');
     await check(t, 'Biblioteca (grade)');
     await t.tap(find.byTooltip('Ver em lista'));
     await t.pumpAndSettle();
     await check(t, 'Biblioteca (lista)');
 
-    await localTab(t, 'Coleções');
+    await chip(t, 'Coleções');
     await check(t, 'Coleções');
     await t.tap(find.text('Favoritas'));
     await t.pumpAndSettle();
@@ -86,10 +104,10 @@ void main() {
     await t.tap(find.byTooltip('Voltar'));
     await t.pumpAndSettle();
 
-    await localTab(t, 'Histórico');
-    await check(t, 'Histórico');
+    await chip(t, 'Recortes');
+    await check(t, 'Recortes');
+    await chip(t, 'Tudo');
 
-    await localTab(t, 'Biblioteca');
     // Ações rápidas (toque longo): sem transbordar e com alvos ≥ 48 dp.
     await t.longPress(find.text('Berserk').last);
     await t.pumpAndSettle();
@@ -104,18 +122,22 @@ void main() {
     await t.tap(find.byTooltip('Voltar'));
     await t.pumpAndSettle();
 
-    await t.tap(find.byTooltip('Pastas e escaneamento'));
+    await t.tap(find.text('Pastas'));
     await t.pumpAndSettle();
     await check(t, 'Pastas');
     await t.tap(find.byTooltip('Voltar'));
     await t.pumpAndSettle();
 
-    await t.tap(find.text('Online'));
+    await t.tap(find.text('Adicionar'));
     await t.pumpAndSettle();
-    await check(t, 'Online');
+    await check(t, 'Adicionar');
+    Navigator.of(t.element(find.text('Uma pasta inteira'))).pop();
+    await t.pumpAndSettle();
 
-    await t.tap(find.text('Ajustes'));
-    await t.pumpAndSettle();
+    await nav(t, 'Explorar');
+    await check(t, 'Explorar');
+
+    await nav(t, 'Ajustes');
     await check(t, 'Ajustes');
     await t.tap(find.text('Leitura'));
     await t.pumpAndSettle();

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// Navegação principal: LOCAL | ONLINE | Ajustes (RF-054). Cada área mantém
+/// Navegação principal: Início | Biblioteca | Explorar | Ajustes (RF-054). Cada área mantém
 /// sua própria pilha e estado ao alternar (RF-072). O leitor e telas de
 /// detalhe abrem fora deste shell, em tela cheia.
 class MainShell extends StatelessWidget {
@@ -24,16 +24,19 @@ class MainShell extends StatelessWidget {
                 shell.goBranch(i, initialLocation: i == shell.currentIndex),
             destinations: const [
               NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home),
+                label: 'Início',
+              ),
+              NavigationDestination(
                 icon: Icon(Icons.collections_bookmark_outlined),
                 selectedIcon: Icon(Icons.collections_bookmark),
-                label: 'Local',
-                tooltip: 'Minha biblioteca',
+                label: 'Biblioteca',
               ),
               NavigationDestination(
                 icon: Icon(Icons.travel_explore_outlined),
                 selectedIcon: Icon(Icons.travel_explore),
-                label: 'Online',
-                tooltip: 'Explorar e ler',
+                label: 'Explorar',
               ),
               NavigationDestination(
                 icon: Icon(Icons.settings_outlined),

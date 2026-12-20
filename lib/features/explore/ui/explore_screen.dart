@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../app/shells/area_badge.dart';
 import '../../../shared/widgets/empty_state.dart';
 
 /// Área ONLINE — Explorar e ler (seção 13). O catálogo, as fontes e a leitura
@@ -11,15 +10,7 @@ class ExploreScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Row(
-          children: [
-            Text('Explorar'),
-            SizedBox(width: 8),
-            AreaBadge(KomiArea.online),
-          ],
-        ),
-      ),
+      appBar: AppBar(title: const Text('Explorar')),
       body: const EmptyState(
         icon: Icons.travel_explore,
         title: 'Catálogo online em breve',

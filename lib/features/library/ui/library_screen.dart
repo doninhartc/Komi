@@ -7,6 +7,10 @@ import '../../../domain/usecases/library_query.dart';
 import '../../../shared/widgets/comic_cover.dart';
 import '../../../shared/widgets/comic_tiles.dart';
 import '../../../shared/widgets/comic_views.dart';
+import '../../collections/ui/collections_tab.dart';
+import '../../crops/ui/crops_tab.dart';
+import '../../scanner/ui/add_comic_sheet.dart';
+import '../../scanner/ui/add_from_files.dart';
 import '../../series/ui/series_grid_tile.dart';
 import 'comic_actions_sheet.dart';
 import '../../../shared/widgets/empty_state.dart';
@@ -23,7 +27,11 @@ class LibraryScreen extends ConsumerStatefulWidget {
   ConsumerState<LibraryScreen> createState() => _LibraryScreenState();
 }
 
+enum _Chip { tudo, series, colecoes, recortes }
+
 class _LibraryScreenState extends ConsumerState<LibraryScreen> {
+  _Chip _chip = _Chip.tudo;
+
   late final _search = TextEditingController(
     text: ref.read(libraryQueryProvider).search,
   );
@@ -41,8 +49,47 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final items = ref.watch(libraryItemsProvider);
     final total = ref.watch(allComicsProvider).value?.length ?? 0;
 
-    // A AppBar vem da área LOCAL (LocalShell); aqui ficam pesquisa e
-    // controles da biblioteca.
+    return Scaffold(
+      appBar: AppBar(title: const Text('Biblioteca')),
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'library-fab',
+        onPressed: () => _chip == _Chip.colecoes
+            ? createCollection(context, ref)
+            : showAddSheet(context, ref),
+        icon: const Icon(Icons.add),
+        label: Text(_chip == _Chip.colecoes ? 'Nova coleção' : 'Adicionar'),
+      ),
+      body: Column(
+        children: [
+          _Chips(
+            selected: _chip,
+            onSelected: (c) {
+              if (c == null) {
+                context.push(Routes.folders);
+                return;
+              }
+              setState(() => _chip = c);
+              notifier.setGroupSeries(c == _Chip.series);
+            },
+          ),
+          if (_chip == _Chip.colecoes)
+            const Expanded(child: CollectionsTab())
+          else if (_chip == _Chip.recortes)
+            const Expanded(child: CropsTab())
+          else
+            Expanded(child: _content(context, query, notifier, items, total)),
+        ],
+      ),
+    );
+  }
+
+  Widget _content(
+    BuildContext context,
+    LibraryQuery query,
+    LibraryQueryNotifier notifier,
+    AsyncValue<List<LibraryItem>> items,
+    int total,
+  ) {
     return Column(
       children: [
         Padding(
@@ -241,4 +288,81 @@ class _List extends StatelessWidget {
       },
     );
   }
+}
+
+/// Filtros da Biblioteca em chips: Tudo, Séries, Coleções, Pastas e Recortes.
+/// "Pastas" abre a tela de pastas (retorna `null` em [onSelected]).
+class _Chips extends StatelessWidget {
+  const _Chips({required this.selected, required this.onSelected});
+  final _Chip selected;
+  final void Function(_Chip?) onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget chip(String label, _Chip? value, {IconData? icon}) => Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ChoiceChip(
+        // Altura de toque de 48 dp (acessibilidade).
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
+        avatar: icon == null ? null : Icon(icon, size: 18),
+        label: Text(label),
+        selected: value != null && selected == value,
+        onSelected: (_) => onSelected(value),
+      ),
+    );
+    return SizedBox(
+      height: 64,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        children: [
+          chip('Tudo', _Chip.tudo),
+          chip('Séries', _Chip.series),
+          chip('Coleções', _Chip.colecoes),
+          chip('Pastas', null, icon: Icons.folder_outlined),
+          chip('Recortes', _Chip.recortes),
+        ],
+      ),
+    );
+  }
+}
+
+/// Botão único "Adicionar": pasta inteira ou uma obra.
+Future<void> showAddSheet(BuildContext context, WidgetRef ref) {
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (sheet) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.create_new_folder_outlined),
+            title: const Text('Uma pasta inteira'),
+            subtitle: const Text('Escaneia e traz todas as obras dela'),
+            onTap: () {
+              Navigator.pop(sheet);
+              context.push(Routes.folders);
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.cloud_download_outlined),
+            title: const Text('Uma obra do Drive ou de arquivos'),
+            onTap: () {
+              Navigator.pop(sheet);
+              addComicFromFiles(context, ref);
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.folder_open_outlined),
+            title: const Text('Uma obra de uma pasta'),
+            onTap: () {
+              Navigator.pop(sheet);
+              addComicManually(context, ref);
+            },
+          ),
+        ],
+      ),
+    ),
+  );
 }

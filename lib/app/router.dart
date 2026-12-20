@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/collections/ui/collection_screen.dart';
-import '../features/collections/ui/collections_tab.dart';
 import '../features/comic_details/ui/comic_details_screen.dart';
-import '../features/crops/ui/crops_tab.dart';
 import '../features/explore/ui/explore_screen.dart';
 import '../features/history/ui/history_tab.dart';
 import '../features/home/ui/home_screen.dart';
@@ -17,12 +15,11 @@ import '../features/scanner/ui/folders_screen.dart';
 import '../features/series/ui/series_screen.dart';
 import '../features/settings/ui/reading_settings_screen.dart';
 import '../features/settings/ui/settings_screen.dart';
-import 'shells/local_shell.dart';
 import 'shells/main_shell.dart';
 
 /// Caminhos das rotas do app.
 abstract final class Routes {
-  // Área LOCAL (subabas, na ordem de `localTabs`)
+  // Destinos principais e telas de apoio
   static const home = '/';
   static const library = '/library';
   static const readLater = '/read-later';
@@ -61,6 +58,20 @@ GoRouter buildRouter() => GoRouter(
   routes: [
     GoRoute(path: Routes.welcome, builder: (_, _) => const WelcomeScreen()),
     GoRoute(path: Routes.folders, builder: (_, _) => const FoldersScreen()),
+    GoRoute(
+      path: Routes.readLater,
+      builder: (_, _) => Scaffold(
+        appBar: AppBar(title: const Text('Ler depois')),
+        body: const ReadLaterTab(),
+      ),
+    ),
+    GoRoute(
+      path: Routes.history,
+      builder: (_, _) => Scaffold(
+        appBar: AppBar(title: const Text('Histórico')),
+        body: const HistoryTab(),
+      ),
+    ),
     GoRoute(path: Routes.account, builder: (_, _) => const AccountScreen()),
     GoRoute(
       path: '/comic/:id',
@@ -84,23 +95,9 @@ GoRouter buildRouter() => GoRouter(
     StatefulShellRoute.indexedStack(
       builder: (context, state, shell) => MainShell(shell: shell),
       branches: [
-        // LOCAL — subabas com estado próprio (RF-072).
-        StatefulShellBranch(
-          routes: [
-            StatefulShellRoute.indexedStack(
-              builder: (context, state, shell) => LocalShell(shell: shell),
-              branches: [
-                _tab(Routes.home, const HomeScreen()),
-                _tab(Routes.library, const LibraryScreen()),
-                _tab(Routes.readLater, const ReadLaterTab()),
-                _tab(Routes.collections, const CollectionsTab()),
-                _tab(Routes.history, const HistoryTab()),
-                _tab(Routes.crops, const CropsTab()),
-              ],
-            ),
-          ],
-        ),
-        // ONLINE
+        _tab(Routes.home, const HomeScreen()),
+        _tab(Routes.library, const LibraryScreen()),
+        // Explorar (online)
         _tab(Routes.explore, const ExploreScreen()),
         // Ajustes
         StatefulShellBranch(
