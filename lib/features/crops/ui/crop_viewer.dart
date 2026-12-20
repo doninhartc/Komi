@@ -12,6 +12,7 @@ import '../../../data/providers.dart';
 import '../../../domain/entities/organization.dart';
 import '../../library/application/library_providers.dart';
 import '../../../core/errors/user_message.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Visualiza um recorte e permite compartilhar, exportar e excluir (RF-029).
 class CropViewer extends ConsumerWidget {
@@ -103,7 +104,7 @@ class CropViewer extends ConsumerWidget {
         actions: [
           IconButton(
             tooltip: 'Excluir',
-            icon: const Icon(Icons.delete_outline),
+            icon: const KomiIcon(Icons.delete_outline),
             onPressed: () => _delete(context, ref),
           ),
         ],
@@ -127,12 +128,12 @@ class CropViewer extends ConsumerWidget {
                 children: [
                   FilledButton.icon(
                     onPressed: () => _share(title),
-                    icon: const Icon(Icons.share),
+                    icon: const KomiIcon(Icons.share),
                     label: const Text('Compartilhar'),
                   ),
                   FilledButton.tonalIcon(
                     onPressed: () => _export(context, ref, title),
-                    icon: const Icon(Icons.download),
+                    icon: const KomiIcon(Icons.download),
                     label: const Text('Salvar em Imagens'),
                   ),
                   if (!justCreated && comic != null && comic.isAvailable)
@@ -143,7 +144,7 @@ class CropViewer extends ConsumerWidget {
                       onPressed: () => context.push(
                         Routes.reader(crop.comicId, page: crop.page),
                       ),
-                      icon: const Icon(Icons.chrome_reader_mode_outlined),
+                      icon: const KomiIcon(Icons.chrome_reader_mode_outlined),
                       label: Text('Página ${crop.page + 1}'),
                     ),
                 ],

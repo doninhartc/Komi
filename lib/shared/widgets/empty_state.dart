@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../icons/komi_icon.dart';
+
 /// Mensagem centralizada para telas sem conteúdo.
 class EmptyState extends StatelessWidget {
   const EmptyState({
@@ -29,7 +31,7 @@ class EmptyState extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(icon, size: 64, color: theme.colorScheme.primary),
+                  KomiIcon(icon, size: 64, color: theme.colorScheme.primary),
                   const SizedBox(height: 16),
                   Text(
                     title,

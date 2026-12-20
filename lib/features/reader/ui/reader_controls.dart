@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme/colors.dart';
 import '../application/reader_controller.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Rótulo da posição atual: "12" ou "12–13", de N.
 String pageLabel(ReaderController c) {
@@ -67,7 +68,7 @@ class ReaderControls extends StatelessWidget {
                   IconButton(
                     style: iconTheme,
                     tooltip: 'Voltar',
-                    icon: const Icon(Icons.arrow_back),
+                    icon: const KomiIcon(Icons.arrow_back),
                     onPressed: onBack,
                   ),
                   Expanded(
@@ -100,8 +101,8 @@ class ReaderControls extends StatelessWidget {
                         ? 'Desligar Bubble Zoom'
                         : 'Ligar Bubble Zoom',
                     isSelected: bubbleZoomOn,
-                    icon: const Icon(Icons.chat_bubble_outline),
-                    selectedIcon: const Icon(Icons.chat_bubble),
+                    icon: const KomiIcon(Icons.chat_bubble_outline),
+                    selectedIcon: const KomiIcon(Icons.chat_bubble),
                     onPressed: onToggleBubbleZoom,
                   ),
                   IconButton(
@@ -109,7 +110,7 @@ class ReaderControls extends StatelessWidget {
                     tooltip: isBookmarked
                         ? 'Remover marcador'
                         : 'Adicionar marcador',
-                    icon: Icon(
+                    icon: KomiIcon(
                       isBookmarked ? Icons.bookmark : Icons.bookmark_border,
                     ),
                     onPressed: onToggleBookmark,
@@ -176,7 +177,7 @@ class ReaderControls extends StatelessWidget {
                   IconButton(
                     style: iconTheme,
                     tooltip: c.isRtl ? 'Próxima' : 'Anterior',
-                    icon: const Icon(Icons.chevron_left),
+                    icon: const KomiIcon(Icons.chevron_left),
                     onPressed: c.isRtl
                         ? (c.isLast ? null : c.next)
                         : (c.isFirst ? null : c.previous),
@@ -209,7 +210,7 @@ class ReaderControls extends StatelessWidget {
                   IconButton(
                     style: iconTheme,
                     tooltip: c.isRtl ? 'Anterior' : 'Próxima',
-                    icon: const Icon(Icons.chevron_right),
+                    icon: const KomiIcon(Icons.chevron_right),
                     onPressed: c.isRtl
                         ? (c.isFirst ? null : c.previous)
                         : (c.isLast ? null : c.next),

@@ -8,6 +8,7 @@ import '../../../domain/entities/organization.dart';
 import '../../../shared/widgets/comic_cover.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_view.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 final historyProvider = StreamProvider<List<HistoryEntry>>(
   (ref) => ref.watch(historyRepositoryProvider).watchRecent(),
@@ -77,7 +78,7 @@ class HistoryTab extends ConsumerWidget {
         alignment: Alignment.centerRight,
         child: TextButton.icon(
           onPressed: () => _clear(context, ref),
-          icon: const Icon(Icons.delete_sweep_outlined),
+          icon: const KomiIcon(Icons.delete_sweep_outlined),
           label: const Text('Limpar histórico'),
         ),
       ),
@@ -105,7 +106,7 @@ class HistoryTab extends ConsumerWidget {
             color: Theme.of(context).colorScheme.errorContainer,
             alignment: Alignment.centerRight,
             padding: const EdgeInsets.only(right: 24),
-            child: const Icon(Icons.delete_outline),
+            child: const KomiIcon(Icons.delete_outline),
           ),
           onDismissed: (_) {
             final repo = ref.read(historyRepositoryProvider);

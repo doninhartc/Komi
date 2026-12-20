@@ -9,6 +9,7 @@ import '../../../shared/widgets/empty_state.dart';
 import '../application/collection_providers.dart';
 import 'collection_name_dialog.dart';
 import 'comic_picker_sheet.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Obras de uma coleção, na ordem definida pelo usuário (RF-026).
 class CollectionScreen extends ConsumerWidget {
@@ -104,7 +105,7 @@ class CollectionScreen extends ConsumerWidget {
           );
           if (ids.isNotEmpty) await repo.addComics(collectionId, ids);
         },
-        icon: const Icon(Icons.add),
+        icon: const KomiIcon(Icons.add),
         label: const Text('Adicionar obras'),
       ),
       body: comics.isEmpty
@@ -146,14 +147,14 @@ class CollectionScreen extends ConsumerWidget {
                     children: [
                       IconButton(
                         tooltip: 'Remover da coleção',
-                        icon: const Icon(Icons.remove_circle_outline),
+                        icon: const KomiIcon(Icons.remove_circle_outline),
                         onPressed: () => repo.removeComic(collectionId, c.id),
                       ),
                       ReorderableDragStartListener(
                         index: i,
                         child: const Padding(
                           padding: EdgeInsets.all(8),
-                          child: Icon(Icons.drag_handle),
+                          child: KomiIcon(Icons.drag_handle),
                         ),
                       ),
                     ],

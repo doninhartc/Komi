@@ -8,6 +8,7 @@ import '../../../domain/web/web_models.dart';
 import 'web_browser_screen.dart';
 import 'web_providers.dart';
 import 'web_source_editor.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Detalhes de uma obra da vitrine, com "Buscar nas suas fontes".
 Future<void> showShowcaseDetail(BuildContext context, ShowcaseItem item) {
@@ -51,13 +52,13 @@ class _Detail extends ConsumerWidget {
                   child: item.coverUrl == null
                       ? const ColoredBox(
                           color: Colors.black26,
-                          child: Icon(Icons.menu_book_outlined),
+                          child: KomiIcon(Icons.menu_book_outlined),
                         )
                       : Image.network(
                           item.coverUrl!,
                           fit: BoxFit.cover,
                           errorBuilder: (_, _, _) =>
-                              const Icon(Icons.broken_image_outlined),
+                              const KomiIcon(Icons.broken_image_outlined),
                         ),
                 ),
               ),
@@ -91,19 +92,19 @@ class _Detail extends ConsumerWidget {
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: () => showSourceEditor(context, ref),
-            icon: const Icon(Icons.add),
+            icon: const KomiIcon(Icons.add),
             label: const Text('Adicionar fonte'),
           ),
         ] else
           for (final s in fontes)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Icon(s.favorite ? Icons.star : Icons.public),
+              leading: KomiIcon(s.favorite ? Icons.star : Icons.public),
               title: Text(s.name),
               subtitle: Text(
                 '${s.language.label} · ${Uri.tryParse(s.baseUrl)?.host ?? ''}',
               ),
-              trailing: const Icon(Icons.open_in_new),
+              trailing: const KomiIcon(Icons.open_in_new),
               onTap: () {
                 Navigator.pop(context);
                 context.push(

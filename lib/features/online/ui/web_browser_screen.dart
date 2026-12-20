@@ -5,6 +5,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../../../data/providers.dart';
 import '../../../domain/web/web_models.dart';
 import 'web_providers.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 class WebOpenArgs {
   const WebOpenArgs(this.url, {this.language = WebLanguage.ptBr, this.title});
@@ -133,7 +134,7 @@ class _WebBrowserScreenState extends ConsumerState<WebBrowserScreen> {
           toolbarHeight: 52,
           leading: IconButton(
             tooltip: 'Voltar',
-            icon: const Icon(Icons.arrow_back),
+            icon: const KomiIcon(Icons.arrow_back),
             onPressed: _back,
           ),
           title: Column(
@@ -156,12 +157,12 @@ class _WebBrowserScreenState extends ConsumerState<WebBrowserScreen> {
           actions: [
             IconButton(
               tooltip: 'Recarregar',
-              icon: const Icon(Icons.refresh),
+              icon: const KomiIcon(Icons.refresh),
               onPressed: _web.reload,
             ),
             IconButton(
               tooltip: _saved ? 'Remover dos salvos' : 'Salvar esta página',
-              icon: Icon(
+              icon: KomiIcon(
                 _saved ? Icons.star : Icons.star_border,
                 color: _saved ? Theme.of(context).colorScheme.tertiary : null,
               ),

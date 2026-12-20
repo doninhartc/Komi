@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../shared/icons/komi_icon.dart';
+
 /// Navegação principal: Início | Biblioteca | Explorar | Ajustes (RF-054). Cada área mantém
 /// sua própria pilha e estado ao alternar (RF-072). O leitor e telas de
 /// detalhe abrem fora deste shell, em tela cheia.
@@ -24,23 +26,23 @@ class MainShell extends StatelessWidget {
                 shell.goBranch(i, initialLocation: i == shell.currentIndex),
             destinations: const [
               NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home),
+                icon: KomiIcon(Icons.home_outlined),
+                selectedIcon: KomiIcon(Icons.home),
                 label: 'Início',
               ),
               NavigationDestination(
-                icon: Icon(Icons.collections_bookmark_outlined),
-                selectedIcon: Icon(Icons.collections_bookmark),
+                icon: KomiIcon(Icons.collections_bookmark_outlined),
+                selectedIcon: KomiIcon(Icons.collections_bookmark),
                 label: 'Biblioteca',
               ),
               NavigationDestination(
-                icon: Icon(Icons.travel_explore_outlined),
-                selectedIcon: Icon(Icons.travel_explore),
+                icon: KomiIcon(Icons.travel_explore_outlined),
+                selectedIcon: KomiIcon(Icons.travel_explore),
                 label: 'Explorar',
               ),
               NavigationDestination(
-                icon: Icon(Icons.settings_outlined),
-                selectedIcon: Icon(Icons.settings),
+                icon: KomiIcon(Icons.settings_outlined),
+                selectedIcon: KomiIcon(Icons.settings),
                 label: 'Ajustes',
               ),
             ],

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/providers.dart';
 import '../application/collection_providers.dart';
 import 'collection_name_dialog.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Marca/desmarca as coleções de uma obra (RF-026).
 Future<void> showAddToCollectionSheet(BuildContext context, int comicId) =>
@@ -60,7 +61,7 @@ class _Sheet extends ConsumerWidget {
               ),
             ),
             ListTile(
-              leading: const Icon(Icons.add),
+              leading: const KomiIcon(Icons.add),
               title: const Text('Nova coleção'),
               onTap: () async {
                 final name = await showCollectionNameDialog(context);

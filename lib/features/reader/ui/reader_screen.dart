@@ -31,6 +31,7 @@ import 'reader_controls.dart';
 import 'spread_view.dart';
 import 'thumbnails_sheet.dart';
 import '../../../core/errors/user_message.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Leitor (RF-006 a RF-012). Abre na última página válida, com controles
 /// ocultos e salvamento contínuo.
@@ -784,7 +785,7 @@ class _ReaderState extends ConsumerState<_Reader>
                   child: Padding(
                     padding: EdgeInsets.all(12),
                     child: IgnorePointer(
-                      child: Icon(
+                      child: KomiIcon(
                         Icons.pause,
                         color: Colors.white54,
                         size: 22,
@@ -924,7 +925,7 @@ class _ReaderMessage extends StatelessWidget {
               if (icon == null)
                 const CircularProgressIndicator()
               else
-                Icon(icon, color: Colors.white70, size: 56),
+                KomiIcon(icon, color: Colors.white70, size: 56),
               const SizedBox(height: 16),
               Text(
                 title,

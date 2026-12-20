@@ -14,6 +14,7 @@ import '../application/scan_controller.dart';
 import 'scan_status_banner.dart';
 import 'storage_access.dart';
 import '../../../shared/widgets/error_view.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Diretórios autorizados e escaneamento sob demanda (RF-003).
 class FoldersScreen extends ConsumerWidget {
@@ -76,7 +77,7 @@ class FoldersScreen extends ConsumerWidget {
               padding: const EdgeInsets.only(right: 8),
               child: FilledButton.tonalIcon(
                 onPressed: scanning ? null : () => _scanAll(context, ref),
-                icon: const Icon(Icons.radar),
+                icon: const KomiIcon(Icons.radar),
                 label: const Text('Escanear'),
               ),
             ),
@@ -84,7 +85,7 @@ class FoldersScreen extends ConsumerWidget {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _addFolder(context, ref),
-        icon: const Icon(Icons.create_new_folder_outlined),
+        icon: const KomiIcon(Icons.create_new_folder_outlined),
         label: const Text('Adicionar pasta'),
       ),
       body: Column(
@@ -164,7 +165,7 @@ class _FolderTile extends ConsumerWidget {
       child: Column(
         children: [
           ListTile(
-            leading: const Icon(Icons.folder),
+            leading: const KomiIcon(Icons.folder),
             title: Text(p.basename(folder.path)),
             subtitle: Text(
               '${folder.path}\n$count obra${count == 1 ? '' : 's'} · $lastText',

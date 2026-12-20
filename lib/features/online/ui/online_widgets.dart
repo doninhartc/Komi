@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../shared/widgets/komi_brand.dart';
+
 import '../../../data/online/mangadex_client.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Capa de uma obra online, com o selo ONLINE.
 class OnlineCover extends StatelessWidget {
@@ -24,34 +27,23 @@ class OnlineCover extends StatelessWidget {
               ColoredBox(
                 color: scheme.surfaceContainerHighest,
                 child: manga.coverUrl == null
-                    ? const Icon(Icons.menu_book_outlined)
+                    ? const KomiIcon(Icons.menu_book_outlined)
                     : Image.network(
                         manga.coverUrl!,
                         headers: MangaDexClient.headers,
                         fit: BoxFit.cover,
                         errorBuilder: (_, _, _) =>
-                            const Icon(Icons.broken_image_outlined),
+                            const KomiIcon(Icons.broken_image_outlined),
                       ),
               ),
               Align(
                 alignment: Alignment.topLeft,
-                child: Container(
-                  margin: const EdgeInsets.all(6),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 5,
-                    vertical: 1,
-                  ),
-                  decoration: BoxDecoration(
-                    color: scheme.secondary,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    'ONLINE',
-                    style: TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w700,
-                      color: scheme.onSecondary,
-                    ),
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: const KomiBadge(
+                    asset: 'assets/icons/badge_online_bg.svg',
+                    text: 'ONLINE',
+                    width: 46,
                   ),
                 ),
               ),

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/errors/user_message.dart';
 import '../../../data/online/mangadex_client.dart';
 import '../../../data/providers.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 class OnlineReadArgs {
   const OnlineReadArgs(this.manga, this.chapters, this.index);
@@ -223,7 +224,7 @@ class _OnlineReaderScreenState extends ConsumerState<OnlineReaderScreen> {
                     children: [
                       IconButton(
                         tooltip: 'Voltar',
-                        icon: const Icon(Icons.arrow_back),
+                        icon: const KomiIcon(Icons.arrow_back),
                         onPressed: () => Navigator.of(context).maybePop(),
                       ),
                       Expanded(
@@ -238,7 +239,7 @@ class _OnlineReaderScreenState extends ConsumerState<OnlineReaderScreen> {
                         tooltip: _rtl
                             ? 'Ler da esquerda'
                             : 'Ler da direita (mangá)',
-                        icon: Icon(_rtl ? Icons.west : Icons.east),
+                        icon: KomiIcon(_rtl ? Icons.west : Icons.east),
                         onPressed: () async {
                           setState(() => _rtl = !_rtl);
                           await ref
@@ -275,7 +276,7 @@ class _EndOfChapter extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.check_circle_outline, size: 48),
+        const KomiIcon(Icons.check_circle_outline, size: 48),
         const SizedBox(height: 12),
         const Text('Fim do capítulo'),
         const SizedBox(height: 16),

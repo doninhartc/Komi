@@ -8,6 +8,7 @@ import '../../../data/providers.dart';
 import '../../../domain/usecases/organize_library.dart';
 import '../../library/application/library_providers.dart';
 import '../../scanner/ui/storage_access.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 const _lastMovesKey = 'organize.lastMoves';
 
@@ -181,7 +182,7 @@ class _OrganizeScreenState extends ConsumerState<OrganizeScreen> {
                 if (_lastMoves.isNotEmpty)
                   Card(
                     child: ListTile(
-                      leading: const Icon(Icons.undo),
+                      leading: const KomiIcon(Icons.undo),
                       title: Text(
                         'Última organização: ${_lastMoves.length} arquivos',
                       ),
@@ -221,7 +222,7 @@ class _OrganizeScreenState extends ConsumerState<OrganizeScreen> {
                 padding: const EdgeInsets.all(16),
                 child: FilledButton.icon(
                   onPressed: selecionados == 0 ? null : _run,
-                  icon: const Icon(Icons.drive_file_move_outline),
+                  icon: const KomiIcon(Icons.drive_file_move_outline),
                   label: Text(
                     'Mover $selecionados arquivo${selecionados == 1 ? '' : 's'}',
                   ),

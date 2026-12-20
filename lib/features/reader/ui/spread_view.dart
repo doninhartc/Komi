@@ -5,6 +5,7 @@ import '../application/balloon_navigation.dart';
 import '../application/reader_controller.dart';
 import '../application/view_math.dart';
 import 'page_images.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Balão "saltando" da página: recorte do próprio spread, ampliado em torno do
 /// centro do balão, com sombra. Reaproveita [row] (mesmas imagens,
@@ -178,7 +179,7 @@ class SpreadView extends StatelessWidget {
                           geometry.baseRect.top +
                           controller.cantoAdicao!.dy -
                           8,
-                      child: const Icon(
+                      child: const KomiIcon(
                         Icons.add_circle,
                         color: Colors.amber,
                         size: 16,
@@ -248,7 +249,11 @@ class _BrokenPage extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.broken_image_outlined, color: Colors.white54, size: 48),
+          KomiIcon(
+            Icons.broken_image_outlined,
+            color: Colors.white54,
+            size: 48,
+          ),
           SizedBox(height: 8),
           Text('Página ilegível', style: TextStyle(color: Colors.white54)),
         ],

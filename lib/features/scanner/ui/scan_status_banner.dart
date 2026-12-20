@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 
 import '../../../domain/usecases/scan_library.dart';
 import '../application/scan_controller.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Andamento e resumo do escaneamento (RF-003). Oculto quando ocioso.
 class ScanStatusBanner extends ConsumerWidget {
@@ -60,7 +61,7 @@ class ScanStatusBanner extends ConsumerWidget {
               ? scheme.primaryContainer
               : scheme.tertiaryContainer,
           child: ListTile(
-            leading: Icon(
+            leading: KomiIcon(
               summary.cancelled
                   ? Icons.cancel_outlined
                   : summary.issues.isEmpty
@@ -76,7 +77,7 @@ class ScanStatusBanner extends ConsumerWidget {
             onTap: () => showScanSummary(context, summary),
             trailing: IconButton(
               tooltip: 'Fechar',
-              icon: const Icon(Icons.close),
+              icon: const KomiIcon(Icons.close),
               onPressed: controller.dismiss,
             ),
           ),
@@ -85,7 +86,7 @@ class ScanStatusBanner extends ConsumerWidget {
           margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           color: scheme.errorContainer,
           child: ListTile(
-            leading: const Icon(Icons.error_outline),
+            leading: const KomiIcon(Icons.error_outline),
             title: const Text('Escaneamento interrompido por um erro'),
             subtitle: Text(
               'Obras já cadastradas foram mantidas.\n$message',
@@ -94,7 +95,7 @@ class ScanStatusBanner extends ConsumerWidget {
             ),
             trailing: IconButton(
               tooltip: 'Fechar',
-              icon: const Icon(Icons.close),
+              icon: const KomiIcon(Icons.close),
               onPressed: controller.dismiss,
             ),
           ),

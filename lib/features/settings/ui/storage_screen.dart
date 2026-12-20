@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/providers.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Ajustes → Armazenamento: quanto o cache de leitura ocupa e como limpar.
 class StorageScreen extends ConsumerStatefulWidget {
@@ -46,7 +47,7 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
           future: _size,
           builder: (context, snap) => ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.storage_outlined),
+            leading: const KomiIcon(Icons.storage_outlined),
             title: const Text('Cache de leitura'),
             subtitle: Text(
               snap.hasData
@@ -62,7 +63,7 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
         const SizedBox(height: 16),
         FilledButton.icon(
           onPressed: _busy ? null : _clear,
-          icon: const Icon(Icons.delete_sweep_outlined),
+          icon: const KomiIcon(Icons.delete_sweep_outlined),
           label: const Text('Limpar cache'),
         ),
       ],

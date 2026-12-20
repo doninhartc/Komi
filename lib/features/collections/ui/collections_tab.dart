@@ -9,6 +9,7 @@ import '../../../shared/widgets/comic_cover.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../application/collection_providers.dart';
 import 'collection_name_dialog.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Cria uma coleção pedindo o nome e abre a nova coleção.
 Future<void> createCollection(BuildContext context, WidgetRef ref) async {
@@ -68,7 +69,7 @@ class _CollectionCard extends StatelessWidget {
                 color: scheme.surfaceContainerHighest,
                 child: preview.isEmpty
                     ? Center(
-                        child: Icon(
+                        child: KomiIcon(
                           Icons.collections_bookmark_outlined,
                           color: scheme.outline,
                           size: 40,

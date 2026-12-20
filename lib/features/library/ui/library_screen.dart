@@ -21,6 +21,7 @@ import '../../scanner/ui/scan_status_banner.dart';
 import '../application/library_providers.dart';
 import 'filter_sheet.dart';
 import '../../../shared/widgets/error_view.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Biblioteca local (RF-001).
 class LibraryScreen extends ConsumerStatefulWidget {
@@ -62,7 +63,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         actions: [
           IconButton(
             tooltip: 'Organizar por série',
-            icon: const Icon(Icons.drive_file_move_outline),
+            icon: const KomiIcon(Icons.drive_file_move_outline),
             onPressed: () => context.push(Routes.organize),
           ),
         ],
@@ -73,7 +74,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             ? createCollection(context, ref)
             : showAddSheet(context, ref),
         isExtended: _fabExtended,
-        icon: const Icon(Icons.add),
+        icon: const KomiIcon(Icons.add),
         label: Text(_chip == _Chip.colecoes ? 'Nova coleção' : 'Adicionar'),
       ),
       body: Column(
@@ -140,12 +141,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
                     hintText: 'Pesquisar...',
-                    prefixIcon: const Icon(Icons.search),
+                    prefixIcon: const KomiIcon(Icons.search),
                     suffixIcon: query.search.isEmpty
                         ? null
                         : IconButton(
                             tooltip: 'Limpar pesquisa',
-                            icon: const Icon(Icons.close),
+                            icon: const KomiIcon(Icons.close),
                             onPressed: () {
                               _search.clear();
                               notifier.setSearch('');
@@ -160,13 +161,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 label: Text('${query.activeFilterCount}'),
                 child: IconButton(
                   tooltip: 'Filtros',
-                  icon: const Icon(Icons.filter_list),
+                  icon: const KomiIcon(Icons.filter_list),
                   onPressed: () => showFilterSheet(context),
                 ),
               ),
               PopupMenuButton<Object>(
                 tooltip: 'Ordenar e agrupar',
-                icon: const Icon(Icons.sort),
+                icon: const KomiIcon(Icons.sort),
                 onSelected: (v) => v is LibrarySort
                     ? notifier.setSort(v)
                     : notifier.setGroupSeries(!query.groupSeries),
@@ -189,7 +190,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 tooltip: query.viewMode == LibraryViewMode.grid
                     ? 'Ver em lista'
                     : 'Ver em grade',
-                icon: Icon(
+                icon: KomiIcon(
                   query.viewMode == LibraryViewMode.grid
                       ? Icons.view_list_outlined
                       : Icons.grid_view_outlined,
@@ -221,7 +222,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       'para montar a biblioteca.',
                   action: FilledButton.icon(
                     onPressed: () => context.push(Routes.folders),
-                    icon: const Icon(Icons.create_new_folder_outlined),
+                    icon: const KomiIcon(Icons.create_new_folder_outlined),
                     label: const Text('Adicionar pasta'),
                   ),
                 );
@@ -326,7 +327,7 @@ class _List extends StatelessWidget {
           ),
           title: Text(s.name),
           subtitle: Text('Série · ${s.items.length} obras'),
-          trailing: const Icon(Icons.chevron_right),
+          trailing: const KomiIcon(Icons.chevron_right),
           onTap: () => _openSeries(context, s),
         ),
       },
@@ -348,7 +349,7 @@ class _Chips extends StatelessWidget {
       child: ChoiceChip(
         // Altura de toque de 48 dp (acessibilidade).
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
-        avatar: icon == null ? null : Icon(icon, size: 18),
+        avatar: icon == null ? null : KomiIcon(icon, size: 18),
         label: Text(label),
         selected: value != null && selected == value,
         onSelected: (_) => onSelected(value),
@@ -389,7 +390,7 @@ Future<void> showAddSheet(BuildContext context, WidgetRef ref) {
         mainAxisSize: MainAxisSize.min,
         children: [
           ListTile(
-            leading: const Icon(Icons.create_new_folder_outlined),
+            leading: const KomiIcon(Icons.create_new_folder_outlined),
             title: const Text('Uma pasta inteira'),
             subtitle: const Text('Escaneia e traz todas as obras dela'),
             onTap: () {
@@ -398,7 +399,7 @@ Future<void> showAddSheet(BuildContext context, WidgetRef ref) {
             },
           ),
           ListTile(
-            leading: const Icon(Icons.cloud_download_outlined),
+            leading: const KomiIcon(Icons.cloud_download_outlined),
             title: const Text('Obras do Drive ou de arquivos'),
             subtitle: const Text('Marque vários de uma vez'),
             onTap: () {
@@ -407,7 +408,7 @@ Future<void> showAddSheet(BuildContext context, WidgetRef ref) {
             },
           ),
           ListTile(
-            leading: const Icon(Icons.folder_open_outlined),
+            leading: const KomiIcon(Icons.folder_open_outlined),
             title: const Text('Uma obra de uma pasta'),
             onTap: () {
               Navigator.pop(sheet);

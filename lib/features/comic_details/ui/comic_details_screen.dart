@@ -20,6 +20,7 @@ import '../../library/application/library_providers.dart';
 import 'edit_metadata_sheet.dart';
 import 'relink_sheet.dart';
 import '../../../shared/widgets/error_view.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Detalhes da obra: metadados, marcações e ações de manutenção.
 class ComicDetailsScreen extends ConsumerWidget {
@@ -96,7 +97,7 @@ class ComicDetailsScreen extends ConsumerWidget {
             actions: [
               IconButton(
                 tooltip: 'Editar informações',
-                icon: const Icon(Icons.edit_outlined),
+                icon: const KomiIcon(Icons.edit_outlined),
                 onPressed: () => showEditMetadataSheet(context, comic),
               ),
               PopupMenuButton<String>(
@@ -275,7 +276,7 @@ class ComicDetailsScreen extends ConsumerWidget {
                         onPressed: comic.isAvailable
                             ? () => context.push(Routes.reader(comic.id))
                             : null,
-                        icon: const Icon(Icons.chrome_reader_mode_outlined),
+                        icon: const KomiIcon(Icons.chrome_reader_mode_outlined),
                         label: Text(ctaTexto),
                       ),
                     ),
@@ -284,7 +285,7 @@ class ComicDetailsScreen extends ConsumerWidget {
                       Card(
                         color: scheme.errorContainer,
                         child: ListTile(
-                          leading: Icon(
+                          leading: KomiIcon(
                             Icons.link_off,
                             color: scheme.onErrorContainer,
                           ),
@@ -355,7 +356,7 @@ class ComicDetailsScreen extends ConsumerWidget {
                         tilePadding: const EdgeInsets.symmetric(horizontal: 16),
                         shape: const Border(),
                         collapsedShape: const Border(),
-                        leading: const Icon(Icons.info_outline),
+                        leading: const KomiIcon(Icons.info_outline),
                         title: const Text('Informações'),
                         childrenPadding: const EdgeInsets.fromLTRB(
                           16,
@@ -404,7 +405,7 @@ class ComicDetailsScreen extends ConsumerWidget {
                           children: [
                             Row(
                               children: [
-                                const Icon(Icons.bookmark_border, size: 20),
+                                const KomiIcon(Icons.bookmark_border, size: 20),
                                 const SizedBox(width: 8),
                                 Text('Marcadores', style: text.titleMedium),
                               ],
@@ -466,7 +467,7 @@ class _ActionToggle extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
+                KomiIcon(
                   icon,
                   color: selected
                       ? scheme.onPrimaryContainer
@@ -589,7 +590,7 @@ class _SeriesAndCollections extends ConsumerWidget {
         if (seriesName != null) ...[
           const _SectionTitle('Série'),
           ActionChip(
-            avatar: const Icon(Icons.layers_outlined, size: 18),
+            avatar: const KomiIcon(Icons.layers_outlined, size: 18),
             label: Text(
               comic.seriesNumber == null
                   ? seriesName
@@ -609,7 +610,7 @@ class _SeriesAndCollections extends ConsumerWidget {
                 onPressed: () => context.push(Routes.collection(c.id)),
               ),
             ActionChip(
-              avatar: const Icon(Icons.add, size: 18),
+              avatar: const KomiIcon(Icons.add, size: 18),
               label: Text(
                 collections.isEmpty ? 'Adicionar a uma coleção' : 'Gerenciar',
               ),

@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:komi/shared/icons/komi_icon.dart';
 import 'package:image/image.dart' as img;
 import 'package:komi/core/vision/classic_bubble_detector.dart';
 import 'package:komi/data/database/app_database.dart';
@@ -202,7 +203,10 @@ void main() {
     await toque(t, const Offset(380, 780));
     final g = await t.startGesture(const Offset(200, 600));
     await t.pump(const Duration(milliseconds: 700));
-    expect(find.byIcon(Icons.pause), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((w) => w is KomiIcon && w.icon == Icons.pause),
+      findsOneWidget,
+    );
     final congelado = matriz(t).getTranslation().y;
     await t.pump(
       const Duration(seconds: 6),
@@ -214,7 +218,10 @@ void main() {
     );
     await g.up();
     await t.pump(const Duration(milliseconds: 100));
-    expect(find.byIcon(Icons.pause), findsNothing);
+    expect(
+      find.byWidgetPredicate((w) => w is KomiIcon && w.icon == Icons.pause),
+      findsNothing,
+    );
     await fechar(t);
   });
 

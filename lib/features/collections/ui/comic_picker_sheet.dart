@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/extensions/string_extensions.dart';
 import '../../../shared/widgets/comic_cover.dart';
 import '../../library/application/library_providers.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Seleção múltipla de obras da biblioteca, com pesquisa.
 Future<List<int>> showComicPicker(
@@ -76,7 +77,7 @@ class _PickerState extends ConsumerState<_Picker> {
               child: TextField(
                 decoration: const InputDecoration(
                   hintText: 'Pesquisar por título',
-                  prefixIcon: Icon(Icons.search),
+                  prefixIcon: KomiIcon(Icons.search),
                 ),
                 onChanged: (v) => setState(() => _query = v),
               ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:komi/app/app.dart';
+import 'package:komi/shared/icons/komi_icon.dart';
 import 'package:komi/core/permissions/storage_permission.dart';
 import 'package:komi/data/providers.dart';
 import 'package:komi/domain/entities/library_folder.dart';
@@ -85,7 +86,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Nenhuma obra cadastrada'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is KomiIcon && w.icon == Icons.settings_outlined,
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Leitura'), findsOneWidget);
 

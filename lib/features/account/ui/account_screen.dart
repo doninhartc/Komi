@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/providers.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Ajustes → Conta Google. Opcional: sem conta o app funciona igual.
 class AccountScreen extends ConsumerStatefulWidget {
@@ -58,13 +59,13 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                       final user = await ref.read(googleAuthProvider).signIn();
                       await repo.connect(user);
                     }),
-              icon: const Icon(Icons.login),
+              icon: const KomiIcon(Icons.login),
               label: const Text('Entrar com Google'),
             ),
           ] else ...[
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const CircleAvatar(child: Icon(Icons.person)),
+              leading: const CircleAvatar(child: KomiIcon(Icons.person)),
               title: Text(account.displayName ?? account.email),
               subtitle: Text(account.email),
             ),
@@ -93,7 +94,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                           );
                         }
                       }),
-                icon: const Icon(Icons.sync),
+                icon: const KomiIcon(Icons.sync),
                 label: const Text('Sincronizar agora'),
               ),
               if (account.lastSyncAt != null)

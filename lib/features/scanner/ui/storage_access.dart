@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/providers.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Garante o acesso de leitura ao armazenamento, explicando antes por que ele
 /// é necessário. Retorna `true` se concedido.
@@ -13,7 +14,7 @@ Future<bool> ensureStorageAccess(BuildContext context, WidgetRef ref) async {
   final proceed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      icon: const Icon(Icons.folder_shared_outlined),
+      icon: const KomiIcon(Icons.folder_shared_outlined),
       title: const Text('Acesso aos arquivos'),
       content: const Text(
         'Para encontrar seus quadrinhos, o Komi precisa de permissão para ler '

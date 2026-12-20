@@ -2,8 +2,11 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import 'komi_brand.dart';
+
 import '../../app/theme/colors.dart';
 import '../../domain/entities/comic.dart';
+import '../icons/komi_icon.dart';
 
 /// Capa de uma obra, com indicadores de favorito, indisponibilidade e
 /// progresso. Proporção 2:3.
@@ -107,31 +110,43 @@ class ComicCover extends StatelessWidget {
   }
 }
 
-/// Selo "Novidade" para obras adicionadas há menos de 7 dias e ainda não lidas.
+/// Selo da capa. "Novidade" usa o desenho NOVO do Komi; outros textos (ex.:
+/// "Novo volume") ficam como etiqueta.
 class _NewLabel extends StatelessWidget {
   const _NewLabel(this.text);
   final String text;
 
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.topLeft,
-    child: Container(
-      margin: const EdgeInsets.all(6),
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.tertiary,
-        borderRadius: BorderRadius.circular(4),
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Align(
+      alignment: Alignment.topLeft,
+      child: Padding(
+        padding: const EdgeInsets.all(6),
+        child: text == 'Novidade'
+            ? const KomiBadge(
+                asset: 'assets/icons/badge_novo_bg.svg',
+                text: 'NOVO',
+                width: 38,
+              )
+            : Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                decoration: BoxDecoration(
+                  color: scheme.tertiary,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  text,
+                  style: TextStyle(
+                    fontSize: 9,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onTertiary,
+                  ),
+                ),
+              ),
       ),
-      child: Text(
-        text == 'Novidade' ? 'NOVO' : text,
-        style: TextStyle(
-          fontSize: 9,
-          fontWeight: FontWeight.w700,
-          color: Theme.of(context).colorScheme.onTertiary,
-        ),
-      ),
-    ),
-  );
+    );
+  }
 }
 
 class _Badge extends StatelessWidget {
@@ -158,7 +173,7 @@ class _Badge extends StatelessWidget {
           ),
           child: Padding(
             padding: const EdgeInsets.all(4),
-            child: Icon(icon, size: 14, color: Colors.white),
+            child: KomiIcon(icon, size: 14, color: Colors.white),
           ),
         ),
       ),
@@ -177,7 +192,7 @@ class _Placeholder extends StatelessWidget {
       color: scheme.secondaryContainer,
       child: LayoutBuilder(
         builder: (context, box) {
-          final icon = Icon(
+          final icon = KomiIcon(
             Icons.menu_book,
             color: scheme.onSecondaryContainer,
           );

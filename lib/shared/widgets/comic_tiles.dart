@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/entities/comic.dart';
 import '../../domain/enums/source_type.dart';
 import 'comic_cover.dart';
+import '../icons/komi_icon.dart';
 
 String formatLabel(SourceType t) => switch (t) {
   SourceType.localCbz => 'CBZ',
@@ -62,7 +63,7 @@ class ComicGridTile extends StatelessWidget {
                         foregroundColor: Colors.white,
                         minimumSize: const Size(48, 48),
                       ),
-                      icon: const Icon(Icons.more_vert),
+                      icon: const KomiIcon(Icons.more_vert),
                       onPressed: onMore,
                     ),
                   ),
@@ -129,10 +130,10 @@ class ComicListTile extends StatelessWidget {
       ),
       isThreeLine: comic.author != null,
       trailing: onMore == null
-          ? (comic.isFavorite ? const Icon(Icons.favorite, size: 18) : null)
+          ? (comic.isFavorite ? const KomiIcon(Icons.favorite, size: 18) : null)
           : IconButton(
               tooltip: 'Mais ações',
-              icon: const Icon(Icons.more_vert),
+              icon: const KomiIcon(Icons.more_vert),
               onPressed: onMore,
             ),
     );

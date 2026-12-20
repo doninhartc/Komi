@@ -7,6 +7,7 @@ import '../../../data/providers.dart';
 import '../../../domain/entities/comic.dart';
 import '../../collections/ui/add_to_collection_sheet.dart';
 import '../application/library_providers.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Ações rápidas de uma obra (toque longo na biblioteca).
 Future<void> showComicActions(BuildContext context, Comic comic) =>
@@ -51,7 +52,7 @@ class _Actions extends ConsumerWidget {
             const Divider(height: 1),
             if (comic.isAvailable)
               ListTile(
-                leading: const Icon(Icons.chrome_reader_mode_outlined),
+                leading: const KomiIcon(Icons.chrome_reader_mode_outlined),
                 title: const Text('Ler'),
                 onTap: () {
                   Navigator.pop(context);
@@ -59,7 +60,7 @@ class _Actions extends ConsumerWidget {
                 },
               ),
             SwitchListTile(
-              secondary: Icon(
+              secondary: KomiIcon(
                 comic.isFavorite ? Icons.favorite : Icons.favorite_border,
               ),
               title: const Text('Favorito'),
@@ -67,7 +68,7 @@ class _Actions extends ConsumerWidget {
               onChanged: (v) => repo.setFavorite(comic.id, v),
             ),
             SwitchListTile(
-              secondary: Icon(
+              secondary: KomiIcon(
                 comic.isReadLater
                     ? Icons.watch_later
                     : Icons.watch_later_outlined,
@@ -77,7 +78,7 @@ class _Actions extends ConsumerWidget {
               onChanged: (v) => repo.setReadLater(comic.id, v),
             ),
             ListTile(
-              leading: const Icon(Icons.collections_bookmark_outlined),
+              leading: const KomiIcon(Icons.collections_bookmark_outlined),
               title: const Text('Coleções…'),
               onTap: () {
                 Navigator.pop(context);
@@ -85,7 +86,7 @@ class _Actions extends ConsumerWidget {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.info_outline),
+              leading: const KomiIcon(Icons.info_outline),
               title: const Text('Detalhes'),
               onTap: () {
                 Navigator.pop(context);

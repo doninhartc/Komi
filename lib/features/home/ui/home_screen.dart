@@ -1,6 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+
+import '../../../shared/widgets/komi_brand.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path/path.dart' as p;
@@ -18,6 +21,7 @@ import '../../library/application/library_providers.dart';
 import '../../scanner/ui/scan_status_banner.dart';
 import '../application/home_providers.dart';
 import '../../../shared/widgets/error_view.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Tela inicial (RF-002). Seções sem conteúdo ficam ocultas.
 class HomeScreen extends ConsumerWidget {
@@ -41,26 +45,12 @@ class HomeScreen extends ConsumerWidget {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         scrolledUnderElevation: 0,
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.auto_stories,
-              size: 22,
-              color: Theme.of(context).colorScheme.tertiary,
-            ),
-            const SizedBox(width: 8),
-            const Text(
-              'KOMI',
-              style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 3),
-            ),
-          ],
-        ),
+        title: const KomiLogo(),
         actions: [
           // Atalho de busca: abre a Biblioteca, onde fica a pesquisa.
           IconButton(
             tooltip: 'Buscar',
-            icon: const Icon(Icons.search),
+            icon: const KomiIcon(Icons.search),
             onPressed: () => context.go(Routes.library),
           ),
         ],
@@ -92,7 +82,7 @@ class HomeScreen extends ConsumerWidget {
                         'e toque em "Escanear" para começar a ler.',
                     action: FilledButton.icon(
                       onPressed: () => context.push(Routes.folders),
-                      icon: const Icon(Icons.create_new_folder_outlined),
+                      icon: const KomiIcon(Icons.create_new_folder_outlined),
                       label: const Text('Adicionar pasta'),
                     ),
                   ),
@@ -220,7 +210,7 @@ class HomeScreen extends ConsumerWidget {
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
-                                      const Icon(Icons.folder_outlined),
+                                      const KomiIcon(Icons.folder_outlined),
                                       Text(
                                         p.basename(f.path),
                                         maxLines: 1,
@@ -417,14 +407,14 @@ class _Hero extends StatelessWidget {
                     Expanded(
                       child: FilledButton.icon(
                         onPressed: () => context.push(Routes.reader(comic.id)),
-                        icon: const Icon(Icons.play_arrow),
+                        icon: const KomiIcon(Icons.play_arrow),
                         label: Text(started ? 'Continuar' : 'Ler'),
                       ),
                     ),
                     const SizedBox(width: 12),
                     FilledButton.tonalIcon(
                       onPressed: () => context.push(Routes.comic(comic.id)),
-                      icon: const Icon(Icons.info_outline),
+                      icon: const KomiIcon(Icons.info_outline),
                       label: const Text('Detalhes'),
                     ),
                   ],

@@ -8,6 +8,7 @@ import '../../../data/providers.dart';
 import '../application/crop_math.dart';
 import 'crop_viewer.dart';
 import '../../../core/errors/user_message.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Seleção de uma região da página para recortar (RF-029). A página
 /// original não é alterada.
@@ -181,7 +182,7 @@ class _CropScreenState extends ConsumerState<CropScreen> {
                             dimension: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Icon(Icons.crop),
+                        : const KomiIcon(Icons.crop),
                     label: const Text('Recortar'),
                   ),
                 ],

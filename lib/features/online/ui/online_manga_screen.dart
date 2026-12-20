@@ -8,6 +8,7 @@ import '../../../data/providers.dart';
 import '../../../shared/widgets/error_view.dart';
 import 'online_widgets.dart';
 import 'online_reader_screen.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Detalhes de uma obra online: sinopse, idioma e lista de capítulos.
 class OnlineMangaScreen extends ConsumerStatefulWidget {
@@ -153,7 +154,7 @@ class _OnlineMangaScreenState extends ConsumerState<OnlineMangaScreen> {
                 subtitle: Text(
                   '${c.pages} páginas${c.volume == null ? '' : ' · Vol. ${c.volume}'}',
                 ),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const KomiIcon(Icons.chevron_right),
                 onTap: () => _read(i),
               ),
             if (_loading)

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'page_images.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Grade de miniaturas com navegação direta (RF-009) e escolha de capa
 /// (RF-004, toque longo).
@@ -91,7 +92,7 @@ Future<void> showThumbnailsSheet(
                                 fit: BoxFit.cover,
                                 width: double.infinity,
                                 errorBuilder: (_, _, _) => const Center(
-                                  child: Icon(Icons.broken_image_outlined),
+                                  child: KomiIcon(Icons.broken_image_outlined),
                                 ),
                               ),
                             ),

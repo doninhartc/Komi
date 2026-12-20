@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/errors/user_message.dart';
+import '../icons/komi_icon.dart';
 
 /// Erro amigável com a ação "Tentar de novo" (em vez da exceção crua).
 class ErrorView extends StatelessWidget {
@@ -20,7 +21,7 @@ class ErrorView extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.error_outline, size: 48),
+                const KomiIcon(Icons.error_outline, size: 48),
                 const SizedBox(height: 12),
                 Text(userMessage(error), textAlign: TextAlign.center),
                 if (onRetry != null) ...[

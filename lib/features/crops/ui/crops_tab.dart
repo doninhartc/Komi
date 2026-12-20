@@ -7,6 +7,7 @@ import '../../../data/providers.dart';
 import '../../../domain/entities/organization.dart';
 import '../../../shared/widgets/empty_state.dart';
 import 'crop_viewer.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 final allCropsProvider = StreamProvider<List<PageCrop>>(
   (ref) => ref.watch(cropRepositoryProvider).watchAll(),
@@ -50,7 +51,7 @@ class CropGrid extends StatelessWidget {
               fit: BoxFit.cover,
               cacheWidth: (160 * dpr).round(),
               errorBuilder: (_, _, _) =>
-                  const Center(child: Icon(Icons.broken_image_outlined)),
+                  const Center(child: KomiIcon(Icons.broken_image_outlined)),
             ),
           ),
         ),

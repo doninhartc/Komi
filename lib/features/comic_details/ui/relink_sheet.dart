@@ -9,6 +9,7 @@ import '../../../domain/enums/source_type.dart';
 import '../../../domain/usecases/relink_comic.dart';
 import '../../scanner/ui/storage_access.dart';
 import '../../../core/errors/user_message.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Localizar novamente o arquivo de uma obra (RF-005): o usuário escolhe a
 /// pasta onde ele está agora; o Komi sugere o arquivo com o mesmo conteúdo.
@@ -132,7 +133,7 @@ class _RelinkSheetState extends ConsumerState<_RelinkSheet> {
               const SizedBox(height: 16),
               OutlinedButton.icon(
                 onPressed: _busy ? null : _pick,
-                icon: const Icon(Icons.folder_open),
+                icon: const KomiIcon(Icons.folder_open),
                 label: Text(
                   _dir == null ? 'Escolher pasta' : 'Escolher outra pasta',
                 ),
@@ -163,7 +164,7 @@ class _RelinkSheetState extends ConsumerState<_RelinkSheet> {
                       children: [
                         for (final o in _options!)
                           ListTile(
-                            leading: Icon(
+                            leading: KomiIcon(
                               o.matches ? Icons.verified : Icons.help_outline,
                             ),
                             title: Text(o.name),

@@ -11,6 +11,7 @@ import '../../../domain/usecases/comic_importer.dart';
 import '../../../domain/usecases/scan_planner.dart';
 import '../../../shared/widgets/comic_tiles.dart';
 import 'storage_access.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Adiciona uma obra individual sem cadastrar a pasta para escaneamento
 /// (RF-073). Mesmas regras de identificação e duplicidade do RF-003.
@@ -62,7 +63,7 @@ Future<void> addComicManually(BuildContext context, WidgetRef ref) async {
                 children: [
                   for (final c in candidates)
                     ListTile(
-                      leading: Icon(
+                      leading: KomiIcon(
                         c.isFolder
                             ? Icons.photo_library_outlined
                             : Icons.archive_outlined,

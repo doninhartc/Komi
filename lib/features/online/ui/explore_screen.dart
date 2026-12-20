@@ -15,6 +15,7 @@ import 'web_providers.dart';
 import 'web_source_editor.dart';
 import 'showcase_detail.dart';
 import '../../../domain/web/web_models.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Explorar: catálogo online do MangaDex (API oficial, grátis). Só busca
 /// quando a pessoa digita, para respeitar o limite de pedidos da API.
@@ -133,7 +134,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               textInputAction: TextInputAction.search,
               decoration: const InputDecoration(
                 hintText: 'Buscar no catálogo...',
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: KomiIcon(Icons.search),
               ),
             ),
           ),
@@ -240,7 +241,7 @@ class _Inicio extends ConsumerWidget {
                             Row(
                               children: [
                                 if (h.saved)
-                                  Icon(
+                                  KomiIcon(
                                     Icons.star,
                                     size: 14,
                                     color: scheme.tertiary,
@@ -277,7 +278,7 @@ class _Inicio extends ConsumerWidget {
           'Fontes salvas',
           trailing: TextButton.icon(
             onPressed: () => showSourceEditor(context, ref),
-            icon: const Icon(Icons.add),
+            icon: const KomiIcon(Icons.add),
             label: const Text('Adicionar'),
           ),
         ),
@@ -292,7 +293,7 @@ class _Inicio extends ConsumerWidget {
         else
           for (final s in sortSourcesForSearch(sources))
             ListTile(
-              leading: Icon(
+              leading: KomiIcon(
                 s.favorite ? Icons.star : Icons.public,
                 color: s.favorite ? scheme.tertiary : null,
               ),
@@ -384,12 +385,13 @@ class _Inicio extends ConsumerWidget {
                           child: ColoredBox(
                             color: scheme.surfaceContainerHighest,
                             child: value[i].coverUrl == null
-                                ? const Icon(Icons.menu_book_outlined)
+                                ? const KomiIcon(Icons.menu_book_outlined)
                                 : Image.network(
                                     value[i].coverUrl!,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (_, _, _) =>
-                                        const Icon(Icons.broken_image_outlined),
+                                    errorBuilder: (_, _, _) => const KomiIcon(
+                                      Icons.broken_image_outlined,
+                                    ),
                                   ),
                           ),
                         ),

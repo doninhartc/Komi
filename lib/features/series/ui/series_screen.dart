@@ -10,6 +10,7 @@ import '../../../shared/widgets/comic_views.dart';
 import '../../collections/ui/collection_name_dialog.dart';
 import '../../library/application/library_providers.dart';
 import '../../library/ui/comic_actions_sheet.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Obras de uma série, em ordem de número (RF-027).
 final seriesComicsProvider = Provider.family<List<Comic>, int>((ref, seriesId) {
@@ -38,7 +39,7 @@ class SeriesScreen extends ConsumerWidget {
         actions: [
           IconButton(
             tooltip: 'Renomear série',
-            icon: const Icon(Icons.edit_outlined),
+            icon: const KomiIcon(Icons.edit_outlined),
             onPressed: series == null
                 ? null
                 : () async {

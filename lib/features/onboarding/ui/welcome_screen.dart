@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+
+import '../../../shared/widgets/komi_brand.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
 import '../../../data/providers.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Chave da preferência que marca a boas-vindas como concluída.
 const onboardingDonePrefKey = 'onboarding.done';
@@ -58,13 +62,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
           child: Column(
             children: [
               const Spacer(flex: 2),
-              Text(
-                'KOMI',
-                style: text.displayMedium?.copyWith(
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 4,
-                ),
-              ),
+              const KomiLogo(height: 56),
               const SizedBox(height: 12),
               Text(
                 'Seus quadrinhos, num lugar só.',
@@ -74,7 +72,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
               const Spacer(flex: 3),
               FilledButton.icon(
                 onPressed: _busy ? null : _google,
-                icon: const Icon(Icons.login),
+                icon: const KomiIcon(Icons.login),
                 label: const Text('Continuar com Google'),
               ),
               const SizedBox(height: 12),

@@ -5,6 +5,7 @@ import '../../../data/providers.dart';
 import '../../../domain/entities/reader_settings.dart';
 import '../../../domain/enums/enums.dart';
 import '../../reader/application/reader_providers.dart';
+import '../../../shared/icons/komi_icon.dart';
 
 /// Preferências de leitura (RF-039). Usado nos Ajustes e no leitor; as
 /// alterações são salvas na hora e valem para LOCAL e ONLINE.
@@ -74,12 +75,12 @@ class ReadingPreferencesForm extends ConsumerWidget {
             segments: const [
               ButtonSegment(
                 value: ReadingDirection.ltr,
-                icon: Icon(Icons.arrow_forward),
+                icon: KomiIcon(Icons.arrow_forward),
                 label: Text('Esq. → dir.'),
               ),
               ButtonSegment(
                 value: ReadingDirection.rtl,
-                icon: Icon(Icons.arrow_back),
+                icon: KomiIcon(Icons.arrow_back),
                 label: Text('Dir. → esq.'),
               ),
             ],
@@ -94,12 +95,12 @@ class ReadingPreferencesForm extends ConsumerWidget {
             segments: const [
               ButtonSegment(
                 value: PageMode.single,
-                icon: Icon(Icons.crop_portrait),
+                icon: KomiIcon(Icons.crop_portrait),
                 label: Text('Única'),
               ),
               ButtonSegment(
                 value: PageMode.double,
-                icon: Icon(Icons.menu_book_outlined),
+                icon: KomiIcon(Icons.menu_book_outlined),
                 label: Text('Dupla'),
               ),
             ],
