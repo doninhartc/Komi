@@ -7,6 +7,7 @@ import '../../../data/providers.dart';
 import '../../../domain/entities/organization.dart';
 import '../../../shared/widgets/comic_cover.dart';
 import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/error_view.dart';
 
 final historyProvider = StreamProvider<List<HistoryEntry>>(
   (ref) => ref.watch(historyRepositoryProvider).watchRecent(),
@@ -52,7 +53,17 @@ class HistoryTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final entries = ref.watch(historyProvider).value ?? const [];
+    final hist = ref.watch(historyProvider);
+    if (hist.isLoading && !hist.hasValue) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (hist.hasError && !hist.hasValue) {
+      return ErrorView(
+        error: hist.error!,
+        onRetry: () => ref.invalidate(historyProvider),
+      );
+    }
+    final entries = hist.value ?? const [];
     if (entries.isEmpty) {
       return const EmptyState(
         icon: Icons.history,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -36,8 +38,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     text: ref.read(libraryQueryProvider).search,
   );
 
+  Timer? _debounce;
+
   @override
   void dispose() {
+    _debounce?.cancel();
     _search.dispose();
     super.dispose();
   }
@@ -99,7 +104,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               Expanded(
                 child: TextField(
                   controller: _search,
-                  onChanged: notifier.setSearch,
+                  onChanged: (t) {
+                    // Espera 250 ms parado antes de filtrar a biblioteca.
+                    _debounce?.cancel();
+                    _debounce = Timer(
+                      const Duration(milliseconds: 250),
+                      () => notifier.setSearch(t),
+                    );
+                  },
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
                     hintText: 'Pesquisar por título',

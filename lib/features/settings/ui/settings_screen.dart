@@ -33,6 +33,12 @@ class SettingsScreen extends StatelessWidget {
             subtitle: const Text('Onde estão seus quadrinhos'),
             onTap: () => context.push(Routes.folders),
           ),
+          ListTile(
+            leading: const Icon(Icons.storage_outlined),
+            title: const Text('Armazenamento'),
+            subtitle: const Text('Cache de leitura e limpeza'),
+            onTap: () => context.push(Routes.storage),
+          ),
           const _VersionTile(),
         ],
       ),

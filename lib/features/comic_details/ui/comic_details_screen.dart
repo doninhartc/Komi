@@ -43,16 +43,7 @@ class ComicDetailsScreen extends ConsumerWidget {
       ),
     );
     if (ok != true) return;
-    // Recortes ficam no armazenamento interno: apaga os arquivos também.
-    final crops = ref.read(cropRepositoryProvider);
-    for (final c in await crops.getForComic(comic.id)) {
-      await crops.delete(c);
-    }
-    await ref.read(comicRepositoryProvider).delete(comic.id);
-    await ref.read(seriesRepositoryProvider).deleteEmpty();
-    if (comic.coverPath != null) {
-      await ref.read(coverStoreProvider).delete(comic.coverPath!);
-    }
+    await ref.read(removeComicProvider)(comic.id);
     if (context.mounted) context.pop();
   }
 

@@ -20,11 +20,15 @@ class ExtractionCache {
     this._root, {
     this.native = const NativeArchiveReader(),
     this.maxEntries = 5,
+    this.maxBytes = 1024 * 1024 * 1024,
   });
 
   final Future<Directory> _root;
   final NativeArchiveReader native;
   final int maxEntries;
+
+  /// Teto de espaço do cache (padrão 1 GB). A obra em uso nunca é apagada.
+  final int maxBytes;
 
   static const _manifestName = '.komi_pages.json';
 
@@ -74,6 +78,10 @@ class ExtractionCache {
     return '${stat.size}:${stat.modified.millisecondsSinceEpoch}';
   }
 
+  /// Apaga as obras mais antigas até caber nos limites, poupando [keep].
+  Future<void> trim({required String keep}) async =>
+      _evict(await _root, keep: keep);
+
   Future<void> _evict(Directory root, {required String keep}) async {
     final entries = <(Directory, DateTime)>[];
     await for (final e in root.list(followLinks: false)) {
@@ -87,14 +95,43 @@ class ExtractionCache {
       ));
     }
     entries.sort((a, b) => b.$2.compareTo(a.$2));
-    for (final (dir, _) in entries.skip(maxEntries - 1)) {
+    // Mais recentes primeiro: mantém enquanto couber no limite de obras e de bytes.
+    var used = await _dirSize(Directory(keep));
+    var kept = 1;
+    for (final (dir, _) in entries) {
+      final size = await _dirSize(dir);
+      if (kept < maxEntries && used + size <= maxBytes) {
+        kept++;
+        used += size;
+        continue;
+      }
       try {
         await dir.delete(recursive: true);
       } catch (_) {}
     }
   }
 
-  /// Tamanho ocupado (para o gerenciamento de armazenamento futuro).
+  Future<int> _dirSize(Directory d) async {
+    var total = 0;
+    if (!await d.exists()) return 0;
+    await for (final e in d.list(recursive: true, followLinks: false)) {
+      if (e is File) total += await e.length();
+    }
+    return total;
+  }
+
+  /// "Limpar cache": apaga todas as obras extraídas. Os arquivos originais e a
+  /// biblioteca não são tocados; a próxima abertura extrai de novo.
+  Future<void> clear() async {
+    final root = await _root;
+    await for (final e in root.list(followLinks: false)) {
+      try {
+        await e.delete(recursive: true);
+      } catch (_) {}
+    }
+  }
+
+  /// Tamanho ocupado pelo cache de leitura.
   Future<int> sizeInBytes() async {
     final root = await _root;
     var total = 0;

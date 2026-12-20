@@ -197,7 +197,9 @@ class ReaderControls extends StatelessWidget {
                             child: Slider(
                               value: c.spreadIndex.toDouble(),
                               max: last.toDouble(),
-                              divisions: last,
+                              divisions: last <= 50
+                                  ? last
+                                  : null, // sem marcas em obras longas
                               label: pageLabel(c),
                               onChanged: (v) =>
                                   c.goToSpread(v.round(), animate: false),

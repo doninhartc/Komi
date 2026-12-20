@@ -11,6 +11,7 @@ import '../features/library/ui/read_later_tab.dart';
 import '../features/reader/ui/reader_screen.dart';
 import '../features/account/ui/account_screen.dart';
 import '../features/onboarding/ui/welcome_screen.dart';
+import '../features/settings/ui/storage_screen.dart';
 import '../features/scanner/ui/folders_screen.dart';
 import '../features/series/ui/series_screen.dart';
 import '../features/settings/ui/reading_settings_screen.dart';
@@ -32,6 +33,7 @@ abstract final class Routes {
   static const settings = '/settings';
   static const readingSettings = '/settings/reading';
   static const account = '/settings/account';
+  static const storage = '/settings/storage';
   // Telas em tela cheia (fora das áreas)
   static const folders = '/folders';
   static const welcome = '/welcome';
@@ -72,6 +74,7 @@ GoRouter buildRouter() => GoRouter(
         body: const HistoryTab(),
       ),
     ),
+    GoRoute(path: Routes.storage, builder: (_, _) => const StorageScreen()),
     GoRoute(path: Routes.account, builder: (_, _) => const AccountScreen()),
     GoRoute(
       path: '/comic/:id',

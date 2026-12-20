@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
 import '../core/google/google_auth.dart';
+import '../domain/usecases/remove_comic.dart';
 import 'sync/drive_app_data.dart';
 import 'sync/sync_service.dart';
 import 'repositories/drift_account_repository.dart';
@@ -190,5 +191,17 @@ final syncServiceProvider = Provider<SyncService>(
     ref.watch(appDatabaseProvider),
     DriveAppData(http.Client(), ref.watch(googleAuthProvider).driveToken),
     ref.watch(preferencesRepositoryProvider),
+  ),
+);
+
+final removeComicProvider = Provider<RemoveComic>(
+  (ref) => RemoveComic(
+    comics: ref.watch(comicRepositoryProvider),
+    crops: ref.watch(cropRepositoryProvider),
+    series: ref.watch(seriesRepositoryProvider),
+    deleteFile: (path) async {
+      final f = File(path);
+      if (await f.exists()) await f.delete();
+    },
   ),
 );

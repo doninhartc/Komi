@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router.dart';
 import '../../../shared/widgets/comic_views.dart';
 import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/error_view.dart';
 import '../application/library_providers.dart';
 import 'comic_actions_sheet.dart';
 
@@ -14,9 +15,17 @@ class ReadLaterTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final comics = (ref.watch(allComicsProvider).value ?? const [])
-        .where((c) => c.isReadLater)
-        .toList();
+    final all = ref.watch(allComicsProvider);
+    if (all.isLoading && !all.hasValue) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (all.hasError && !all.hasValue) {
+      return ErrorView(
+        error: all.error!,
+        onRetry: () => ref.invalidate(allComicsProvider),
+      );
+    }
+    final comics = (all.value ?? const []).where((c) => c.isReadLater).toList();
     final progress = ref.watch(progressMapProvider).value ?? const {};
     if (comics.isEmpty) {
       return const EmptyState(
