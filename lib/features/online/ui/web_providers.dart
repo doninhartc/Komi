@@ -12,7 +12,8 @@ final webHistoryProvider = FutureProvider<List<WebReadingHistory>>(
   (ref) => ref.watch(webRepositoryProvider).history(),
 );
 
-/// Vitrine "Em cartaz" (uma consulta ao abrir o Explorar).
-final showcaseItemsProvider = FutureProvider<List<ShowcaseItem>>(
-  (ref) => ref.watch(showcaseProvider).nowPublishing(),
-);
+/// Uma fileira da vitrine (carrega quando a fileira aparece na tela).
+final showcaseItemsProvider =
+    FutureProvider.family<List<ShowcaseItem>, ShowcaseQuery>(
+      (ref, q) => ref.watch(showcaseProvider).fetch(q),
+    );

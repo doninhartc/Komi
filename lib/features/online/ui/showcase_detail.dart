@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -8,6 +9,7 @@ import '../../../domain/web/web_models.dart';
 import 'web_browser_screen.dart';
 import 'web_providers.dart';
 import 'web_source_editor.dart';
+import '../../../data/web/source_suggestions.dart';
 import '../../../shared/icons/komi_icon.dart';
 
 /// Detalhes de uma obra da vitrine, com "Buscar nas suas fontes".
@@ -95,7 +97,7 @@ class _Detail extends ConsumerWidget {
             icon: const KomiIcon(Icons.add),
             label: const Text('Adicionar fonte'),
           ),
-        ] else
+        ] else ...[
           for (final s in fontes)
             ListTile(
               contentPadding: EdgeInsets.zero,
@@ -106,6 +108,7 @@ class _Detail extends ConsumerWidget {
               ),
               trailing: const KomiIcon(Icons.open_in_new),
               onTap: () {
+                final messenger = ScaffoldMessenger.of(context);
                 Navigator.pop(context);
                 context.push(
                   Routes.web,
@@ -115,8 +118,43 @@ class _Detail extends ConsumerWidget {
                     title: s.name,
                   ),
                 );
+                if (!s.confirmed) {
+                  // A busca deste site é um palpite: deixa o título pronto para colar.
+                  Clipboard.setData(ClipboardData(text: item.title));
+                  messenger.showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Se a busca não achar nada, cole o título (copiado) na busca do site.',
+                      ),
+                    ),
+                  );
+                }
               },
             ),
+        ],
+        // Poucas fontes: sugere sites oficiais e pergunta antes de adicionar.
+        if (fontes.length < 2) ...[
+          const SizedBox(height: 16),
+          Text('Quer mais fontes?', style: text.titleMedium),
+          for (final sug in pendingSuggestions(fontes).take(3))
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text('${sug.name} · ${sug.language.label}'),
+              subtitle: Text(
+                sug.about,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: TextButton(
+                onPressed: () => confirmAddSuggestion(context, ref, sug),
+                child: const Text('Adicionar'),
+              ),
+            ),
+          TextButton(
+            onPressed: () => showSuggestionsSheet(context, ref),
+            child: const Text('Ver todas as sugestões'),
+          ),
+        ],
       ],
     );
   }

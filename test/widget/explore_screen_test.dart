@@ -8,6 +8,9 @@ import 'package:http/testing.dart';
 import 'package:komi/data/database/app_database.dart';
 import 'package:komi/data/online/showcase.dart';
 import 'package:komi/data/providers.dart';
+import 'package:komi/data/repositories/drift_misc_repositories.dart';
+import 'package:komi/data/web/search_discovery.dart';
+import 'package:komi/data/web/web_repository.dart';
 import 'package:komi/features/online/ui/explore_screen.dart';
 
 import '../unit/database/test_database.dart';
@@ -20,6 +23,19 @@ Widget _app(
   overrides: [
     appDatabaseProvider.overrideWithValue(db),
     showcaseProvider.overrideWithValue(AniListShowcase(client)),
+    searchDiscoveryProvider.overrideWithValue(
+      SearchDiscovery(
+        MockClient(
+          (r) async => http.Response(
+            '<form action="/"><input type="search" name="busca"></form>',
+            200,
+          ),
+        ),
+      ),
+    ),
+    plainHttpProvider.overrideWithValue(
+      MockClient((r) async => http.Response('ok', 200)),
+    ),
   ],
   child: MaterialApp(
     home: MediaQuery(
@@ -34,7 +50,7 @@ Widget _app(
 
 void main() {
   testWidgets(
-    'Explorar: fontes salvas (vazio), Em cartaz da vitrine e detalhes com busca nas fontes',
+    'Explorar: fontes salvas (vazio), fileiras da vitrine e detalhes com busca nas fontes',
     (t) async {
       final db = createTestDatabase();
       final client = MockClient(
@@ -63,15 +79,15 @@ void main() {
       expect(find.text('Fontes salvas'), findsOneWidget);
       expect(find.textContaining('ainda não adicionou fontes'), findsOneWidget);
       await t.scrollUntilVisible(
-        find.text('Obra em Cartaz'),
+        find.text('Em cartaz'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('Em cartaz'), findsOneWidget);
+      expect(find.text('Obra em Cartaz'), findsWidgets);
 
       await t.drag(find.byType(Scrollable).first, const Offset(0, -150));
       await t.pumpAndSettle();
-      await t.tap(find.text('Obra em Cartaz'));
+      await t.tap(find.text('Obra em Cartaz').first);
       await t.pumpAndSettle();
       expect(find.text('Sinopse da obra.'), findsOneWidget);
       expect(find.text('Buscar nas suas fontes'), findsOneWidget);
@@ -79,6 +95,10 @@ void main() {
         find.text('Adicionar fonte'),
         findsOneWidget,
       ); // nenhuma fonte cadastrada
+      expect(
+        find.text('Quer mais fontes?'),
+        findsOneWidget,
+      ); // sugestões oficiais
       await t.pumpWidget(const SizedBox.shrink());
       await t.pump(Duration.zero);
       await db.close();
@@ -104,7 +124,7 @@ void main() {
   });
 
   testWidgets(
-    'adicionar fonte: preenche, salva, a folha fecha e a fonte aparece',
+    'adicionar fonte só com o link: acha a busca, salva, fecha a folha e mostra a fonte',
     (t) async {
       final db = createTestDatabase();
       await t.pumpWidget(
@@ -115,23 +135,82 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Adicionar fonte'), findsOneWidget);
 
-      // Dados inválidos: mostra o erro e não fecha.
+      // Link vazio: avisa e não fecha.
       await t.tap(find.text('Salvar'));
       await t.pumpAndSettle();
-      expect(find.textContaining('Dê um nome'), findsOneWidget);
+      expect(find.textContaining('Digite o endereço'), findsOneWidget);
 
-      final campos = find.descendant(
-        of: find.byType(BottomSheet),
-        matching: find.byType(TextField),
-      );
-      await t.enterText(campos.at(0), 'Meu site');
-      await t.enterText(campos.at(1), 'https://exemplo.com');
-      await t.enterText(campos.at(2), 'https://exemplo.com/?s={query}');
+      final campo = find
+          .descendant(
+            of: find.byType(BottomSheet),
+            matching: find.byType(TextField),
+          )
+          .first;
+      await t.enterText(campo, 'exemplo.com');
       await t.tap(find.text('Salvar'));
       await t.pumpAndSettle();
       expect(find.text('Adicionar fonte'), findsNothing); // folha fechada
-      expect(find.text('Meu site'), findsOneWidget);
+      expect(find.text('Exemplo'), findsOneWidget); // nome pelo domínio
       expect(find.textContaining('PT-BR · exemplo.com'), findsOneWidget);
+      expect(
+        find.textContaining('Achei a busca do site sozinho'),
+        findsOneWidget,
+      );
+      final fonte = (await WebRepository(
+        DriftPreferencesRepository(db),
+      ).sources()).single;
+      expect(fonte.searchUrlTemplate, 'https://exemplo.com/?busca={query}');
+      await t.pumpWidget(const SizedBox.shrink());
+      await t.pump(Duration.zero);
+      await db.close();
+    },
+  );
+
+  testWidgets(
+    'Descobrir fontes: pergunta "Adicionar?" e só salva se a pessoa aceitar',
+    (t) async {
+      final db = createTestDatabase();
+      await t.pumpWidget(
+        _app(MockClient((r) async => throw Exception('offline')), db: db),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text('Descobrir'));
+      await t.pumpAndSettle();
+      expect(find.text('Descobrir fontes'), findsOneWidget);
+      await t.tap(
+        find
+            .descendant(
+              of: find.byType(BottomSheet),
+              matching: find.text('Adicionar'),
+            )
+            .first,
+      );
+      await t.pumpAndSettle();
+      expect(find.textContaining('Adicionar MangaDex?'), findsOneWidget);
+      await t.tap(find.text('Agora não'));
+      await t.pumpAndSettle();
+      expect(
+        await WebRepository(DriftPreferencesRepository(db)).sources(),
+        isEmpty,
+      ); // não salvou
+
+      await t.tap(
+        find
+            .descendant(
+              of: find.byType(BottomSheet),
+              matching: find.text('Adicionar'),
+            )
+            .first,
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(FilledButton, 'Adicionar'));
+      await t.pumpAndSettle();
+      expect(
+        (await WebRepository(
+          DriftPreferencesRepository(db),
+        ).sources()).map((e) => e.name),
+        ['MangaDex'],
+      );
       await t.pumpWidget(const SizedBox.shrink());
       await t.pump(Duration.zero);
       await db.close();

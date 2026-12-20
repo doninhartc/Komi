@@ -24,6 +24,7 @@ class WebSource {
     required this.searchUrlTemplate,
     this.language = WebLanguage.ptBr,
     this.favorite = false,
+    this.confirmed = true,
   });
 
   final String id;
@@ -33,12 +34,17 @@ class WebSource {
   final WebLanguage language;
   final bool favorite;
 
+  /// Falso quando o endereço de busca é um palpite (`?s=`) que o app não
+  /// conseguiu confirmar no site: a busca pode não achar nada.
+  final bool confirmed;
+
   WebSource copyWith({
     String? name,
     String? baseUrl,
     String? searchUrlTemplate,
     WebLanguage? language,
     bool? favorite,
+    bool? confirmed,
   }) => WebSource(
     id: id,
     name: name ?? this.name,
@@ -46,6 +52,7 @@ class WebSource {
     searchUrlTemplate: searchUrlTemplate ?? this.searchUrlTemplate,
     language: language ?? this.language,
     favorite: favorite ?? this.favorite,
+    confirmed: confirmed ?? this.confirmed,
   );
 
   Map<String, Object?> toJson() => {
@@ -55,6 +62,7 @@ class WebSource {
     'search': searchUrlTemplate,
     'lang': language.label,
     'fav': favorite,
+    'ok': confirmed,
   };
 
   factory WebSource.fromJson(Map<String, Object?> j) => WebSource(
@@ -64,6 +72,7 @@ class WebSource {
     searchUrlTemplate: j['search']! as String,
     language: WebLanguage.parse(j['lang'] as String?),
     favorite: j['fav'] == true,
+    confirmed: j['ok'] != false,
   );
 
   /// Endereço de busca para [query], com o texto codificado para URL.

@@ -10,12 +10,13 @@ import '../../../data/providers.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_view.dart';
 import 'online_widgets.dart';
+import '../../../data/online/showcase.dart';
+import '../../../shared/icons/komi_icon.dart';
 import 'web_browser_screen.dart';
 import 'web_providers.dart';
 import 'web_source_editor.dart';
 import 'showcase_detail.dart';
 import '../../../domain/web/web_models.dart';
-import '../../../shared/icons/komi_icon.dart';
 
 /// Explorar: catálogo online do MangaDex (API oficial, grátis). Só busca
 /// quando a pessoa digita, para respeitar o limite de pedidos da API.
@@ -189,7 +190,6 @@ class _Inicio extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final history = ref.watch(webHistoryProvider).value ?? const [];
     final sources = ref.watch(webSourcesProvider).value ?? const [];
-    final cartaz = ref.watch(showcaseItemsProvider);
 
     Widget titulo(String t, {Widget? trailing}) => Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 8, 4),
@@ -281,10 +281,19 @@ class _Inicio extends ConsumerWidget {
         ],
         titulo(
           'Fontes salvas',
-          trailing: TextButton.icon(
-            onPressed: () => showSourceEditor(context, ref),
-            icon: const KomiIcon(Icons.add),
-            label: const Text('Adicionar'),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextButton(
+                onPressed: () => showSuggestionsSheet(context, ref),
+                child: const Text('Descobrir'),
+              ),
+              TextButton.icon(
+                onPressed: () => showSourceEditor(context, ref),
+                icon: const KomiIcon(Icons.add),
+                label: const Text('Adicionar'),
+              ),
+            ],
           ),
         ),
         if (sources.isEmpty)
@@ -355,18 +364,84 @@ class _Inicio extends ConsumerWidget {
                 ],
               ),
             ),
-        titulo('Em cartaz'),
-        switch (cartaz) {
-          AsyncLoading() => const Padding(
-            padding: EdgeInsets.all(24),
+        const _Fileira('Em cartaz', ShowcaseQuery(ShowcaseKind.emCartaz)),
+        const _Fileira('Populares', ShowcaseQuery(ShowcaseKind.populares)),
+        const _Fileira(
+          'Mais bem avaliados',
+          ShowcaseQuery(ShowcaseKind.melhores),
+        ),
+        const _Fileira('Lançamentos', ShowcaseQuery(ShowcaseKind.lancamentos)),
+        const _Fileira(
+          'Ação',
+          ShowcaseQuery(ShowcaseKind.genero, genre: 'Action'),
+        ),
+        const _Fileira(
+          'Romance',
+          ShowcaseQuery(ShowcaseKind.genero, genre: 'Romance'),
+        ),
+        const _Fileira(
+          'Fantasia',
+          ShowcaseQuery(ShowcaseKind.genero, genre: 'Fantasy'),
+        ),
+        const _Fileira(
+          'Comédia',
+          ShowcaseQuery(ShowcaseKind.genero, genre: 'Comedy'),
+        ),
+        const _Fileira(
+          'Terror',
+          ShowcaseQuery(ShowcaseKind.genero, genre: 'Horror'),
+        ),
+        const _Fileira(
+          'Cotidiano',
+          ShowcaseQuery(ShowcaseKind.genero, genre: 'Slice of Life'),
+        ),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 8, 16, 100),
+          child: Text(
+            'Fileiras: dados do AniList. Busca no catálogo: MangaDex.',
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Uma fileira horizontal da vitrine; só consulta quando aparece na tela.
+class _Fileira extends ConsumerWidget {
+  const _Fileira(this.titulo, this.query);
+  final String titulo;
+  final ShowcaseQuery query;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final dados = ref.watch(showcaseItemsProvider(query));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 8, 4),
+          child: Text(
+            titulo,
+            style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ),
+        switch (dados) {
+          AsyncLoading() => const SizedBox(
+            height: 120,
             child: Center(child: CircularProgressIndicator()),
           ),
           AsyncError(:final error) => SizedBox(
-            height: 180,
+            height: 150,
             child: ErrorView(
               error: error,
-              onRetry: () => ref.invalidate(showcaseItemsProvider),
+              onRetry: () => ref.invalidate(showcaseItemsProvider(query)),
             ),
+          ),
+          AsyncData(:final value) when value.isEmpty => const SizedBox(
+            height: 60,
+            child: Center(child: Text('Nada por aqui agora.')),
           ),
           AsyncData(:final value) => SizedBox(
             height: 230,
@@ -417,12 +492,6 @@ class _Inicio extends ConsumerWidget {
             ),
           ),
         },
-        const Padding(
-          padding: EdgeInsets.fromLTRB(16, 8, 16, 100),
-          child: Text(
-            'Em cartaz: dados do AniList. Busca no catálogo: MangaDex.',
-          ),
-        ),
       ],
     );
   }

@@ -10,6 +10,7 @@ import '../domain/usecases/remove_comic.dart';
 import 'datasources/local/local_organize_files.dart';
 import 'online/mangadex_client.dart';
 import 'online/showcase.dart';
+import 'web/search_discovery.dart';
 import 'web/web_repository.dart';
 import 'sync/drive_app_data.dart';
 import 'sync/sync_service.dart';
@@ -231,3 +232,10 @@ final showcaseProvider = Provider<ShowcaseProvider>(
 final webRepositoryProvider = Provider<WebRepository>(
   (ref) => WebRepository(ref.watch(preferencesRepositoryProvider)),
 );
+
+final searchDiscoveryProvider = Provider<SearchDiscovery>(
+  (ref) => SearchDiscovery(http.Client()),
+);
+
+/// Cliente HTTP simples para checar se um site responde.
+final plainHttpProvider = Provider<http.Client>((ref) => http.Client());

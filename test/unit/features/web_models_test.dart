@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:komi/data/repositories/drift_misc_repositories.dart';
+import 'package:komi/data/web/source_suggestions.dart';
 import 'package:komi/data/web/web_repository.dart';
 import 'package:komi/domain/web/web_models.dart';
 
@@ -138,5 +139,37 @@ void main() {
   test('dado corrompido não derruba: lista vazia', () {
     expect(decodeList('isto não é json'), isEmpty);
     expect(decodeList(null), isEmpty);
+  });
+
+  test('catálogo de sugestões: só https, com {query}, e some o que já foi adicionado', () {
+    for (final s in sourceSuggestions) {
+      expect(s.baseUrl, startsWith('https://'));
+      expect(
+        validateSource(
+          name: s.name,
+          baseUrl: s.baseUrl,
+          template: s.searchUrlTemplate,
+        ),
+        isNull,
+        reason: s.name,
+      );
+    }
+    final jaTem = [sourceSuggestions.first.toSource()];
+    expect(
+      pendingSuggestions(jaTem).map((e) => e.name),
+      isNot(contains(sourceSuggestions.first.name)),
+    );
+    expect(pendingSuggestions(const []), hasLength(sourceSuggestions.length));
+  });
+
+  test('fonte não confirmada é guardada e lida de volta', () {
+    const s = WebSource(
+      id: '1',
+      name: 'A',
+      baseUrl: 'https://a.com',
+      searchUrlTemplate: 'https://a.com/?s={query}',
+      confirmed: false,
+    );
+    expect(WebSource.fromJson(s.toJson()).confirmed, isFalse);
   });
 }
