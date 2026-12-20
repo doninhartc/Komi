@@ -20,7 +20,7 @@
         android:label="${appLabel}"
         android:requestLegacyExternalStorage="true"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_komi">
         <provider
             android:name="sk.fourq.otaupdate.OtaUpdateFileProvider"
             android:authorities="${applicationId}.ota_update_provider"
@@ -32,6 +32,7 @@
         </provider>
         <activity
             android:name=".MainActivity"
+            android:icon="@mipmap/ic_komi"
             android:exported="true"
             android:launchMode="singleTop"
             android:taskAffinity=""
