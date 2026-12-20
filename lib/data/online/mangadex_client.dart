@@ -30,6 +30,16 @@ class OnlineManga {
   String get pageUrl => 'https://mangadex.org/title/$id';
 }
 
+/// Categoria (tag) da própria API do MangaDex.
+class MangaTag {
+  const MangaTag(this.id, this.name, this.group);
+  final String id;
+  final String name;
+
+  /// `genre`, `theme`, `format` ou `content`.
+  final String group;
+}
+
 /// Capítulo disponível para leitura (capítulos externos são excluídos).
 class OnlineChapter {
   const OnlineChapter({
@@ -178,23 +188,46 @@ class MangaDexClient {
     );
   }
 
-  /// Busca por título (português do Brasil e inglês, sem conteúdo adulto).
+  /// Busca por título e/ou filtros da própria API (categoria, situação,
+  /// público). Sem título, ordena pelas mais seguidas.
   Future<List<OnlineManga>> search(
     String title, {
     int offset = 0,
     int limit = 20,
+    List<String> tagIds = const [],
+    String? status,
+    String? demographic,
   }) async {
     final d = await _get('/manga', {
-      'title': title,
+      if (title.trim().isNotEmpty) 'title': title,
       'limit': limit,
       'offset': offset,
       'includes[]': ['cover_art'],
       'availableTranslatedLanguage[]': languages,
       'contentRating[]': ['safe', 'suggestive'],
-      'order[relevance]': 'desc',
+      if (tagIds.isNotEmpty) 'includedTags[]': tagIds,
+      if (status != null) 'status[]': [status],
+      if (demographic != null) 'publicationDemographic[]': [demographic],
+      if (title.trim().isNotEmpty)
+        'order[relevance]': 'desc'
+      else
+        'order[followedCount]': 'desc',
     });
     return [
       for (final m in (d['data'] as List)) _manga(m as Map<String, dynamic>),
+    ];
+  }
+
+  /// Lista oficial de categorias (gêneros, temas…) do MangaDex.
+  Future<List<MangaTag>> tags() async {
+    final d = await _get('/manga/tag', const {});
+    return [
+      for (final t in (d['data'] as List))
+        MangaTag(
+          t['id'] as String,
+          _pick(t['attributes']['name'] as Map<dynamic, dynamic>?),
+          t['attributes']['group'] as String? ?? '',
+        ),
     ];
   }
 

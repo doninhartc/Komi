@@ -14,6 +14,7 @@ import '../../../data/online/showcase.dart';
 import '../../../shared/icons/komi_icon.dart';
 import 'web_browser_screen.dart';
 import 'genre_screen.dart';
+import 'mangadex_browse_screen.dart';
 import 'web_providers.dart';
 import 'web_source_editor.dart';
 import 'showcase_detail.dart';
@@ -401,8 +402,10 @@ class _Inicio extends ConsumerWidget {
         // na obra, dentro do app. As demais fontes abrem o site na WebView.
         if (sources.any(
           (s) => siteOf(Uri.tryParse(s.baseUrl)?.host ?? '') == 'mangadex.org',
-        ))
+        )) ...[
+          const _CategoriasMangaDex(),
           const _DestaquesMangaDex(),
+        ],
         const Padding(
           padding: EdgeInsets.fromLTRB(16, 8, 16, 100),
           child: Text(
@@ -565,6 +568,73 @@ class _DestaquesMangaDex extends ConsumerWidget {
                 ),
               ),
             ),
+          ),
+        },
+      ],
+    );
+  }
+}
+
+/// Categorias e filtros que o próprio MangaDex oferece (API oficial): gêneros e
+/// temas, situação e público. Tocar lista as obras dentro do app.
+class _CategoriasMangaDex extends ConsumerWidget {
+  const _CategoriasMangaDex();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final tags = ref.watch(mangaDexTagsProvider);
+    void abrir(BrowseArgs a) => context.push(Routes.mangadexBrowse, extra: a);
+    Widget chips(List<Widget> c) => SizedBox(
+      height: 64,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        children: [
+          for (final w in c)
+            Padding(padding: const EdgeInsets.only(right: 8), child: w),
+        ],
+      ),
+    );
+    ActionChip chip(String label, VoidCallback f) => ActionChip(
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
+      label: Text(label),
+      onPressed: f,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 8, 0),
+          child: Text(
+            'Categorias do MangaDex',
+            style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ),
+        chips([
+          for (final (l, v) in mangaDexStatuses)
+            chip(l, () => abrir(BrowseArgs(l, status: v))),
+          for (final (l, v) in mangaDexDemographics)
+            chip(l, () => abrir(BrowseArgs(l, demographic: v))),
+        ]),
+        switch (tags) {
+          AsyncData(:final value) => chips([
+            for (final t in value)
+              chip(
+                tagLabel(t),
+                () => abrir(BrowseArgs(tagLabel(t), tagId: t.id)),
+              ),
+          ]),
+          AsyncError() => Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: TextButton(
+              onPressed: () => ref.invalidate(mangaDexTagsProvider),
+              child: const Text('Carregar categorias de novo'),
+            ),
+          ),
+          _ => const SizedBox(
+            height: 64,
+            child: Center(child: CircularProgressIndicator()),
           ),
         },
       ],

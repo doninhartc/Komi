@@ -19,9 +19,10 @@ const _faq = <(String, String)>[
   ),
   (
     'Meus quadrinhos estão no Google Drive. Como leio?',
-    'Em Adicionar → "Obras do Drive ou de arquivos", abra o Drive no seletor do Android e marque os CBZ/CBR '
-        '(dá para marcar vários de uma vez). O Komi copia para o aparelho e você lê offline. '
-        'O Android não deixa um app ler uma pasta inteira do Drive sem uma permissão ampla, por isso a seleção é por arquivos.',
+    'Em Adicionar → "Pasta do Google Drive": escolha a pasta no seletor do Android, o Komi lista os quadrinhos dela e '
+        'você marca quais importar. Para poucos arquivos, use "Obras do Drive ou de arquivos". O Komi copia para o aparelho '
+        '(o Drive não é alterado) e você lê offline. Pelo seletor, o Komi só enxerga o que você escolhe: não precisa de '
+        'permissão ampla nem de login para isso.',
   ),
   (
     'Como organizo por série?',

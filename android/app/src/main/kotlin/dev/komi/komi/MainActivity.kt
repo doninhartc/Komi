@@ -17,6 +17,7 @@ import java.io.File
 
 class MainActivity : FlutterActivity() {
     private var archiveChannel: ArchiveChannel? = null
+    private var safChannel: SafChannel? = null
     private var pendingPermissionResult: MethodChannel.Result? = null
     private var volumeChannel: MethodChannel? = null
 
@@ -27,6 +28,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         archiveChannel = ArchiveChannel(messenger)
+        safChannel = SafChannel(this, messenger)
 
         // Teclas de volume no leitor (RF-012).
         volumeChannel = MethodChannel(messenger, "dev.komi/volume").also {
@@ -167,6 +169,8 @@ class MainActivity : FlutterActivity() {
         volumeChannel = null
         archiveChannel?.dispose()
         archiveChannel = null
+        safChannel?.dispose()
+        safChannel = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

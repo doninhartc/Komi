@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
 import '../core/google/google_auth.dart';
+import '../core/services/saf_service.dart';
 import '../domain/usecases/organize_library.dart';
 import '../domain/usecases/remove_comic.dart';
 import 'datasources/local/local_organize_files.dart';
@@ -239,3 +240,7 @@ final searchDiscoveryProvider = Provider<SearchDiscovery>(
 
 /// Cliente HTTP simples para checar se um site responde.
 final plainHttpProvider = Provider<http.Client>((ref) => http.Client());
+
+final safServiceProvider = Provider<SafService>(
+  (ref) => const PlatformSafService(),
+);

@@ -13,6 +13,7 @@ import '../../../shared/widgets/comic_views.dart';
 import '../../collections/ui/collections_tab.dart';
 import '../../crops/ui/crops_tab.dart';
 import '../../scanner/ui/add_comic_sheet.dart';
+import '../../scanner/ui/add_drive_folder.dart';
 import '../../scanner/ui/add_from_files.dart';
 import '../../series/ui/series_grid_tile.dart';
 import 'comic_actions_sheet.dart';
@@ -385,37 +386,49 @@ Future<void> showAddSheet(BuildContext context, WidgetRef ref) {
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
+    isScrollControlled: true,
     builder: (sheet) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: const KomiIcon(Icons.create_new_folder_outlined),
-            title: const Text('Uma pasta inteira'),
-            subtitle: const Text('Escaneia e traz todas as obras dela'),
-            onTap: () {
-              Navigator.pop(sheet);
-              context.push(Routes.folders);
-            },
-          ),
-          ListTile(
-            leading: const KomiIcon(Icons.cloud_download_outlined),
-            title: const Text('Obras do Drive ou de arquivos'),
-            subtitle: const Text('Marque vários de uma vez'),
-            onTap: () {
-              Navigator.pop(sheet);
-              addComicFromFiles(context, ref);
-            },
-          ),
-          ListTile(
-            leading: const KomiIcon(Icons.folder_open_outlined),
-            title: const Text('Uma obra de uma pasta'),
-            onTap: () {
-              Navigator.pop(sheet);
-              addComicManually(context, ref);
-            },
-          ),
-        ],
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const KomiIcon(Icons.create_new_folder_outlined),
+              title: const Text('Uma pasta inteira'),
+              subtitle: const Text('Escaneia e traz todas as obras dela'),
+              onTap: () {
+                Navigator.pop(sheet);
+                context.push(Routes.folders);
+              },
+            ),
+            ListTile(
+              leading: const KomiIcon(Icons.folder_shared_outlined),
+              title: const Text('Pasta do Google Drive'),
+              subtitle: const Text('Escolha a pasta e marque os quadrinhos'),
+              onTap: () {
+                Navigator.pop(sheet);
+                addFolderFromDrive(context, ref);
+              },
+            ),
+            ListTile(
+              leading: const KomiIcon(Icons.cloud_download_outlined),
+              title: const Text('Obras do Drive ou de arquivos'),
+              subtitle: const Text('Marque vários de uma vez'),
+              onTap: () {
+                Navigator.pop(sheet);
+                addComicFromFiles(context, ref);
+              },
+            ),
+            ListTile(
+              leading: const KomiIcon(Icons.folder_open_outlined),
+              title: const Text('Uma obra de uma pasta'),
+              onTap: () {
+                Navigator.pop(sheet);
+                addComicManually(context, ref);
+              },
+            ),
+          ],
+        ),
       ),
     ),
   );

@@ -6,6 +6,7 @@ import '../features/comic_details/ui/comic_details_screen.dart';
 import '../data/online/mangadex_client.dart';
 import '../features/online/ui/explore_screen.dart';
 import '../features/online/ui/genre_screen.dart';
+import '../features/online/ui/mangadex_browse_screen.dart';
 import '../features/online/ui/online_manga_screen.dart';
 import '../features/online/ui/online_reader_screen.dart';
 import '../features/online/ui/web_browser_screen.dart';
@@ -47,6 +48,7 @@ abstract final class Routes {
   static const onlineRead = '/online/read';
   static const web = '/web';
   static const genre = '/online/genre';
+  static const mangadexBrowse = '/online/mangadex';
   // Telas em tela cheia (fora das áreas)
   static const folders = '/folders';
   static const welcome = '/welcome';
@@ -105,6 +107,10 @@ GoRouter buildRouter() => GoRouter(
         final g = s.extra! as ({String label, String genre});
         return GenreScreen(label: g.label, genre: g.genre);
       },
+    ),
+    GoRoute(
+      path: Routes.mangadexBrowse,
+      builder: (_, s) => MangaDexBrowseScreen(args: s.extra! as BrowseArgs),
     ),
     GoRoute(path: Routes.organize, builder: (_, _) => const OrganizeScreen()),
     GoRoute(path: Routes.help, builder: (_, _) => const HelpScreen()),

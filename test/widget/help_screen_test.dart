@@ -18,7 +18,7 @@ void main() {
       await t.pumpAndSettle();
       expect(
         find.textContaining(
-          'marque os CBZ/CBR'.replaceFirst('marque', 'marque'),
+          'Pasta do Google Drive'.replaceFirst('marque', 'marque'),
         ),
         findsOneWidget,
       );
